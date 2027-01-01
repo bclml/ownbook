@@ -1,6 +1,6 @@
 "use strict";
 // News, chat, letters and friends.
-const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share" };
+const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share", papers: "Work on documents with me" };
 let openChat = null; // participants of the chat on screen
 
 const nameOf = (id) => id === page.me ? "You" : page.friends.find((f) => f.id === id)?.name ?? "Former friend";

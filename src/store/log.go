@@ -114,3 +114,20 @@ func EncryptLog(path string, lock Lock) error {
 	}
 	return Replace(path, out)
 }
+
+// Rewrite replaces a closed log by these events, all at once.
+func Rewrite(path string, lock Lock, events []any) error {
+	var out []byte
+	for n, event := range events {
+		plain, err := json.Marshal(event)
+		if err != nil {
+			return err
+		}
+		line, err := lock.seal(lineLabel(n+1), plain)
+		if err != nil {
+			return err
+		}
+		out = append(append(out, line...), '\n')
+	}
+	return Replace(path, out)
+}

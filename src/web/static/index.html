@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width">
 <title>Ownbook</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desk.css">
 <script src="ui.js" defer></script>
 <script src="start.js" defer></script>
 <script src="replies.js" defer></script>
@@ -12,6 +13,10 @@
 <script src="library.js" defer></script>
 <script src="albums.js" defer></script>
 <script src="care.js" defer></script>
+<script src="desk.js" defer></script>
+<script src="writer.js" defer></script>
+<script src="sheet.js" defer></script>
+<script src="records.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -46,6 +51,16 @@
   <symbol id="i-document" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
   <symbol id="i-other" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 4h18v4H3zM10 12h4"/></symbol>
+  <symbol id="i-desk" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.500h18M3 15h18M9 4v16"/></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></symbol>
+  <symbol id="i-checklist" viewBox="0 0 24 24"><path d="m4 7 1.500 1.500L8 5.500M4 17l1.500 1.500L8 15.500M12 7h8M12 17h8"/></symbol>
+  <symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.500 3v18M12 8h4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.500 6.500a4.500 4.500 0 0 1 6-1.200L17.500 8.300l.500 2 2 .500 2-2a4.500 4.500 0 0 1-6.500 5L8 21a2.100 2.100 0 0 1-3-3l7.500-7a4.500 4.500 0 0 1 2-4.500z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8.500 8.500-8 8L4 12z"/><path d="M8 8h.010"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3.100 3 7 3s7-1.300 7-3v-5"/></symbol>
+  <symbol id="i-bill" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></symbol>
   <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></symbol>
 </svg>
 
@@ -432,6 +447,36 @@
     </div>
   </section>
 
+  <section id="desk">
+    <div id="desk-list">
+      <div id="desk-due" hidden><h2>Coming up</h2><ul id="desk-due-list" class="plain"></ul></div>
+      <h2>Start something new</h2>
+      <div id="desk-new" class="cards"></div>
+      <h2>My documents</h2>
+      <input id="desk-find" type="search" placeholder="Find a document" aria-label="Find a document">
+      <p id="desk-none">Nothing here yet.</p>
+      <ul id="desk-papers" class="plain"></ul>
+      <div id="desk-theirs" hidden><h2>Shared with me</h2><ul id="desk-theirs-list" class="plain"></ul></div>
+      <details><summary>Convert units, times and money</summary>
+        <div class="helpers">
+          <div><label for="unit-kind">Units</label><select id="unit-kind"></select><input id="unit-n" type="number" step="any" value="1" aria-label="How much"><select id="unit-from" aria-label="From"></select><select id="unit-to" aria-label="To"></select><output id="unit-out"></output></div>
+          <div><label for="zone-at">Time here</label><input id="zone-at" type="datetime-local"><label for="zone-to">In</label><select id="zone-to"></select><output id="zone-out"></output></div>
+          <div><label for="money-n">Money</label><input id="money-n" type="number" step="any" value="100"><label for="money-rate">Rate, from your bank</label><input id="money-rate" type="number" step="any"><output id="money-out"></output></div>
+        </div>
+      </details>
+    </div>
+    <div id="desk-open" hidden>
+      <div class="desk-tools"><button type="button" id="desk-close">Back</button><span id="desk-state" class="small" role="status"></span><button type="button" id="desk-export">Save a file</button><button type="button" id="desk-print">Print or PDF</button></div>
+      <input id="desk-title" aria-label="Title" maxlength="200">
+      <div id="desk-body"></div>
+      <div id="desk-own" class="no-print">
+        <details id="desk-sharing"><summary>Work on it with friends</summary><p>They can read and change it while your box is on. Everyone's changes are put together.</p><div id="desk-people"></div><p id="desk-people-none" class="small">First switch on "Work on documents with me" for a friend, under Friends.</p></details>
+        <details id="desk-history"><summary>Earlier versions</summary><ul id="desk-earlier" class="plain"></ul></details>
+        <button type="button" id="desk-delete" class="quiet danger">Delete</button>
+      </div>
+    </div>
+  </section>
+
   <section id="letters">
     <details id="new-letter"><summary>New mail</summary>
       <form id="write">
@@ -605,6 +650,7 @@
   <a id="viewer-save" class="button" download>Save</a>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
+<dialog id="stage" aria-label="Slides" tabindex="-1"></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>
 <dialog id="voicemail" class="ask" aria-labelledby="voicemail-title"><h2 id="voicemail-title"></h2><p>You can leave a voice message. They hear it when they're back.</p>

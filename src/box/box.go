@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/channel"
+	"github.com/bclml/ownbook/src/desk"
 	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
@@ -55,6 +56,7 @@ type Box struct {
 	issue  func(number uint16) (identity.Device, error)
 	talk   *talk.Service
 	groups *groups.Service
+	desk   *desk.Service
 	voice  *voice.Service
 	hello  *http.Server
 	door   *http.Server // for friends who come through Tor
@@ -174,6 +176,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.groups, err = groups.Open(b.node, h.Path(home.GroupsFile), lock, b.Wake); err != nil {
 		return nil, err
 	}
+	if b.desk, err = desk.Open(b.node, h.Path(home.DeskFile), lock); err != nil {
+		return nil, err
+	}
 	if b.voice, err = voice.Open(b.node, b.groups, func(from talk.PersonID) {
 		if err := b.talk.MissedCall(from); err != nil {
 			b.log.Error("could not note a missed call", "error", err)
@@ -240,6 +245,9 @@ func (b *Box) Close() error {
 	if b.groups != nil {
 		errs = append(errs, b.groups.Close())
 	}
+	if b.desk != nil {
+		errs = append(errs, b.desk.Close())
+	}
 	if b.talk != nil {
 		errs = append(errs, b.talk.Close())
 	}
@@ -248,6 +256,9 @@ func (b *Box) Close() error {
 
 // Talk is the box's feed, messages and mail.
 func (b *Box) Talk() *talk.Service { return b.talk }
+
+// Desk is this person's documents.
+func (b *Box) Desk() *desk.Service { return b.desk }
 
 // Owner is the person the box belongs to.
 func (b *Box) Owner() identity.Contact { return b.owner }

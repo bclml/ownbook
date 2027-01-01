@@ -30,7 +30,7 @@ const (
 )
 
 // sectionFiles are packed into backups, besides the identity.
-var sectionFiles = []string{SettingsFile, HistoryFile, GroupsFile, renamesFile, publicFile}
+var sectionFiles = []string{SettingsFile, HistoryFile, GroupsFile, DeskFile, renamesFile, publicFile}
 
 // Rename is a person whose fingerprint changed.
 type Rename struct {

@@ -162,6 +162,7 @@ const (
 	SettingsFile = "settings.json"
 	HistoryFile  = "history.log"
 	GroupsFile   = "groups.log"
+	DeskFile     = "desk.log"
 )
 
 // Lock protects the files kept beside the identity.

@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", desk: "Documents", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -106,6 +106,8 @@ function show(moved = true) {
     return link;
   }));
   if (moved && room === "watch") attempt(null, loadWatch);
+  if (moved && room === "desk" && !openPaper) attempt(null, loadDesk);
+  if (room !== "desk" && openPaper) attempt(null, closeDesk);
   if (moved && room === "library") attempt(null, loadAlbums);
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
