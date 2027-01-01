@@ -36,6 +36,7 @@ type Reach struct {
 // Options configures a node.
 type Options struct {
 	Identity     *identity.Identity
+	Owner        *identity.Contact // instead of Identity, on a person's other devices
 	DeviceNumber uint16
 	Device       *identity.Device // optional; issued from Identity when nil
 	Listen       string           // UDP host:port
@@ -60,6 +61,7 @@ type Node struct {
 	mu      sync.Mutex
 	friends map[string]friend // by authority fingerprint
 	guests  map[string]Guest  // friends of friends, see guests.go
+	ownBox  []string          // where this person's box is, for their other devices
 	config  *config.C
 	control *nebula.Control
 	service *service.Service
@@ -70,7 +72,11 @@ type Node struct {
 
 // Start brings up a node that trusts nobody but its owner.
 func Start(opts Options) (*Node, error) {
-	if opts.Identity == nil {
+	if opts.Identity != nil {
+		owner := opts.Identity.Contact()
+		opts.Owner = &owner
+	}
+	if opts.Owner == nil || opts.Identity == nil && opts.Device == nil {
 		return nil, errors.New("identity is required")
 	}
 	log := opts.Logger
@@ -169,7 +175,20 @@ func (n *Node) Friends() []identity.Contact {
 }
 
 // Owner is the person this node belongs to.
-func (n *Node) Owner() identity.Contact { return n.opts.Identity.Contact() }
+func (n *Node) Owner() identity.Contact { return *n.opts.Owner }
+
+// SetOwnBox tells one of a person's other devices where their box is.
+func (n *Node) SetOwnBox(endpoints []string) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	previous := n.ownBox
+	n.ownBox = slices.Clone(endpoints)
+	if err := n.reload(); err != nil {
+		n.ownBox = previous
+		return errors.Join(fmt.Errorf("apply the box's address: %w", err), n.reload())
+	}
+	return nil
+}
 
 func (n *Node) change(c identity.Contact, apply func(key string)) error {
 	key, err := c.Fingerprint()

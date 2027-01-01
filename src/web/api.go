@@ -73,6 +73,7 @@ type restoreAnswer struct {
 }
 
 func (s *Server) api(mux *http.ServeMux) {
+	s.news(mux)
 	mux.HandleFunc("GET /api/page", func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.page(r.Context())
 		if err != nil {

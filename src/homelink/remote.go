@@ -37,6 +37,7 @@ type Remote struct {
 
 	mu    sync.Mutex
 	saved remoteState
+	away  func(context.Context) (net.Conn, error) // see away.go
 }
 
 type remoteState struct {
@@ -131,8 +132,8 @@ func (r *Remote) Forget() error {
 	return os.Remove(filepath.Join(r.dir, remoteFile))
 }
 
-// dial tries the addresses that worked before, then asks the network.
-func (r *Remote) dial(ctx context.Context, _, _ string) (net.Conn, error) {
+// dialHome tries the addresses that worked before, then asks the network.
+func (r *Remote) dialHome(ctx context.Context) (net.Conn, error) {
 	r.mu.Lock()
 	known, pin := r.saved.Addresses, r.saved.Pin
 	r.mu.Unlock()

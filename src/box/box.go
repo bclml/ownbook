@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"sync"
@@ -34,6 +35,8 @@ type Options struct {
 	Young  bool // an adult approves new friends
 	// Restart starts this box again, when a change reaches everything.
 	Restart func()
+	// Enter takes connections from this person's own devices elsewhere.
+	Enter func(net.Conn)
 	// Every is how often to exchange messages with friends.
 	Every time.Duration
 }
@@ -45,6 +48,7 @@ type Box struct {
 	lock   store.Lock
 	owner  identity.Contact
 	node   *mesh.Node
+	issue  func(number uint16) (identity.Device, error)
 	talk   *talk.Service
 	groups *groups.Service
 	voice  *voice.Service
@@ -110,7 +114,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b := &Box{
-		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
+		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1),
@@ -142,6 +146,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		if err := b.connect(c, f); err != nil {
 			return nil, err
 		}
+	}
+	if err = b.serveAway(); err != nil {
+		return nil, err
 	}
 	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock, b.forFriends); err != nil {
 		return nil, err

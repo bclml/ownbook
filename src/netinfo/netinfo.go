@@ -101,12 +101,7 @@ func Endpoints(outside netip.AddrPort, port uint16, exclude netip.Prefix) []stri
 		addPort(outside)
 		add(outside.Addr())
 	}
-	addresses, _ := net.InterfaceAddrs()
-	for _, raw := range addresses {
-		prefix, err := netip.ParsePrefix(raw.String())
-		if err != nil {
-			continue
-		}
+	for _, prefix := range Addresses() {
 		if a := prefix.Addr().Unmap(); a.IsGlobalUnicast() && !exclude.Contains(a) {
 			add(a)
 		}

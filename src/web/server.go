@@ -106,6 +106,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if s.door == nil {
 		return nil, err
 	}
+	h.OnEnter(s.door.Enter)
 	s.doorProblem = err // the page still works on this computer
 	return s, nil
 }
@@ -119,6 +120,7 @@ func (s *Server) Close() error {
 	err := s.door.Close()
 	if u := s.usingNow(); u != nil {
 		u.agent.Close()
+		err = errors.Join(err, u.away.Close())
 	}
 	s.tasks.Wait()
 	err = errors.Join(err, s.house.Close())

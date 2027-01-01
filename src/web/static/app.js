@@ -62,6 +62,7 @@ async function refresh() {
   drawLetters();
   drawFriends();
   drawHouse();
+  drawElsewhere();
   drawMachine();
   show(entering);
 }

@@ -87,6 +87,7 @@ func (s *Server) people(mux *http.ServeMux) {
 		return nil
 	}
 	mux.HandleFunc("GET /api/places", s.places)
+	handle(mux, "qr-read", readCode)
 	handle(mux, "setup", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
 		if homelink.Marked(r.Context()) {
 			if len(s.house.People()) == 0 && s.machine == nil {

@@ -15,6 +15,7 @@
 <script src="watch.js" defer></script>
 <script src="recovery.js" defer></script>
 <script src="online.js" defer></script>
+<script src="scan.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -117,6 +118,7 @@
     <p>On the computer that runs the box, open Settings, select <b>Connect a computer</b>, and send yourself the code. For a NAS started from an Ownbook stick, use the code you got with the stick.</p>
     <label for="link-code">Code</label>
     <textarea id="link-code" name="code" rows="4" required spellcheck="false"></textarea>
+    <button type="button" data-scan="link-code">Scan a code</button>
     <button class="go">Connect</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
@@ -374,10 +376,10 @@
     </div>
     <div id="invite" class="wizard" hidden>
       <div data-step><h2>1. Send your friend this code</h2><textarea id="invite-code" rows="3" readonly aria-label="Your invite code"></textarea><button class="go" type="button" data-copy="invite-code">Copy</button><button type="button" data-qr="invite-code">Show as a picture to scan</button><canvas id="invite-code-qr" class="qr" hidden></canvas><p class="small">Send it privately. Keep Ownbook open until you're connected.</p></div>
-      <div><h2>2. Paste their reply</h2><textarea id="invite-reply" rows="3" spellcheck="false" aria-label="Their reply code"></textarea><button class="go" type="button" id="accept">Add friend</button></div>
+      <div><h2>2. Paste their reply</h2><textarea id="invite-reply" rows="3" spellcheck="false" aria-label="Their reply code"></textarea><button type="button" data-scan="invite-reply">Scan a code</button><button class="go" type="button" id="accept">Add friend</button></div>
     </div>
     <form id="join" class="wizard" hidden>
-      <h2>1. Paste their invite</h2><textarea id="join-code" name="code" rows="3" required spellcheck="false" aria-label="Their invite code"></textarea><button class="go">Next</button>
+      <h2>1. Paste their invite</h2><textarea id="join-code" name="code" rows="3" required spellcheck="false" aria-label="Their invite code"></textarea><button type="button" data-scan="join-code">Scan a code</button><button class="go">Next</button>
       <div id="join-answer" hidden><h2>2. Send this reply back</h2><textarea id="join-reply" rows="3" readonly aria-label="Your reply code"></textarea><button class="go" type="button" data-copy="join-reply">Copy</button><button type="button" data-qr="join-reply">Show as a picture to scan</button><canvas id="join-reply-qr" class="qr" hidden></canvas></div>
     </form>
   </section>
@@ -418,7 +420,7 @@
       <button type="button" id="home-code" hidden>Connect a computer</button>
       <div id="home-code-box" hidden>
         <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
-        <button type="button" class="go" data-copy="home-code-text">Copy</button>
+        <button type="button" class="go" data-copy="home-code-text">Copy</button><button type="button" data-qr="home-code-text">Show as a picture to scan</button><canvas id="home-code-text-qr" class="qr" hidden></canvas>
         <p class="small">On the other computer, start Ownbook and choose "Use my household's box". The code works once, for one hour.</p>
       </div>
     </div>
@@ -471,6 +473,11 @@
         <button class="go">Move my account</button>
       </form>
     </details>
+    <details class="remote-only"><summary>Use this device away from home</summary>
+      <label class="check"><input type="checkbox" id="elsewhere"> Reach my box from anywhere</label>
+      <p class="small">Switch this on while you are at home. Your box must be on, and you must have signed in there since it started.</p>
+      <p id="elsewhere-note" class="small"></p>
+    </details>
     <details class="remote-only"><summary>Make this computer its own box</summary>
       <p>Your account stays on your household's box. To bring it here, first use <b>Move to another box</b> on the computer that runs the box. Then, here, choose <b>I already have an account</b>.</p>
       <button type="button" class="unlink">Stop using the household's box</button>
@@ -499,5 +506,6 @@
   <a id="viewer-save" class="button" download>Save</a>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
+<dialog id="scanner"><video id="scanner-video" playsinline muted></video><p>Point the camera at the code.</p><button type="button" id="scanner-stop">Cancel</button></dialog>
 </body>
 </html>

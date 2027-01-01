@@ -17,6 +17,7 @@ type using struct {
 	remote *homelink.Remote
 	proxy  http.Handler
 	agent  *linked.Agent
+	away   *linked.Away
 	local  *http.ServeMux // what this computer answers itself
 	routes http.Handler
 }
@@ -30,7 +31,12 @@ func (s *Server) use(remote *homelink.Remote) error {
 		if err != nil {
 			return err
 		}
-		u = &using{remote: remote, agent: agent, local: http.NewServeMux()}
+		elsewhere, err := linked.StartAway(s.house.Root(), remote)
+		if err != nil {
+			agent.Close()
+			return err
+		}
+		u = &using{remote: remote, agent: agent, away: elsewhere, local: http.NewServeMux()}
 		u.proxy = remote.Handler(s.cookie+"-person", away)
 		s.here(u)
 		u.routes = http.NewCrossOriginProtection().Handler(u.local)
@@ -60,19 +66,24 @@ func (s *Server) here(u *using) {
 		return me.ID, session, err
 	}
 	u.local.HandleFunc("GET /api/here", func(w http.ResponseWriter, r *http.Request) {
-		id, _, err := who(r)
+		id, session, err := who(r)
 		if err != nil {
 			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
 		}
-		answer(w, http.StatusOK, u.agent.Status(id))
+		go u.away.Renew(s.ctx, id, session)
+		answer(w, http.StatusOK, hereStatus{u.agent.Status(id), u.away.Status(id)})
 	})
 	u.local.HandleFunc("GET /api/places", s.places)
+	handle(u.local, "qr-read", readCode)
 	u.local.HandleFunc("GET /api/startup", func(w http.ResponseWriter, _ *http.Request) {
 		answer(w, http.StatusOK, map[string]bool{"on": startup.On()})
 	})
 	handle(u.local, "startup-set", func(_ http.ResponseWriter, _ *http.Request, in recoveryRequest) (none, error) {
 		return none{}, startup.Set(in.On)
+	})
+	onHere(u, "away-set", who, func(ctx context.Context, id string, session http.Header, in recoveryRequest) (none, error) {
+		return none{}, u.away.Set(ctx, id, session, in.On)
 	})
 	onHere(u, "plan", who, func(ctx context.Context, id string, session http.Header, in box.BackupPlan) (none, error) {
 		return none{}, u.agent.SetPlan(ctx, id, session, in)
@@ -92,11 +103,16 @@ func (s *Server) here(u *using) {
 		if s.usingNow() != u {
 			return none{}, errors.New("already stopped")
 		}
-		if err := errors.Join(u.agent.Forget(), u.remote.Forget()); err != nil {
+		if err := errors.Join(u.away.Forget(), u.agent.Forget(), u.remote.Forget()); err != nil {
 			return none{}, err
 		}
 		return none{}, s.use(nil)
 	})
+}
+
+type hereStatus struct {
+	linked.Status
+	Away linked.AwayStatus `json:"elsewhere"`
 }
 
 func onHere[In, Out any](u *using, path string, who func(*http.Request) (string, http.Header, error), do func(context.Context, string, http.Header, In) (Out, error)) {

@@ -52,6 +52,12 @@ func (s *Server) uploads(mux *http.ServeMux) {
 		pass, err := b.NewPass(device.ID)
 		return map[string]string{"pass": pass}, err
 	})
+	act(s, mux, "away-card", func(ctx context.Context, b *box.Box, in struct {
+		Fresh bool `json:"fresh"`
+	}) (box.AwayCard, error) {
+		device, _ := homelink.From(ctx)
+		return b.AwayCard(device.ID, in.Fresh)
+	})
 	act(s, mux, "snapshot", func(_ context.Context, b *box.Box, in named) (backup.Snapshot, error) {
 		return b.Snapshot(in.ID)
 	})

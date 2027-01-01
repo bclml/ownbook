@@ -1,4 +1,4 @@
-// Package qr draws QR codes, so that an address can be scanned from a poster or
+// Package qr draws and reads QR codes, so that an address can be scanned from a poster or
 // a screen. It always uses bytes and error correction level M, which still
 // reads with about 15% of the code damaged.
 package qr
@@ -261,9 +261,19 @@ func (c *code) format(mask int) {
 	c.set(8, c.size-8, true)
 }
 
-// place writes the data in a zigzag, from the bottom right.
+// place writes the data.
 func (c *code) place(data []byte) {
 	i := 0
+	c.walk(func(x, y int) {
+		if i < len(data)*8 {
+			c.dark[y][x] = data[i/8]>>(7-i%8)&1 == 1
+			i++
+		}
+	})
+}
+
+// walk visits the squares for data, in a zigzag from the bottom right.
+func (c *code) walk(visit func(x, y int)) {
 	for right := c.size - 1; right >= 1; right -= 2 {
 		if right == 6 {
 			right = 5
@@ -274,9 +284,8 @@ func (c *code) place(data []byte) {
 				if (right+1)&2 == 0 {
 					y = c.size - 1 - step
 				}
-				if !c.fixed[y][x] && i < len(data)*8 {
-					c.dark[y][x] = data[i/8]>>(7-i%8)&1 == 1
-					i++
+				if !c.fixed[y][x] {
+					visit(x, y)
 				}
 			}
 		}

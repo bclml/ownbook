@@ -40,11 +40,31 @@ func (n *Node) render() (string, error) {
 		authorities = append(authorities, strings.TrimSpace(pem))
 		return err
 	}
-	if err := trust(n.opts.Identity.Contact()); err != nil {
+	if err := trust(n.Owner()); err != nil {
 		return "", err
 	}
 
 	inbound, outbound := []section{}, []section{}
+	// A person's other devices may reach their box's door, and nothing else.
+	// Nobody reaches those devices.
+	hosts := section{}
+	box := n.Owner().DeviceAddress(1)
+	home, err := share.Home.Port()
+	if err != nil {
+		return "", err
+	}
+	own, err := peerRule(n.Owner(), "tcp", fmt.Sprint(home))
+	if err != nil {
+		return "", err
+	}
+	if n.device.Address == box {
+		inbound = append(inbound, own)
+	} else {
+		outbound = append(outbound, own)
+		if len(n.ownBox) > 0 {
+			hosts[box.String()] = n.ownBox
+		}
+	}
 	for _, key := range slices.Sorted(maps.Keys(n.friends)) {
 		f := n.friends[key]
 		if err := trust(f.contact); err != nil {
@@ -73,7 +93,6 @@ func (n *Node) render() (string, error) {
 
 	lighthouse := section{"interval": 10}
 	relay := section{"use_relays": true}
-	hosts := section{}
 	helpers := []string{}
 	if r := n.opts.Via; r != nil {
 		if err := trust(r.Contact); err != nil {

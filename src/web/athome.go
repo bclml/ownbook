@@ -16,7 +16,7 @@ var fromHome = map[string]bool{}
 
 func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
-		whoami versions library library/file library/small snapshot piece computer-pass
+		whoami news versions library library/file library/small snapshot piece computer-pass away-card
 		upload/ready upload/latest upload/piece upload/finish
 		helper invite join accept switches remove post unpost media send young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say

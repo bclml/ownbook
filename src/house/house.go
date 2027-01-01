@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
@@ -61,6 +62,7 @@ type House struct {
 	root string
 	opts box.Options
 
+	door     atomic.Pointer[func(net.Conn)]
 	changing sync.Mutex // one sign-in, move or new person at a time
 	mu       sync.Mutex
 	list     list
@@ -365,6 +367,13 @@ func (h *House) start(p Person, open home.Home) error {
 			opts.Logger.Error("could not start a section again", "error", err)
 		}
 	}
+	opts.Enter = func(c net.Conn) {
+		if enter := h.door.Load(); enter != nil {
+			(*enter)(c)
+		} else {
+			c.Close()
+		}
+	}
 	b, err := box.Start(open, opts)
 	if err != nil {
 		return err
@@ -374,6 +383,9 @@ func (h *House) start(p Person, open home.Home) error {
 	h.mu.Unlock()
 	return nil
 }
+
+// OnEnter says where people's own devices go when they come from elsewhere.
+func (h *House) OnEnter(enter func(net.Conn)) { h.door.Store(&enter) }
 
 func (h *House) stop(id string) error {
 	h.mu.Lock()

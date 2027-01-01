@@ -58,6 +58,7 @@ type Door struct {
 	tokens   map[string]time.Time // expiry
 	server   *http.Server
 	finder   net.PacketConn
+	hall     *hall // for devices elsewhere
 	port     uint16
 }
 
@@ -137,27 +138,31 @@ func (d *Door) open() error {
 	}
 	server := &http.Server{
 		Handler: http.HandlerFunc(d.serve), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 32 << 10,
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{cert}, ClientAuth: tls.RequireAnyClientCert},
-		ErrorLog:  silent,
+		TLSConfig:   &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{cert}, ClientAuth: tls.RequireAnyClientCert},
+		ErrorLog:    silent,
+		ConnContext: markAway,
 	}
+	away := newHall()
 	go server.ServeTLS(l, "", "")
+	go server.ServeTLS(away, "", "")
 	go answerFinders(finder, pin)
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.server, d.finder, d.port, d.pin = server, finder, uint16(at.Port), pin
+	d.server, d.finder, d.hall, d.port, d.pin = server, finder, away, uint16(at.Port), pin
 	return nil
 }
 
 func (d *Door) shut() error {
 	d.mu.Lock()
 	server, finder := d.server, d.finder
-	d.server, d.finder = nil, nil
+	away := d.hall
+	d.server, d.finder, d.hall = nil, nil, nil
 	clear(d.tokens)
 	d.mu.Unlock()
 	if server == nil {
 		return nil
 	}
-	return errors.Join(server.Close(), finder.Close())
+	return errors.Join(away.Close(), server.Close(), finder.Close())
 }
 
 // Close shuts the door until the next start.
@@ -216,11 +221,11 @@ func (d *Door) Remove(id string) error {
 func (d *Door) serve(w http.ResponseWriter, r *http.Request) {
 	from, err := netip.ParseAddrPort(r.RemoteAddr)
 	pin := peerPin(r.TLS)
-	if err != nil || !atHome(from.Addr()) || pin == "" {
+	if err != nil || !atHome(from.Addr()) && !isAway(r) || pin == "" {
 		http.Error(w, "not from here", http.StatusForbidden)
 		return
 	}
-	if r.URL.Path == linkPath {
+	if r.URL.Path == linkPath && !isAway(r) {
 		d.link(w, r, pin)
 		return
 	}

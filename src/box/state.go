@@ -18,9 +18,10 @@ type settings struct {
 	Last       BackupResult          `json:"last"`
 	Servers    []Server              `json:"servers,omitempty"`
 	Helper     bool                  `json:"helper"`
-	Friends    map[string]*friend    `json:"friends"`          // by fingerprint
-	Invites    map[string]openInvite `json:"invites"`          // by token
-	Passes     map[string]string     `json:"passes,omitempty"` // hashes, by linked computer
+	Friends    map[string]*friend    `json:"friends"`           // by fingerprint
+	Invites    map[string]openInvite `json:"invites"`           // by token
+	Passes     map[string]string     `json:"passes,omitempty"`  // hashes, by linked computer
+	Devices    map[string]uint16     `json:"devices,omitempty"` // numbers of linked devices, see away.go
 	Carrying   Carrying              `json:"carrying"`
 	Carried    carriedBytes          `json:"carried"`
 	Collectors map[string]collector  `json:"collectors,omitempty"` // by label, see hold.go

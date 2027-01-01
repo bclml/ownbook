@@ -28,11 +28,11 @@ type Drive struct {
 // Folders lists the usual personal folders that exist here.
 func Folders() []Folder {
 	out := []Folder{}
-	own, err := os.UserHomeDir()
+	own, err := personal()
 	if err != nil {
 		return out
 	}
-	for _, name := range []string{"Pictures", "Videos", "Movies", "Documents", "Desktop", "Music"} {
+	for _, name := range folderNames {
 		// Windows often moves these into OneDrive.
 		for _, root := range []string{os.Getenv("OneDrive"), own} {
 			if root == "" {
@@ -55,8 +55,8 @@ func Drives(person string) []Drive {
 	for _, path := range drives() {
 		out = append(out, Drive{Name: driveName(path), Path: path, Store: unused(filepath.Join(path, folder))})
 	}
-	if own, err := os.UserHomeDir(); err == nil {
-		out = append(out, Drive{Name: "This computer", Path: own, Store: unused(filepath.Join(own, folder)), Main: true})
+	if own, err := roomy(); err == nil {
+		out = append(out, Drive{Name: thisComputer, Path: own, Store: unused(filepath.Join(own, folder)), Main: true})
 	}
 	return out
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"github.com/bclml/ownbook/src/netinfo"
 	"io"
 	"log"
 	"net"
@@ -74,12 +75,8 @@ func find(ctx context.Context, pin string, port uint16) (netip.AddrPort, bool) {
 
 func homeAddresses() []netip.Prefix {
 	out := []netip.Prefix{}
-	list, err := net.InterfaceAddrs()
-	if err != nil {
-		return out
-	}
-	for _, a := range list {
-		if p, err := netip.ParsePrefix(a.String()); err == nil && atHome(p.Addr()) {
+	for _, p := range netinfo.Addresses() {
+		if atHome(p.Addr()) {
 			out = append(out, p)
 		}
 	}
