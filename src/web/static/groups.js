@@ -2,7 +2,7 @@
 // Groups: text channels and voice rooms for people who share an interest.
 let openGroup = "", openChannel = "";
 
-const groupNow = () => page.groups.find((g) => g.id === openGroup);
+const groupNow = () => page.groups?.find((g) => g.id === openGroup);
 
 function drawGroups() {
   if (!groupNow()) openGroup = page.groups[0]?.id ?? "";
@@ -28,7 +28,7 @@ function drawGroups() {
       button.onclick = () => { openChannel = c.id; drawGroups(); };
     }
     const inside = c.voice ? insideRooms[group.id]?.[c.id] ?? [] : [];
-    return el("li", {}, button, ...inside.map((p) => el("span", { className: "inside small" }, face(p.id, p.name), p.id === page.me ? "You" : p.name)));
+    return el("li", {}, button, ...inside.map((p) => el("span", { className: "in-room small" }, face(p.id, p.name), p.id === page.me ? "You" : p.name)));
   }));
   const names = Object.fromEntries(group.members.map((m) => [m.id, m.name]));
   const lines = $("#group-lines");

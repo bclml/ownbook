@@ -155,7 +155,7 @@ func (s *Service) show(id string) *Show { // the caller holds mu
 func (s *Service) Shows() ([]Show, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := slices.Clone(s.shows)
+	out := append([]Show{}, s.shows...)
 	for i := range out {
 		out[i].Episodes = append([]Episode{}, out[i].Episodes...)
 	}

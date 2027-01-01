@@ -4,6 +4,8 @@ let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
 
+// A phone's menu has space for a few rooms; the others are behind "More".
+const roomsOnPhone = 4;
 const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
 
 // refresh asks the box for everything on the page and draws it again. It runs
@@ -101,14 +103,24 @@ function show(moved = true) {
   $("#title").textContent = rooms[room];
   document.title = rooms[room] + " - Ownbook";
   const focused = document.activeElement?.closest("#menu a")?.hash;
-  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title]) => {
-    const link = el("a", { href: "#" + name }, icon(name), el("span", { textContent: title }));
+  if (moved) $("#menu").classList.remove("open");
+  let behind = 0;
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title], n) => {
+    const link = el("a", { href: "#" + name, className: n < roomsOnPhone ? "" : "behind" }, icon(name), el("span", { textContent: title }));
+    link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
     const fresh = name === "shop" ? page.orders : countNew(name);
+    if (n >= roomsOnPhone) behind += fresh || 0;
     if (fresh) link.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
     return link;
   }));
+  const more = el("button", { type: "button", id: "menu-more" }, icon("more"), el("span", { textContent: "More" }));
+  more.setAttribute("aria-expanded", $("#menu").classList.contains("open"));
+  if (Object.keys(rooms).indexOf(room) >= roomsOnPhone) more.classList.add("here");
+  if (behind) more.append(el("span", { className: "count", textContent: behind, title: `${behind} new` }));
+  more.onclick = () => more.setAttribute("aria-expanded", $("#menu").classList.toggle("open"));
+  $("#menu").append(more);
   if (moved && room === "watch") attempt(null, loadWatch);
   if (moved && room === "desk" && !openPaper) attempt(null, loadDesk);
   if (room !== "desk" && openPaper) attempt(null, closeDesk);

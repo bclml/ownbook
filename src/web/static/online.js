@@ -29,9 +29,9 @@ function drawOnline() {
   const pick = $("#online-site");
   if (!pick.options.length) pick.replaceChildren(...online.sites.map((s) => el("option", { value: s.id, textContent: s.name })));
   drawOnlineForm();
-  const places = online.accounts.filter((a) => siteNamed(a.site).posts);
+  const posting = online.accounts.filter((a) => siteNamed(a.site).posts);
   const ticks = new Set(ticked($("#post-also")));
-  $("#post-also").replaceChildren(...places.map((a) => el("label", { className: "check" },
+  $("#post-also").replaceChildren(...posting.map((a) => el("label", { className: "check" },
     el("input", { type: "checkbox", value: a.id, checked: ticks.has(a.id) }), ` Also on ${siteNamed(a.site).name}, where others can see and share it`)));
 }
 function drawOnlineForm() {

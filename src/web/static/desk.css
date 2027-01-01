@@ -31,3 +31,4 @@
 #pdf-page{width:100%;border:1px solid var(--line);touch-action:none;cursor:crosshair}#sign-pad{width:100%;border:1px solid var(--line);border-radius:10px;touch-action:none;background:#fff}.dialog.wide{width:min(900px,calc(100vw - 24px));max-width:none}
 /* E Ink and other slow screens: no movement, no greys that are hard to see. */
 @media (update:slow),(monochrome){:root{--bg:#fff;--side:#fff;--card:#fff;--line:#000;--ink:#000;--soft:#000;--accent:#000;--on:#fff;color-scheme:light}*{animation:none!important;transition:none!important;box-shadow:none!important;scroll-behavior:auto!important}button,input,select,textarea{border:1px solid #000}a{text-decoration:underline}}
+@media(max-width:760px){#desk-new{grid-template-columns:1fr 1fr}#desk-new button{padding:8px;font-size:14px}}

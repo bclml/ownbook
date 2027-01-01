@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"reflect"
 	"sync"
 
 	"github.com/bclml/ownbook/src/books"
@@ -257,5 +258,8 @@ func act[In, Out any](s *Server, mux *http.ServeMux, path string, do func(contex
 func answer(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
+	if list := reflect.ValueOf(v); list.Kind() == reflect.Slice && list.IsNil() {
+		v = []string{} // the page expects an empty list, and not null
+	}
 	json.NewEncoder(w).Encode(v)
 }
