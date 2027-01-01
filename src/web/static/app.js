@@ -173,7 +173,10 @@ function drawFriends() {
         attempt(remove, async () => { await call("remove", { id: f.id }); await refresh(); });
       }
     };
-    const seen = neverHappened(f.seen) ? "Not connected yet" : el("span", {}, "Last connected ", when(f.seen));
+    const seen = f.connection === "direct" ? "Connected directly"
+      : f.connection === "helped" ? "Connected through a friend's box"
+      : neverHappened(f.seen) ? "Not connected yet"
+      : el("span", {}, "Last connected ", when(f.seen));
     return el("div", { className: "person" },
       el("div", { className: "who" }, f.name, el("small", {}, seen)),
       el("p", { className: "hint", textContent: `${f.name} can:` }), switches,

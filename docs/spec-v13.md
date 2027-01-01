@@ -177,13 +177,27 @@ Starlink's ordinary home plans share one public IPv4 address among many customer
 - The outside address and port stay the same whichever server is contacted. Two such homes can normally connect directly if both send at the same moment, once each knows the other's current outside address **and port**.
 - IPv6 worked for web traffic, but two UDP tests got no answer, so Ownbook can't count on it there.
 
-What to build, in order:
+**Built, and tested with imitation routers at least this strict:**
 
-1. **Learn the outside port of Ownbook's own connection,** not only the address, and put it in the invite and reply codes.
-2. **Let any connected friend introduce two others** over connections they already have, so the introducer doesn't need to be reachable from the internet.
-3. **Fall back to a helper box that can be reached** when neither works, for example when everyone has restarted at once. At least one such box in a group of friends makes connections much more dependable.
+1. **The outside address and port of Ownbook's own connection** go in the invite and reply codes, and are kept in use every 25 seconds. Two such homes connect directly with nobody helping.
+2. **Any friend still connected to both passes on new addresses.** The notes are sealed with a secret from the invite, so that friend can't read them.
+
+**Still a problem:** if a box behind a strict shared address gets a new outside port, it can only reach friends whose boxes accept connections from the internet. If a whole group is on Starlink and everyone's address changes at once, they need such a box, or must swap codes again. The relay mesh is for this.
 
 None of this has been tested between two homes yet.
+
+### Relay mesh
+
+Friends' boxes that can be reached from the internet take turns helping everyone else. There is no central server, and nobody has to pay.
+
+- **Joining is a choice.** A box helps only if its owner switches on **Help friends connect**, which explains that its internet address may be shown to friends of friends.
+- **Tested, not assumed.** A box counts as reachable only after another box it never contacted gets through to it. This is checked again regularly.
+- **In every invite.** The code lists two working helpers from the inviter's friends. Each new code takes the ones used least recently, so the work is spread out. This works the same for a QR code.
+- **Kept up to date.** Connected boxes share their current list of helpers. One that stops answering is dropped after several failed tries, and tried again daily in case it returns.
+- **Passing on addresses comes first,** because it is tiny. Most connections then become direct and need nothing more.
+- **Carrying traffic is the fallback.** Helping a friend of a friend needs a short-lived pass signed by the friend in common. Owners set speed and monthly limits. Messages and calls come first, and backups and video are never carried unless the owner allows it.
+- **What a helper learns:** the internet addresses of the boxes it helps, when they connect, and how much they send. Never the content.
+- **Its limit:** the mesh needs at least one box that can be reached. A group where everyone is on Starlink or similar has none of its own, and depends on friends of friends.
 
 ## 8. Build order
 
@@ -193,7 +207,7 @@ None of this has been tested between two homes yet.
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
 6. **Several people on one box:** separate sections, sign-in from other devices at home, and moving out
-7. **Connecting homes behind shared addresses** such as Starlink (below), then a test between two real homes. Opening a router port automatically comes after, for homes where it can work
+7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
 8. **Photos and the Android app**
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**

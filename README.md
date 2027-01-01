@@ -17,9 +17,9 @@ Ownbook runs on Windows and Linux, with a private page in your browser.
 - **A separate switch per friend** for your feed and messages, which takes effect immediately
 - **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other
 
-**Not solved yet:** connecting two homes may fail if neither can be reached from the internet. It has been tested on single computers, not yet between real homes.
+**Not proven yet:** connecting two real homes. Two homes that can't be reached from the internet, as on Starlink, connect directly in tests with imitation routers. Two real homes are the next test.
 
-**Planned:** automatic router setup, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Planned:** several people on one box, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
 
 ## Try it
 

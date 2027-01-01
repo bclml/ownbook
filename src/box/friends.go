@@ -1,6 +1,7 @@
 package box
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,7 +24,7 @@ import (
 
 const (
 	helloTimeout = 10 * time.Second
-	maxHello     = 16 << 10
+	maxHello     = 512 << 10
 	maxInvites   = 50
 )
 
@@ -35,6 +36,7 @@ type Friend struct {
 	Seen         time.Time      `json:"seen"`
 	Helper       bool           `json:"helper"`
 	SafetyNumber string         `json:"safetyNumber"`
+	Connection   string         `json:"connection"` // "direct", "helped" or empty
 }
 
 func (b *Box) card() (invite.Card, error) {
@@ -88,7 +90,7 @@ func (b *Box) Join(text string, s share.Switches) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := b.add(c, code.Card, s, nil); err != nil {
+	if err := b.add(c, code, s, nil); err != nil {
 		return "", err
 	}
 	card, err := b.card()
@@ -110,7 +112,7 @@ func (b *Box) Accept(text string) error {
 	if !ok || time.Now().After(open.Expires) {
 		return errors.New("this reply does not match an open invite; it may already have been used")
 	}
-	return b.add(c, code.Card, open.Switches, func(st *settings) error {
+	return b.add(c, code, open.Switches, func(st *settings) error {
 		if _, ok := st.Invites[code.Token]; !ok {
 			return errors.New("this invite has already been used")
 		}
@@ -119,7 +121,7 @@ func (b *Box) Accept(text string) error {
 	})
 }
 
-func (b *Box) add(c identity.Contact, card invite.Card, s share.Switches, also func(*settings) error) error {
+func (b *Box) add(c identity.Contact, code invite.Code, s share.Switches, also func(*settings) error) error {
 	id, err := c.Fingerprint()
 	if err != nil {
 		return err
@@ -127,8 +129,9 @@ func (b *Box) add(c identity.Contact, card invite.Card, s share.Switches, also f
 	if mine, err := b.owner.Fingerprint(); err != nil || mine == id {
 		return errors.Join(err, errors.New("this code is your own; send it to a friend"))
 	}
+	card := code.Card
 	card.Endpoints = netinfo.Clean(card.Endpoints, identity.Overlay)
-	f := &friend{Card: card, Switches: s.Clone()}
+	f := &friend{Card: card, Switches: s.Clone(), Secret: code.Token}
 	if err := b.change(func(st *settings) error {
 		if also != nil {
 			if err := also(st); err != nil {
@@ -203,13 +206,23 @@ func (b *Box) Friends() ([]Friend, error) {
 		}
 		out = append(out, Friend{
 			ID: id, Name: c.Name(), Switches: f.Switches.Clone(), Seen: f.Seen,
-			Helper: f.Card.Helper, SafetyNumber: number,
+			Helper: f.Card.Helper, SafetyNumber: number, Connection: b.connection(c),
 		})
 	}
 	slices.SortFunc(out, func(x, y Friend) int {
 		return strings.Compare(strings.ToLower(x.Name)+x.ID, strings.ToLower(y.Name)+y.ID)
 	})
 	return out, nil
+}
+
+func (b *Box) connection(c identity.Contact) string {
+	switch {
+	case !b.node.Connected(c):
+		return ""
+	case b.node.Relayed(c.DeviceAddress(boxNumber)):
+		return "helped"
+	}
+	return "direct"
 }
 
 // serveHello tells friends where this box is now, so they can still find it
@@ -231,7 +244,13 @@ func (b *Box) serveHello() error {
 			http.Error(w, "not a friend", http.StatusForbidden)
 			return
 		}
-		if err := b.learn(c, http.MaxBytesReader(w, r.Body, maxHello)); err != nil {
+		id, err := c.Fingerprint()
+		if err != nil {
+			http.Error(w, "not ready", http.StatusInternalServerError)
+			return
+		}
+		theirs, err := b.learn(c, http.MaxBytesReader(w, r.Body, maxHello))
+		if err != nil {
 			http.Error(w, "not understood", http.StatusBadRequest)
 			return
 		}
@@ -240,7 +259,7 @@ func (b *Box) serveHello() error {
 			http.Error(w, "not ready", http.StatusInternalServerError)
 			return
 		}
-		json.NewEncoder(w).Encode(card)
+		json.NewEncoder(w).Encode(greeting{Card: card, Time: time.Now().UTC(), Notes: b.passOn(id, theirs)})
 	})
 	b.hello = &http.Server{
 		Handler: mux, ReadTimeout: helloTimeout, WriteTimeout: helloTimeout,
@@ -252,18 +271,19 @@ func (b *Box) serveHello() error {
 
 // learn records where a friend's box says it is. The name and key a friend was
 // added with never change.
-func (b *Box) learn(c identity.Contact, from io.Reader) error {
-	var card invite.Card
+func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
+	var card greeting
 	if err := json.NewDecoder(from).Decode(&card); err != nil {
-		return err
+		return card, err
 	}
 	id, err := c.Fingerprint()
 	if err != nil {
-		return err
+		return card, err
 	}
 	endpoints := netinfo.Clean(card.Endpoints, identity.Overlay)
+	b.heardFrom(id, card.Time)
 	if b.nothingNew(id, endpoints, card.Helper) {
-		return nil
+		return card, nil
 	}
 	moved := false
 	if err := b.change(func(st *settings) error {
@@ -281,9 +301,18 @@ func (b *Box) learn(c identity.Contact, from io.Reader) error {
 		endpoints = f.Card.Endpoints
 		return nil
 	}); err != nil || !moved {
-		return err
+		return card, err
 	}
-	return b.node.SetReach(c, mesh.Reach{Endpoints: endpoints, Helper: card.Helper})
+	return card, b.node.SetReach(c, mesh.Reach{Endpoints: endpoints, Helper: card.Helper})
+}
+
+// heardFrom stops older notes from undoing what a friend just said directly.
+func (b *Box) heardFrom(id string, at time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if f, ok := b.settings.Friends[id]; ok && at.After(f.Located) && time.Until(at) < maxNoteSkew {
+		f.Located = at
+	}
 }
 
 // nothingNew avoids rewriting the settings on every hello, which would wear out
@@ -297,32 +326,53 @@ func (b *Box) nothingNew(id string, endpoints []string, helper bool) bool {
 		(len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints))
 }
 
-func (b *Box) greetFriends(ctx context.Context) error {
+// helloLoop keeps in touch with every friend. Each is greeted separately, so
+// one who cannot be reached does not hold up news from the others.
+func (b *Box) helloLoop(ctx context.Context) {
+	tick := time.NewTicker(b.opts.Every)
+	defer tick.Stop()
+	var calls sync.WaitGroup
+	defer calls.Wait()
+	var calling sync.Map // addresses being greeted now
+	for {
+		for _, c := range b.node.Friends() {
+			address := c.DeviceAddress(boxNumber)
+			if _, busy := calling.LoadOrStore(address, true); busy {
+				continue
+			}
+			calls.Go(func() {
+				defer calling.Delete(address)
+				if err := b.greet(ctx, c); err != nil && ctx.Err() == nil {
+					b.log.Debug("could not greet a friend", "error", err)
+				}
+			})
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		case <-b.greetNow:
+		}
+	}
+}
+
+func (b *Box) greet(ctx context.Context, c identity.Contact) error {
 	card, err := b.card()
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(card)
+	g := greeting{Card: card, Time: time.Now().UTC()}
+	id, err := c.Fingerprint()
 	if err != nil {
 		return err
 	}
-	var wg sync.WaitGroup
-	var mu sync.Mutex
-	var errs []error
-	for _, c := range b.node.Friends() {
-		wg.Go(func() {
-			if err := b.greet(ctx, c, string(body)); err != nil {
-				mu.Lock()
-				defer mu.Unlock()
-				errs = append(errs, fmt.Errorf("%s: %w", c.Name(), err))
-			}
-		})
+	if err := b.writeNotes(&g, id); err != nil {
+		return err
 	}
-	wg.Wait()
-	return errors.Join(errs...)
-}
-
-func (b *Box) greet(ctx context.Context, c identity.Contact, body string) error {
+	body, err := json.Marshal(g)
+	if err != nil {
+		return err
+	}
 	ctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	defer cancel()
 	client := http.Client{Transport: &http.Transport{
@@ -331,7 +381,7 @@ func (b *Box) greet(ctx context.Context, c identity.Contact, body string) error 
 			return b.node.Dial(ctx, c.DeviceAddress(boxNumber), share.Hello)
 		},
 	}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://box/hello", strings.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://box/hello", bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -343,5 +393,6 @@ func (b *Box) greet(ctx context.Context, c identity.Contact, body string) error 
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("answered %s", res.Status)
 	}
-	return b.learn(c, io.LimitReader(res.Body, maxHello))
+	answer, err := b.learn(c, io.LimitReader(res.Body, maxHello))
+	return errors.Join(err, b.readNotes(answer.Notes))
 }

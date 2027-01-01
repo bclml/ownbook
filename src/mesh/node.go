@@ -59,6 +59,7 @@ type Node struct {
 	config  *config.C
 	control *nebula.Control
 	service *service.Service
+	conn    *sharedConn
 }
 
 // Start brings up a node that trusts nobody but its owner.
@@ -94,6 +95,10 @@ func Start(opts Options) (*Node, error) {
 		return nil, fmt.Errorf("start overlay: %w", err)
 	}
 	n.control = control
+	if n.conn, err = shareConn(control, opts.Listen); err != nil {
+		control.Stop()
+		return nil, err
+	}
 	if n.service, err = service.New(control); err != nil {
 		return nil, fmt.Errorf("start overlay service: %w", err)
 	}
@@ -214,6 +219,11 @@ func (n *Node) reload() error {
 		return errors.New("the overlay rejected part of the new settings")
 	}
 	return nil
+}
+
+// Connected reports whether there is a working connection to a friend's box.
+func (n *Node) Connected(c identity.Contact) bool {
+	return n.control.GetHostInfoByVpnAddr(c.DeviceAddress(1), false) != nil
 }
 
 // Relayed reports whether the tunnel to a peer currently goes through a relay.

@@ -6,17 +6,14 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/netip"
-	"strconv"
 	"sync"
 	"time"
 
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/talk"
 )
 
@@ -46,12 +43,14 @@ type Box struct {
 	loops         sync.WaitGroup
 	backupLock    sync.Mutex
 	wakeUp        chan struct{}
+	greetNow      chan struct{}
 
 	mu        sync.Mutex
 	settings  *settings
 	endpoints []string
-	public    netip.Addr // as last reported from outside
-	busy      bool       // a backup or restore is running
+	outside   netip.AddrPort // as last reported from outside
+	notes     map[string]note
+	busy      bool // a backup or restore is running
 }
 
 // Start runs the box whose identity is in h.
@@ -72,7 +71,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}
 	b := &Box{
 		opts: opts, home: h, owner: id.Contact(), log: opts.Logger,
-		settings: s, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1),
+		settings: s, notes: map[string]note{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	b.node, err = mesh.Start(mesh.Options{
 		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger,
@@ -103,6 +102,8 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b.findEndpoints(ctx)
+	b.loops.Go(func() { b.addressLoop(ctx) })
+	b.loops.Go(func() { b.helloLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
 	return b, nil
@@ -131,9 +132,11 @@ func (b *Box) Owner() identity.Contact { return b.owner }
 
 // Wake exchanges messages now instead of at the next interval.
 func (b *Box) Wake() {
-	select {
-	case b.wakeUp <- struct{}{}:
-	default:
+	for _, c := range []chan struct{}{b.wakeUp, b.greetNow} {
+		select {
+		case c <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -155,18 +158,12 @@ func (b *Box) change(edit func(*settings) error) error {
 }
 
 func (b *Box) talkLoop(ctx context.Context) {
-	const lookupEvery = 10 * time.Minute
 	tick := time.NewTicker(b.opts.Every)
 	defer tick.Stop()
-	looked := time.Now()
 	for {
-		if time.Since(looked) > lookupEvery {
-			b.findEndpoints(ctx)
-			looked = time.Now()
-		}
 		// Each step is independent: a friend may share messages but no feed.
 		for name, step := range map[string]func(context.Context) error{
-			"hello": b.greetFriends, "deliver": b.talk.Deliver, "feed": b.talk.Refresh,
+			"deliver": b.talk.Deliver, "feed": b.talk.Refresh,
 		} {
 			if err := step(ctx); err != nil && ctx.Err() == nil {
 				b.log.Debug("could not reach every friend", "step", name, "error", err)
@@ -179,37 +176,4 @@ func (b *Box) talkLoop(ctx context.Context) {
 		case <-b.wakeUp:
 		}
 	}
-}
-
-func (b *Box) findEndpoints(ctx context.Context) {
-	host, portText, err := net.SplitHostPort(b.opts.Listen)
-	if err != nil {
-		return
-	}
-	port, err := strconv.ParseUint(portText, 10, 16)
-	if err != nil {
-		return
-	}
-	found := []string{b.opts.Listen}
-	if ip := net.ParseIP(host); ip == nil || ip.IsUnspecified() {
-		found = netinfo.Endpoints(b.publicAddress(ctx), uint16(port), identity.Overlay)
-	}
-	b.mu.Lock()
-	b.endpoints = found
-	b.mu.Unlock()
-}
-
-// publicAddress keeps the last known answer when a lookup fails, so that one
-// bad moment does not make friends forget a working address.
-func (b *Box) publicAddress(ctx context.Context) netip.Addr {
-	if b.opts.STUN == "" {
-		return netip.Addr{}
-	}
-	a, err := netinfo.PublicIPv4(ctx, b.opts.STUN)
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if err == nil {
-		b.public = a
-	}
-	return b.public
 }

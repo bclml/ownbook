@@ -43,6 +43,8 @@ type friend struct {
 	Card     invite.Card    `json:"card"`
 	Switches share.Switches `json:"switches"`
 	Seen     time.Time      `json:"seen"`
+	Secret   string         `json:"secret,omitempty"` // known only to the two friends
+	Located  time.Time      `json:"located"`          // by the friend's clock, when they reported their address
 }
 
 type openInvite struct {
