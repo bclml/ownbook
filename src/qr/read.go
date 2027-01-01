@@ -225,6 +225,10 @@ func (p *picture) corners() []triple {
 func (p *picture) readAt(t triple) (string, bool) {
 	// Across a code lie its size in squares, less the half eyes at both ends.
 	across := t.top.to(t.right.point)/((t.top.unit+t.right.unit)/2) + t.top.to(t.bottom.point)/((t.top.unit+t.bottom.unit)/2)
+	// The eyes were measured straight across the picture, which is further when
+	// the code is turned.
+	turn := math.Mod(math.Abs(math.Atan2(t.right.y-t.top.y, t.right.x-t.top.x)), math.Pi/2)
+	across /= math.Cos(min(turn, math.Pi/2-turn))
 	guess := int(math.Round((across/2 + 7 - 17) / 4))
 	for _, off := range []int{0, 1, -1, 2, -2, 3, -3} {
 		v := guess + off

@@ -66,6 +66,7 @@ type starlinkHome struct {
 	*box.Box
 	home    home.Home
 	options box.Options
+	worst   bool // nobody can connect to it directly, whatever they try
 }
 
 // behindRouter starts a box as if on Starlink: strangers cannot get in.
@@ -87,7 +88,11 @@ func (h *starlinkHome) restart(t *testing.T) {
 		check(t, h.Close())
 	}
 	h.options.Listen = freePort(t)
-	mesh.PutBehindRouter(h.options.Listen)
+	if h.worst {
+		mesh.PutBehindStrictestRouter(h.options.Listen)
+	} else {
+		mesh.PutBehindRouter(h.options.Listen)
+	}
 	b, err := box.Start(h.home, h.options)
 	check(t, err)
 	h.Box = b

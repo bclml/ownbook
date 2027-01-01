@@ -79,7 +79,12 @@ func runBox(ctx context.Context, o options) error {
 	}()
 	fmt.Fprintf(o.out, "Ownbook is running. Your page is private to this computer:\n\n    %s\n\nPress Ctrl+C to stop.\n", page.URL())
 	// The address holds the key to the page, so only this person may read it.
-	if err := store.Replace(o.home.Path(addressFile), []byte(page.URL())); err == nil {
+	// The folder isn't there yet when Ownbook runs for the first time.
+	err = os.MkdirAll(o.home.Path(""), 0o700)
+	if err == nil {
+		err = store.Replace(o.home.Path(addressFile), []byte(page.URL()))
+	}
+	if err == nil {
 		defer os.Remove(o.home.Path(addressFile))
 	}
 	if !o.noBrowser {

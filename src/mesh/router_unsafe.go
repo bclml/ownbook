@@ -11,17 +11,25 @@ import (
 	"github.com/slackhq/nebula/udp"
 )
 
-var routers sync.Map // listen address to true
+var routers sync.Map // listen address to whether it has one outside port
 
 // PutBehindRouter makes a node started on this address behave as if behind a
 // strict shared address, as on Starlink: it gets a different outside port, and
 // nobody gets in unless it contacted exactly their address and port first.
 func PutBehindRouter(listen string) { routers.Store(listen, true) }
 
+// PutBehindStrictestRouter is worse: each place that is contacted sees another
+// outside port, so two such homes can never connect directly.
+func PutBehindStrictestRouter(listen string) { routers.Store(listen, false) }
+
 func init() {
 	behindRouter = func(listen string, c udp.Conn) udp.Conn {
-		if _, ok := routers.Load(listen); !ok {
+		one, ok := routers.Load(listen)
+		if !ok {
 			return c
+		}
+		if !one.(bool) {
+			return &strictest{Conn: c, outside: map[netip.AddrPort]*net.UDPConn{}, in: make(chan packet, 1000), closed: make(chan struct{})}
 		}
 		outside, err := net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.MustParseAddrPort("127.0.0.1:0")))
 		if err != nil {
@@ -80,5 +88,86 @@ func (r *router) ListenOut(read udp.EncReader, flush func()) error {
 
 func (r *router) Close() error {
 	r.outside.Close()
+	return r.Conn.Close()
+}
+
+type packet struct {
+	data []byte
+	from netip.AddrPort
+}
+
+type strictest struct {
+	udp.Conn
+	mu      sync.Mutex
+	outside map[netip.AddrPort]*net.UDPConn // by the place it leads to
+	in      chan packet
+	closed  chan struct{}
+	once    sync.Once
+}
+
+func (r *strictest) WriteTo(b []byte, to netip.AddrPort) error {
+	to = netip.AddrPortFrom(to.Addr().Unmap(), to.Port())
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	c := r.outside[to]
+	if c == nil {
+		var err error
+		if c, err = net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.MustParseAddrPort("127.0.0.1:0"))); err != nil {
+			return err
+		}
+		r.outside[to] = c
+		go r.read(c, to)
+	}
+	_, err := c.WriteToUDPAddrPort(b, to)
+	return err
+}
+
+func (r *strictest) read(c *net.UDPConn, only netip.AddrPort) {
+	b := make([]byte, udp.MTU)
+	for {
+		n, from, err := c.ReadFromUDPAddrPort(b)
+		if errors.Is(err, net.ErrClosed) {
+			return
+		}
+		if err != nil || netip.AddrPortFrom(from.Addr().Unmap(), from.Port()) != only {
+			continue
+		}
+		select {
+		case r.in <- packet{append([]byte{}, b[:n]...), only}:
+		case <-r.closed:
+			return
+		}
+	}
+}
+
+func (r *strictest) WriteBatch(packets [][]byte, to []netip.AddrPort) (int, error) {
+	sent := 0
+	for i, p := range packets {
+		if r.WriteTo(p, to[i]) == nil {
+			sent++
+		}
+	}
+	return sent, nil
+}
+
+func (r *strictest) ListenOut(read udp.EncReader, flush func()) error {
+	for {
+		select {
+		case p := <-r.in:
+			read(p.from, p.data)
+			flush()
+		case <-r.closed:
+			return net.ErrClosed
+		}
+	}
+}
+
+func (r *strictest) Close() error {
+	r.once.Do(func() { close(r.closed) })
+	r.mu.Lock()
+	for _, c := range r.outside {
+		c.Close()
+	}
+	r.mu.Unlock()
 	return r.Conn.Close()
 }
