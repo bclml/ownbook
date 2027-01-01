@@ -36,7 +36,7 @@ func TestFeedGroupChatAndMail(t *testing.T) {
 	talks := []*talk.Service{}
 	for _, name := range []string{"alice", "bob", "carol"} {
 		p := w.box(must(identity.New(name)), nil)
-		s := must(talk.Open(p.node, filepath.Join(dir, name), testLock, nil))
+		s := must(talk.Open(p.node, filepath.Join(dir, name), testLock, nil, nil))
 		t.Cleanup(func() { s.Close() })
 		people, talks = append(people, p), append(talks, s)
 	}
@@ -85,7 +85,7 @@ func TestMessagesWaitForABoxThatIsOff(t *testing.T) {
 	befriend(t, alice, bob, everything, everything)
 	check(t, bob.node.Close())
 
-	from := must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil))
+	from := must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil, nil))
 	must(from.Send(talk.Chat, []talk.PersonID{pid(bob)}, "", "one"))
 	must(from.Send(talk.Chat, []talk.PersonID{pid(bob)}, "", "two"))
 	ctx, cancel := context.WithTimeout(context.Background(), blocked)
@@ -98,9 +98,9 @@ func TestMessagesWaitForABoxThatIsOff(t *testing.T) {
 
 	alice, bob = w.box(alice.id, nil), w.box(bob.id, nil)
 	befriend(t, alice, bob, everything, everything)
-	from = must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil))
+	from = must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil, nil))
 	defer from.Close()
-	to := must(talk.Open(bob.node, filepath.Join(dir, "bob"), testLock, nil))
+	to := must(talk.Open(bob.node, filepath.Join(dir, "bob"), testLock, nil, nil))
 	defer to.Close()
 	eventually(t, "late delivery", from.Deliver)
 	check(t, from.Deliver(context.Background()))

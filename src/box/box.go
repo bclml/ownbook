@@ -184,6 +184,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.loops.Go(func() { b.helperLoop(ctx) })
 	b.loops.Go(func() { b.carryLoop(ctx) })
 	b.loops.Go(func() { b.serverLoop(ctx) })
+	b.loops.Go(func() { b.learnLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
 	b.loops.Go(func() { b.onlineLoop(ctx) })

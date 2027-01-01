@@ -33,6 +33,8 @@ type Item struct {
 	// Linked means the only copy Ownbook knows of is on a server. It is not
 	// in the backup.
 	Linked bool `json:"linked,omitempty"`
+	// Versions are other copies of a photo that only look the same.
+	Versions []Version `json:"versions,omitempty"`
 
 	file  backup.File
 	on    string // the server's folder, if linked
@@ -74,8 +76,8 @@ type Library struct {
 const HomeName = "This box"
 
 // Build makes one collection. Exact copies become one item, which keeps the
-// best of what each copy knew.
-func Build(snaps []backup.Snapshot, linked []Server) *Library {
+// best of what each copy knew. Known is what was learned about items so far.
+func Build(snaps []backup.Snapshot, linked []Server, known map[string]Fact) *Library {
 	l := &Library{byID: map[string]*Item{}, seen: map[looks]*Item{}}
 	for _, s := range snaps {
 		from := cmp.Or(s.Import, s.Computer, HomeName)
@@ -87,9 +89,13 @@ func Build(snaps []backup.Snapshot, linked []Server) *Library {
 		}
 	}
 	l.addServers(linked)
+	l.stack(known)
 	for _, i := range l.items {
 		words := append([]string{i.Name, i.Description, i.Date.Format("2006-01-02 January 2006")}, i.Albums...)
-		i.find = strings.ToLower(strings.Join(append(words, i.From...), "\n"))
+		for _, v := range i.Versions {
+			words = append(words, v.Name)
+		}
+		i.find = strings.ToLower(strings.Join(append(words, i.From...), "\n")) + "\n" + known[i.ID].Words
 	}
 	slices.SortFunc(l.items, func(a, b *Item) int {
 		return cmp.Or(b.Date.Compare(a.Date), cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID))

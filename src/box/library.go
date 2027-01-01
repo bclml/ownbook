@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -24,6 +25,8 @@ type shelf struct {
 	sources map[string]source // by snapshot, which never changes
 	built   string
 	library *library.Library
+	known   map[string]library.Fact // see learn.go
+	version int                     // changes with known
 }
 
 type source struct{ device, folder, site string }
@@ -73,7 +76,7 @@ func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey str
 			wanted = append(wanted, id)
 		}
 	}
-	key := strings.Join(wanted, " ") + "\n" + linkedKey
+	key := strings.Join(wanted, " ") + "\n" + linkedKey + "\n" + strconv.Itoa(s.version)
 	if s.library != nil && s.built == key {
 		return s.library, nil
 	}
@@ -85,7 +88,7 @@ func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey str
 		}
 		snaps = append(snaps, snap)
 	}
-	s.library, s.built = library.Build(snaps, linked), key
+	s.library, s.built = library.Build(snaps, linked, s.known), key
 	return s.library, nil
 }
 

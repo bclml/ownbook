@@ -69,6 +69,7 @@ function tile(item) {
     const image = el("img", { loading: "lazy", alt: item.description || item.name, src: "/api/library/small?id=" + encodeURIComponent(item.id) });
     image.onerror = plain;
     button.append(image);
+    if (item.versions?.length) button.append(el("span", { className: "stack", textContent: `${item.versions.length + 1}`, ariaLabel: `${item.versions.length + 1} copies` }));
   } else {
     plain();
   }
@@ -99,6 +100,13 @@ function openItem(item) {
   if (item.linked) facts.push("stays on that server, not copied");
   if (item.albums?.length) facts.push("in " + item.albums.join(", "));
   $("#viewer-facts").textContent = facts.join(" · ");
+  const copies = item.versions ?? [];
+  $("#viewer-versions").hidden = !copies.length;
+  $("#viewer-versions .tiles").replaceChildren(...copies.map((v) => {
+    const t = tile({ ...item, ...v, versions: [] });
+    t.title = `${v.name}, ${v.width} × ${v.height}, ${sizeText(v.size)}, from ${v.from.join(", ")}`;
+    return t;
+  }));
   $("#viewer-share").hidden = !shareable(item);
   $("#viewer-channel").hidden = item.kind !== "video";
   $("#viewer-save").href = fileAddress(item, true);
