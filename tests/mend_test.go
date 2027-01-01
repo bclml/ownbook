@@ -23,6 +23,7 @@ import (
 	"github.com/bclml/ownbook/src/mesh"
 	sync "github.com/bclml/ownbook/src/same"
 	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/ownbook/src/store"
 )
 
 // Without a second copy, a damaged piece comes again from the computer.
@@ -181,6 +182,21 @@ func TestClosingWhilePacketsArrive(t *testing.T) {
 		}
 		close(stop)
 		<-done
+	}
+}
+
+// A backup that reads a long video must not stop anyone from tidying up.
+func TestFilesCanMoveWhileTheyAreRead(t *testing.T) {
+	deep := filepath.Join(t.TempDir(), strings.Repeat("long name ", 9)+"x", strings.Repeat("longer name ", 9)+"x", strings.Repeat("longest name ", 5)+"x")
+	check(t, os.MkdirAll(deep, 0o700))
+	write(t, deep, "film.mp4", "a long film")
+	at := filepath.Join(deep, "film.mp4")
+	f := must(store.Peek(at))
+	defer f.Close()
+	check(t, os.Rename(at, at+".moved"))
+	check(t, os.Remove(at+".moved"))
+	if got := must(io.ReadAll(f)); string(got) != "a long film" {
+		t.Errorf("%q", got)
 	}
 }
 

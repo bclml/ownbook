@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/store"
 )
 
 var bg = context.Background()
@@ -40,7 +41,11 @@ func tree(t *testing.T, root string) map[string]string {
 		if err != nil || d.IsDir() || strings.HasPrefix(d.Name(), ".ownbook-part-") {
 			return nil // half-written files come and go while two folders are made the same
 		}
-		data, err := os.ReadFile(path)
+		var data []byte
+		err = store.Again(func() (err error) { // a virus scanner may hold a new file for a moment
+			data, err = os.ReadFile(path)
+			return err
+		})
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil
 		}

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/store"
 )
 
 const (
@@ -278,7 +278,7 @@ func (e *storeError) Error() string { return "write to backup store: " + e.err.E
 func (e *storeError) Unwrap() error { return e.err }
 
 func (b *run) file(path, rel string, old File, known bool) (File, error) {
-	in, err := os.Open(path)
+	in, err := store.Peek(path)
 	if err != nil {
 		return File{}, err
 	}
