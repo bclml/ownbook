@@ -11,6 +11,7 @@ import (
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/phone"
+	"github.com/bclml/ownbook/src/think"
 )
 
 type phoneRequest struct {
@@ -52,6 +53,28 @@ func (s *Server) phone(mux *http.ServeMux) {
 	act(s, mux, "phone-greeting", func(_ context.Context, b *box.Box, in phoneRequest) (none, error) {
 		return none{}, b.Phone().SetGreeting(half(in.Sound))
 	})
+	act(s, mux, "phone-menu", func(_ context.Context, b *box.Box, in phone.Menu) (none, error) { return none{}, b.Phone().SetMenu(in) })
+	act(s, mux, "phone-through", func(_ context.Context, b *box.Box, in phoneRequest) (none, error) {
+		return none{}, b.Phone().PutThrough(in.ID, in.Number)
+	})
+	// A language model at home, which makes the assistant cleverer.
+	act(s, mux, "think", func(ctx context.Context, _ *box.Box, _ none) (thinking, error) {
+		if !s.runner(ctx) {
+			return thinking{}, errNotRunner
+		}
+		out := thinking{Settings: s.house.Mind().Settings(), Models: []string{}}
+		if models, err := s.house.Mind().Models(ctx); err == nil {
+			out.Models = models
+		}
+		return out, nil
+	})
+	act(s, mux, "think-set", func(ctx context.Context, _ *box.Box, in think.Settings) (none, error) {
+		if !s.runner(ctx) {
+			return none{}, errNotRunner
+		}
+		return none{}, s.house.Mind().Set(ctx, in)
+	})
+	s.house.Desk().Teach(s.hearCall, s.canHear)
 	act(s, mux, "phone-text", func(ctx context.Context, b *box.Box, in phoneRequest) (none, error) {
 		return none{}, b.Phone().ToText(ctx, in.ID, func(ctx context.Context, samples []byte) (string, error) { return s.hear(ctx, b, twice(samples)) })
 	})
@@ -108,6 +131,47 @@ func (s *Server) phone(mux *http.ServeMux) {
 			}
 		}
 	})
+}
+
+type thinking struct {
+	think.Settings
+	Models []string `json:"models"`
+}
+
+// open lists the sections that are open now.
+func (s *Server) open() (out []*box.Box) {
+	for _, p := range s.house.People() {
+		if b, err := s.house.Box(p.ID); err == nil {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// hearCall turns what a caller said into text, on another computer of the box
+// if one helps with that.
+func (s *Server) hearCall(ctx context.Context, samples []byte) (string, error) {
+	wav := twice(samples)
+	for _, b := range s.open() {
+		if text, ok := b.HearElsewhere(ctx, wav); ok {
+			return text, nil
+		}
+	}
+	return s.ear.Hear(ctx, wav)
+}
+
+func (s *Server) canHear() bool {
+	if s.ear.Ready() {
+		return true
+	}
+	for _, b := range s.open() {
+		for _, m := range b.Team() {
+			if m.Can.Hears {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // half takes a WAV file of 16000 samples a second from the page, and gives the

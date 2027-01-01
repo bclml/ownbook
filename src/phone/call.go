@@ -1,13 +1,9 @@
 package phone
 
 import (
-	"bytes"
 	"context"
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"math"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,24 +11,40 @@ import (
 	"time"
 )
 
-// call is one call, from the first ring to the end.
+// sound is the way to the other side: a phone line, or someone else's Ownbook on
+// the same box (see pair.go).
+type sound interface {
+	say(samples []byte)
+	heard() <-chan []byte // 16-bit samples, until it is closed
+	pressed() <-chan byte
+	press(key byte) error
+	silent() time.Duration
+	close()
+}
+
+// call is one call, from the first ring to the end. It belongs to the line that
+// it came in on or went out from. Who talks in it can change, see front.go.
 type call struct {
-	s      *Service
-	trunk  *trunk
-	line   *line
-	live   Live // guarded by the service's mu
-	start  time.Time
-	talked time.Time // guarded by the service's mu
-	id     string    // the phone company's
+	s     *Service // whose line it is
+	trunk *trunk   // nil within the box
+	line  *line    // nil within the box
+	far   sound
+	id    string // the phone company's
 
 	in, out chan []byte // sound to and from the page
-	take    chan string
-	record  []byte
+	take    chan *Service
+	refuse  chan *Service
+	move    chan *Service // who it is put through to
 	ctx     context.Context
 	end     context.CancelFunc
+	picked  func() // when someone or something answers, within the box
+
+	mu     sync.Mutex
+	live   Live
+	start  time.Time
+	direct bool // rings without having been answered yet
 
 	// How to reach the other side while talking.
-	mu       sync.Mutex
 	invite   *message
 	answered *message // this side's answer to their invitation
 	from, to string
@@ -43,15 +55,18 @@ type call struct {
 	ack      chan struct{}
 }
 
-func (s *Service) newCall(number, name string, in bool) (*call, error) { // the caller holds mu
-	l, err := newLine()
-	if err != nil {
-		return nil, err
-	}
+func (s *Service) newCall(number, name string, in bool, far sound) *call { // the caller holds mu
 	ctx, end := context.WithTimeout(s.ctx, longest)
 	id := newTag()
-	return &call{s: s, trunk: s.trunk, line: l, live: Live{ID: id, Number: number, Name: name, In: in, State: "ringing", Since: time.Now()}, start: time.Now(),
-		id: id + "@ownbook", in: make(chan []byte, 25), out: make(chan []byte, 25), take: make(chan string, 1), ctx: ctx, end: end, ack: make(chan struct{}, 1)}, nil
+	return &call{s: s, trunk: s.trunk, far: far, live: Live{ID: id, Number: number, Name: name, In: in, State: "ringing", Since: time.Now()}, start: time.Now(),
+		id: id + "@ownbook", in: make(chan []byte, 25), out: make(chan []byte, 25), take: make(chan *Service, 1), refuse: make(chan *Service, 20), move: make(chan *Service, 1), ctx: ctx, end: end, ack: make(chan struct{}, 1)}
+}
+
+// look describes the call for the page.
+func (c *call) look() Live {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.live
 }
 
 func (c *call) hangup() { c.end() }
@@ -64,9 +79,9 @@ func (c *call) over() {
 }
 
 func (c *call) cancelled() {
-	c.s.mu.Lock()
-	ringing := c.live.State == "ringing"
-	c.s.mu.Unlock()
+	c.mu.Lock()
+	ringing := c.direct
+	c.mu.Unlock()
 	if ringing {
 		c.end()
 	}
@@ -80,18 +95,29 @@ func (c *call) acked() {
 }
 
 func (c *call) is(state string) {
-	c.s.mu.Lock()
-	defer c.s.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.live.State, c.live.Since = state, time.Now()
-	if state == "talking" {
-		c.talked = time.Now()
-	}
 }
 
-// dial calls out.
+// dial calls out, and stays until the end.
 func (c *call) dial() error {
+	talked, err := c.reachOut()
+	if talked {
+		defer c.bye()
+	}
+	if talked && err == nil && c.ctx.Err() == nil {
+		c.talk(c.s)
+		return nil
+	}
+	c.s.note(c, 0, nil)
+	c.s.detach(c)
+	return err
+}
+
+func (c *call) reachOut() (talked bool, err error) {
 	t := c.trunk
-	c.from, c.target = "<"+t.me()+">;tag="+newTag(), "sip:"+c.live.Number+"@"+t.domain()
+	c.from, c.target = "<"+t.me()+">;tag="+newTag(), "sip:"+c.look().Number+"@"+t.domain()
 	m := t.request("INVITE", c.target, c.from, c.id, 1)
 	m.add("content-type", "application/sdp")
 	m.add("allow", "INVITE, ACK, BYE, CANCEL, OPTIONS, INFO")
@@ -109,26 +135,26 @@ func (c *call) dial() error {
 	quiet()
 	if err != nil {
 		if c.ctx.Err() != nil {
-			return nil // hung up
+			return false, nil // hung up
 		}
-		return err
+		return false, err
 	}
 	if a.code >= 300 {
 		t.confirm(m, a)
 		if c.ctx.Err() != nil {
-			return nil
+			return false, nil
 		}
 		switch a.code {
 		case 486, 600, 603:
-			return errors.New("they are busy")
+			return false, errors.New("they are busy")
 		case 404, 484, 604:
-			return errors.New("that number doesn't exist. Try it with the country code")
+			return false, errors.New("that number doesn't exist. Try it with the country code")
 		case 408, 480, 487:
-			return errors.New("nobody answers")
+			return false, errors.New("nobody answers")
 		case 402, 403:
-			return errors.New("your phone company doesn't allow this call. Check your balance and settings there")
+			return false, errors.New("your phone company doesn't allow this call. Check your balance and settings there")
 		}
-		return fmt.Errorf("the call didn't work: %s (%d)", clip(a.reason, 80), a.code)
+		return false, fmt.Errorf("the call didn't work: %s (%d)", clip(a.reason, 80), a.code)
 	}
 	c.mu.Lock()
 	c.to, c.route = a.get("to"), a.all("record-route")
@@ -140,18 +166,10 @@ func (c *call) dial() error {
 	c.count, _ = strconv.Atoi(n)
 	c.mu.Unlock()
 	if err := c.say("ACK"); err != nil {
-		return err
+		return false, err
 	}
-	defer c.bye()
-	if c.ctx.Err() != nil {
-		return nil
-	}
-	if err := c.line.answer(a.body); err != nil {
-		return err
-	}
-	c.is("talking")
-	c.carry(c.ctx)
-	return nil
+	// It has to be ended properly from here on, whatever happens.
+	return true, c.line.answer(a.body)
 }
 
 // say sends something within the call.
@@ -197,25 +215,29 @@ func (c *call) ring() error {
 	if err := t.send(reply(180, "Ringing")); err != nil {
 		return err
 	}
-	c.s.mu.Lock()
-	wait := time.Duration(c.s.state.Account.Seconds) * time.Second
-	c.s.mu.Unlock()
-	mail := wait > 0
-	if !mail {
-		wait = 90 * time.Second
-	}
-	state := "voicemail"
-	select {
-	case state = <-c.take:
-	case <-time.After(wait):
+	menu, who := c.s.Menu(), (*Service)(nil)
+	greet := menu.Way != "" || !menu.open(time.Now())
+	if !greet {
+		wait := c.s.wait()
+		mail := wait > 0
 		if !mail {
+			wait = 90 * time.Second
+		}
+		c.mu.Lock()
+		c.direct = true
+		c.mu.Unlock()
+		who = c.reach([]*Service{c.s}, wait, false)
+		c.mu.Lock()
+		c.direct = false
+		c.mu.Unlock()
+		if c.ctx.Err() != nil { // they gave up, or this person refused
+			return t.send(reply(487, "Request Terminated"))
+		}
+		if who == nil && !mail {
+			c.s.note(c, 0, nil)
 			return t.send(reply(480, "Temporarily Unavailable"))
 		}
-	case <-c.ctx.Done():
-		// They gave up, or this person refused.
-		return t.send(reply(487, "Request Terminated"))
 	}
-	c.is(state)
 	ok := reply(200, "OK")
 	ok.add("contact", t.contact())
 	ok.add("content-type", "application/sdp")
@@ -226,13 +248,20 @@ func (c *call) ring() error {
 	c.target, c.route = address(c.invite.get("contact")), c.invite.all("record-route")
 	c.mu.Unlock()
 	if err := c.sure(ok); err != nil {
+		if who != nil {
+			c.s.note(c, 0, nil)
+			who.detach(c)
+		}
 		return err
 	}
 	defer c.bye()
-	if state == "voicemail" {
-		c.voicemail()
-	} else {
-		c.carry(c.ctx)
+	switch {
+	case greet:
+		c.front(menu)
+	case who != nil:
+		c.talk(who)
+	default:
+		c.voicemail(c.s, "")
 	}
 	return nil
 }
@@ -279,15 +308,18 @@ func (c *call) again(m *message) {
 	_ = c.trunk.send(a) // they ask again if it got lost
 }
 
-// carry passes sound both ways, until the call ends.
-func (c *call) carry(ctx context.Context) {
+// carry passes sound both ways, until the call ends or is put through to
+// someone else.
+func (c *call) carry(ctx context.Context) (to *Service) {
 	tick := time.NewTicker(20 * time.Millisecond)
 	defer tick.Stop()
 	nothing := make([]byte, 2*Samples)
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			return nil
+		case to := <-c.move:
+			return to
 		case <-tick.C:
 			// Silence is sent too, as it keeps the way through the router open.
 			piece := nothing
@@ -295,14 +327,14 @@ func (c *call) carry(ctx context.Context) {
 			case piece = <-c.out:
 			default:
 			}
-			c.line.say(piece)
-			if c.line.silent() > tooQuiet {
+			c.far.say(piece)
+			if c.far.silent() > tooQuiet {
 				c.end()
-				return
+				return nil
 			}
-		case sound, ok := <-c.line.hear:
+		case sound, ok := <-c.far.heard():
 			if !ok {
-				return
+				return nil
 			}
 			select {
 			case c.in <- sound:
@@ -310,48 +342,4 @@ func (c *call) carry(ctx context.Context) {
 			}
 		}
 	}
-}
-
-// voicemail plays the greeting and a beep, and records.
-func (c *call) voicemail() {
-	hello, err := c.s.lock.Read(c.s.greeting(), voiceLabel)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		c.s.mu.Lock()
-		c.s.problem = err.Error()
-		c.s.mu.Unlock()
-	}
-	play := bytes.NewReader(append(append(make([]byte, 8000), hello...), beep()...))
-	tick, end := time.NewTicker(20*time.Millisecond), time.NewTimer(maxRecord+time.Duration(len(hello)/16)*time.Millisecond)
-	defer tick.Stop()
-	defer end.Stop()
-	for {
-		select {
-		case <-c.ctx.Done():
-			return
-		case <-end.C:
-			return
-		case <-tick.C:
-			piece := make([]byte, 2*Samples)
-			_, _ = play.Read(piece) // silence after the end
-			c.line.say(piece)
-			if c.line.silent() > tooQuiet {
-				return
-			}
-		case sound, ok := <-c.line.hear:
-			if !ok {
-				return
-			}
-			if play.Len() == 0 {
-				c.record = append(c.record, sound...)
-			}
-		}
-	}
-}
-
-func beep() []byte {
-	out := []byte{}
-	for i := range 3200 {
-		out = binary.LittleEndian.AppendUint16(out, uint16(int16(8000*math.Sin(2*math.Pi*1000*float64(i)/8000))))
-	}
-	return out
 }

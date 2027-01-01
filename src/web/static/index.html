@@ -28,6 +28,7 @@
 <script src="find.js" defer></script>
 <script src="ask.js" defer></script>
 <script src="line.js" defer></script>
+<script src="front.js" defer></script>
 <script src="made.js" defer></script>
 <script src="together.js" defer></script>
 <script src="live.js" defer></script>
@@ -457,10 +458,22 @@
       <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><button type="button" id="say-record" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-voice"/></svg></button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
     </div>
     <p class="waiting small"></p>
-    <details id="phone"><summary>Ordinary phone numbers</summary>
+    <details id="phone"><summary>Phone</summary>
+      <div id="phone-home" hidden><p id="phone-own"></p><ul id="phone-people" class="plain orders"></ul></div>
       <p id="phone-state" role="status"></p>
       <form id="phone-dial" class="row" hidden><input name="number" type="tel" required maxlength="40" autocomplete="off" placeholder="Phone number" aria-label="Phone number"><button class="go">Call</button></form>
       <ul id="phone-past" class="plain orders"></ul>
+      <details id="phone-front" hidden><summary>What callers get</summary><form id="phone-menu">
+        <div class="choices"><label><input type="radio" name="way" value="">It just rings</label><label><input type="radio" name="way" value="menu">A menu: “press 1 for…”</label><label><input type="radio" name="way" value="assistant">An assistant who asks what it's about</label></div>
+        <div id="menu-more">
+          <label>What is said first<textarea name="hello" rows="2" maxlength="400" placeholder="Hello, this is the Miller family."></textarea></label>
+          <div id="menu-keys-box"><h3>The keys</h3><ul id="menu-keys" class="plain"></ul><button type="button" id="menu-add">Add a key</button></div>
+          <p class="small" id="menu-note"></p>
+        </div>
+        <label class="tick"><input type="checkbox" name="hours"> Only ring at certain times</label>
+        <div id="menu-hours" hidden><div class="choices" id="menu-days"></div><div class="row"><label>From<input type="time" name="from"></label><label>until<input type="time" name="until"></label></div>
+          <label>What callers hear at other times<input name="closed" maxlength="400" placeholder="Nobody is here at the moment."></label></div>
+        <button class="go">Save</button></form></details>
       <details><summary>Your account at the phone company</summary><form id="phone-form">
         <label class="tick"><input type="checkbox" name="on"> Use this line</label>
         <label>Server<input name="server" maxlength="260" spellcheck="false" placeholder="vancouver.voip.ms"></label><label>User name<input name="user" maxlength="80" spellcheck="false" autocomplete="off"></label>
@@ -468,7 +481,7 @@
         <label>Connection<select name="way"><option value="udp">Normal</option><option value="tcp">TCP</option><option value="tls">Encrypted (TLS)</option></select></label>
         <label>Your phone number there<input name="number" type="tel" maxlength="40"></label>
         <label>Voicemail answers<select name="seconds"><option value="15">after 15 seconds</option><option value="25">after 25 seconds</option><option value="40">after 40 seconds</option><option value="0">never</option></select></label><button>Save</button></form>
-        <p id="phone-greet-state"></p><button type="button" id="phone-greet">Record a greeting</button><button type="button" id="phone-greet-drop" class="quiet">Only a beep</button>
+        <p id="phone-greet-state"></p><button type="button" id="phone-greet">Record a greeting</button><button type="button" id="phone-greet-drop" class="quiet">Use the computer's voice</button>
         <p class="small">Your number stays hidden from friends until you switch it on for each of them, under Friends. Phone companies can hear ordinary calls; calls between Ownbooks can't be heard by anyone else. Emergency calls always go through your own phone.</p></details>
     </details>
   </section>
@@ -722,6 +735,10 @@
   </section>
   <section id="gear">
     <div id="gear-now"></div>
+    <div id="think-setup" hidden><h2>Language model at home</h2>
+      <p id="think-now"></p>
+      <form id="think-form"><label>Address of Ollama<input name="address" maxlength="100" spellcheck="false" autocomplete="off"></label><label id="think-models">Model<select name="model"></select></label><button>Connect</button> <button type="button" id="think-off" class="quiet">Disconnect</button></form>
+    </div>
     <div id="radio-setup" hidden><h2>MeshCore radio</h2>
       <p id="radio-now"></p>
       <label id="radio-region-box" hidden>Where you live<select id="radio-region"></select></label>
@@ -923,7 +940,7 @@
   <div id="picker-items" class="tiles"></div>
   <button type="button" id="picker-done" class="go">Done</button>
 </dialog>
-<div id="line-bar" role="status" hidden><b id="line-who"></b><button type="button" class="go" id="line-answer">Answer</button><button type="button" id="line-mute">Mute</button><div id="line-keys"></div><button type="button" class="danger" id="line-end">Hang up</button></div>
+<div id="line-bar" role="status" hidden><b id="line-who"></b><p id="line-about" class="small"></p><button type="button" class="go" id="line-answer">Answer</button><button type="button" id="line-mute">Mute</button><div id="line-keys"></div><select id="line-through" aria-label="Put them through to"></select><button type="button" class="danger" id="line-end">Hang up</button></div>
 <dialog id="where" class="dialog" aria-labelledby="where-title"><h2 id="where-title">Choose a folder</h2>
   <p id="where-path" class="path"></p>
   <div id="where-list" class="rows"></div>

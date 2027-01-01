@@ -5,6 +5,7 @@ let lineNow = null, lineSound = null;
 
 async function loadPhone() {
   const n = lineNow = await call("phone", {}), a = n.account, form = $("#phone-form").elements;
+  drawExtensions(n);
   $("#phone-state").textContent = !a.on ? "Connect an account from a phone company for internet calls, such as VoIP.ms, to call any number. They charge you, usually about a cent a minute. Ownbook takes nothing." : n.ready ? `Your line is ready${a.number ? `. Your number is ${a.number}` : ""}.` : n.problem || "Connecting…";
   $("#phone-dial").hidden = !a.on;
   if (!$("#phone-form").contains(document.activeElement)) {
@@ -12,7 +13,7 @@ async function loadPhone() {
     if (a.server && a.seconds === 0) form.seconds.value = "0";
     form.on.checked = a.on;
   }
-  $("#phone-greet-state").textContent = n.greets ? "Callers hear your greeting." : "Callers only hear a beep.";
+  $("#phone-greet-state").textContent = n.greets ? "Callers hear your greeting." : "Callers hear a short text in the computer's voice, and a beep.";
   $("#phone-past").replaceChildren(...n.past.slice(0, 60).map((p) => {
     const again = el("button", { type: "button", textContent: "Call" }), drop = el("button", { type: "button", className: "quiet", textContent: "Delete" });
     again.onclick = () => attempt(again, () => dialNumber(p.number));
@@ -20,6 +21,7 @@ async function loadPhone() {
     const li = el("li", {}, el("div", { className: "grow" }, el("b", { textContent: p.name ? `${p.name}, ${p.number}` : p.number }), el("br"), el("span", { className: p.missed ? "small bad" : "small", textContent: `${p.missed ? "Missed" : p.in ? "They called" : "You called"}, ${new Date(p.start).toLocaleString()}${p.seconds ? `, ${Math.ceil(p.seconds / 60)} min` : ""}` })));
     if (p.voice) {
       li.firstChild.append(el("br"), el("audio", { controls: true, preload: "none", src: "/api/phone-voice?" + new URLSearchParams({ id: p.id }) }));
+      if (p.about) li.firstChild.append(el("p", { className: "small", textContent: p.about }));
       if (p.text) li.firstChild.append(el("p", { textContent: p.text }));
       else { const read = el("button", { type: "button", className: "quiet", textContent: "Turn into text" }); read.onclick = () => attempt(read, async () => { await call("phone-text", { id: p.id }); await loadPhone(); }); li.append(read); }
     }
@@ -106,8 +108,11 @@ function drawPhoneBar() {
   const c = page.line, bar = $("#line-bar");
   bar.hidden = !c;
   if (!c) return;
-  const who = c.name || c.number;
-  $("#line-who").textContent = c.state === "voicemail" ? `${who} is leaving a message` : c.state === "talking" ? `In a call with ${who}` : c.in ? `${who} is calling your number` : `Calling ${who}…`;
+  const who = c.name || c.number, inside = (lineNow?.people ?? []).some((p) => p.extension === c.number);
+  $("#line-who").textContent = c.state === "voicemail" ? `${who} is leaving a message` : c.state === "talking" ? `In a call with ${who}` : c.in ? inside ? `${who} is calling` : `${who} is calling your number` : `Calling ${who}…`;
+  $("#line-about").textContent = c.about ?? "";
+  $("#line-about").hidden = !c.about;
+  drawThrough(c);
   $("#line-answer").hidden = !(c.in && c.state === "ringing");
   $("#line-keys").hidden = $("#line-mute").hidden = c.state !== "talking" || !lineSound;
   $("#line-end").textContent = c.in && c.state === "ringing" ? "Decline" : "Hang up";

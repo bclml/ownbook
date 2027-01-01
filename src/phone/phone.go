@@ -15,7 +15,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"regexp"
 	"slices"
@@ -37,6 +36,7 @@ const (
 	tooQuiet    = 45 * time.Second // without any sound, the line is dead
 	maxRecord   = 2 * time.Minute
 	maxGreeting = 30 * 8000 * 2
+	maxLines    = 6
 )
 
 // Account is what the phone company gave the person.
@@ -64,6 +64,7 @@ type Past struct {
 	Seconds int       `json:"seconds"`
 	Voice   bool      `json:"voice,omitempty"` // they left a message
 	Text    string    `json:"text,omitempty"`  // of the message
+	About   string    `json:"about,omitempty"` // what they told the assistant
 }
 
 // Now describes the line for the page. The password stays here.
@@ -74,6 +75,10 @@ type Now struct {
 	Call    *Live   `json:"call,omitempty"`
 	Past    []Past  `json:"past"`
 	Greets  bool    `json:"greets"`
+	// Own is this person's extension on the box, and People is everyone's.
+	Own    string   `json:"own,omitempty"`
+	People []Person `json:"people"`
+	Menu   Menu     `json:"menu"`
 }
 
 // Live is the call going on now.
@@ -82,13 +87,15 @@ type Live struct {
 	Number string    `json:"number"`
 	Name   string    `json:"name,omitempty"`
 	In     bool      `json:"in"`
-	State  string    `json:"state"` // "ringing", "talking" or "voicemail"
+	State  string    `json:"state"`           // "ringing", "talking" or "voicemail"
+	About  string    `json:"about,omitempty"` // what they told the assistant, or who put them through
 	Since  time.Time `json:"since"`
 }
 
 type state struct {
 	Account Account `json:"account"`
 	Past    []Past  `json:"past"`
+	Menu    Menu    `json:"menu"`
 }
 
 // Service is one person's phone line.
@@ -108,13 +115,17 @@ type Service struct {
 	state   state
 	trunk   *trunk
 	problem string
-	call    *call
+	call    *call            // what this person is in, or what rings
+	gone    chan struct{}    // closed when they leave it
+	lines   map[string]*call // those on this line, by the phone company's name
+	desk    *Desk
+	me      string // who this is, at the desk
 	last    string // the phone company's name for the last call that came in
 }
 
 // Open starts the line, if there is one.
 func Open(node *mesh.Node, path, dir string, lock store.Lock) (*Service, error) {
-	s := &Service{node: node, path: path, dir: dir, lock: lock, wake: make(chan struct{}, 1)}
+	s := &Service{node: node, path: path, dir: dir, lock: lock, wake: make(chan struct{}, 1), lines: map[string]*call{}}
 	data, err := lock.Read(path, fileLabel)
 	if err == nil {
 		err = json.Unmarshal(data, &s.state)
@@ -140,6 +151,10 @@ func Open(node *mesh.Node, path, dir string, lock store.Lock) (*Service, error) 
 
 // Close hangs up.
 func (s *Service) Close() error {
+	s.mu.Lock()
+	d, me := s.desk, s.me
+	s.mu.Unlock()
+	d.leave(me, s)
 	s.Hangup("")
 	s.stop()
 	s.work.Wait()
@@ -167,6 +182,7 @@ func (s *Service) Number(ctx context.Context, friend string) (string, error) {
 
 // Now gives the state.
 func (s *Service) Now() Now {
+	menu, people := s.Menu(), s.Extensions()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	n := Now{Account: s.state.Account, Ready: s.trunk != nil && s.problem == "", Problem: s.problem, Past: append([]Past{}, s.state.Past...)}
@@ -174,11 +190,16 @@ func (s *Service) Now() Now {
 		n.Account.Password = "kept"
 	}
 	if s.call != nil {
-		l := s.call.live
+		l := s.call.look()
 		n.Call = &l
 	}
 	_, err := os.Stat(s.greeting())
-	n.Greets = err == nil
+	n.Greets, n.Menu, n.People = err == nil, menu, people
+	for _, p := range people {
+		if p.ID == s.me {
+			n.Own = p.Extension
+		}
+	}
 	return n
 }
 
@@ -189,7 +210,7 @@ func (s *Service) Live() *Live {
 	if s.call == nil {
 		return nil
 	}
-	l := s.call.live
+	l := s.call.look()
 	return &l
 }
 
@@ -328,6 +349,12 @@ func (s *Service) Dial(number string) error {
 		return errors.New("that is not a phone number")
 	}
 	s.mu.Lock()
+	d, me := s.desk, s.me
+	s.mu.Unlock()
+	if p, other := d.at(number); p.ID != "" && p.Extension == number {
+		return s.inside(p, other, me)
+	}
+	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.trunk == nil {
 		return errors.New("there is no connection to your phone company")
@@ -335,11 +362,13 @@ func (s *Service) Dial(number string) error {
 	if s.call != nil {
 		return errors.New("you are in a call already")
 	}
-	c, err := s.newCall(number, "", false)
+	l, err := newLine()
 	if err != nil {
 		return err
 	}
-	s.call = c
+	c := s.newCall(number, "", false, l)
+	c.line = l
+	s.call, s.gone, s.lines[c.id] = c, make(chan struct{}), c
 	s.work.Go(func() { s.ended(c, c.dial()) })
 	return nil
 }
@@ -347,7 +376,7 @@ func (s *Service) Dial(number string) error {
 func (s *Service) current(id string) *call {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.call == nil || id != "" && s.call.live.ID != id {
+	if s.call == nil || id != "" && s.call.look().ID != id {
 		return nil
 	}
 	return s.call
@@ -362,7 +391,7 @@ func (s *Service) Answer(id string) error {
 		return errOver
 	}
 	select {
-	case c.take <- "talking":
+	case c.take <- s:
 		return nil
 	default:
 		return errOver
@@ -371,15 +400,29 @@ func (s *Service) Answer(id string) error {
 
 // Hangup ends a call, or refuses it.
 func (s *Service) Hangup(id string) {
-	if c := s.current(id); c != nil {
+	c := s.current(id)
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	// Whoever declines a call that is put through to them doesn't end it: the
+	// caller can still leave a message, or reach someone else.
+	decline := c.live.In && c.live.State == "ringing" && !c.direct
+	c.mu.Unlock()
+	if !decline {
 		c.hangup()
+		return
+	}
+	select {
+	case c.refuse <- s:
+	default:
 	}
 }
 
 // Press sends a key.
 func (s *Service) Press(id, key string) error {
 	if c := s.current(id); c != nil && len(key) == 1 {
-		return c.line.press(key[0])
+		return c.far.press(key[0])
 	}
 	return errOver
 }
@@ -402,45 +445,10 @@ func (s *Service) Say(samples []byte) error {
 
 // Hear gives the sound for the page, until the call ends.
 func (s *Service) Hear() (<-chan []byte, <-chan struct{}, error) {
-	c := s.current("")
-	if c == nil {
-		return nil, nil, errOver
-	}
-	return c.in, c.ctx.Done(), nil
-}
-
-// ended writes a call into the history.
-func (s *Service) ended(c *call, err error) {
-	c.hangup()
-	c.line.close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	p := Past{ID: c.live.ID, Number: c.live.Number, Name: c.live.Name, In: c.live.In, Start: c.start, Missed: c.live.In && c.talked.IsZero()}
-	if !c.talked.IsZero() {
-		p.Seconds = int(time.Since(c.talked).Seconds())
+	if s.call == nil {
+		return nil, nil, errOver
 	}
-	if len(c.record) > 8000 { // more than half a second
-		lost := os.MkdirAll(s.dir, 0o700)
-		if lost == nil {
-			lost = s.lock.Write(s.voice(p.ID), voiceLabel, c.record)
-		}
-		p.Voice = lost == nil
-		if err == nil && lost != nil {
-			err = fmt.Errorf("a message could not be kept: %w", lost)
-		}
-	}
-	s.state.Past = append([]Past{p}, s.state.Past...)
-	for len(s.state.Past) > maxHistory {
-		s.forget(len(s.state.Past) - 1)
-	}
-	s.problem = ""
-	if err != nil {
-		s.problem = err.Error()
-	}
-	if err := s.save(); err != nil {
-		s.problem = err.Error()
-	}
-	if s.call == c {
-		s.call = nil
-	}
+	return s.call.in, s.gone, nil
 }

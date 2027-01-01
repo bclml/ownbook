@@ -137,7 +137,7 @@ function show(moved = true) {
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
   if (moved && room === "radio") attempt(null, loadRadio);
-  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); loadRadioSetup().catch(() => {}); }
+  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); loadRadioSetup().catch(() => {}); loadThink().catch(() => {}); }
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }

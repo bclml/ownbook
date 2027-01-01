@@ -11,6 +11,8 @@ import (
 	"net"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,6 +26,8 @@ type company struct {
 	sound *net.UDPConn
 	got   chan sipMessage
 	home  *net.UDPAddr // where the customer is
+	quiet atomic.Bool  // no echo: the test speaks itself, see phonefront_test.go
+	ears  sync.Map     // where each call's sound goes, by port
 }
 
 type sipMessage struct {
@@ -47,7 +51,10 @@ func newCompany(t *testing.T) *company {
 			if err != nil {
 				return
 			}
-			c.sound.WriteToUDP(b[:n], from)
+			c.ears.Store(from.Port, from)
+			if !c.quiet.Load() {
+				c.sound.WriteToUDP(b[:n], from)
+			}
 		}
 	}()
 	go func() {

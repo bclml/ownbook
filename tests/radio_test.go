@@ -290,7 +290,7 @@ func TestRadioAtHome(t *testing.T) {
 	air := &ether{}
 	_, n := onAir(t, air.radio(t, false), "", "Ana", "Ben")
 	until(t, "both to meet", func() bool { return chatOf(n[0], "Ben") != "" && chatOf(n[1], "Ana") != "" })
-	time.Sleep(1500 * time.Millisecond) // their first hello
+	until(t, "both hellos", func() bool { air.mu.Lock(); defer air.mu.Unlock(); return len(air.all) >= 2 })
 	air.mu.Lock()
 	before := len(air.all)
 	air.mu.Unlock()

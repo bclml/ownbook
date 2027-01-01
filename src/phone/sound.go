@@ -20,6 +20,8 @@ const (
 	ulaw    = 0
 	alaw    = 8
 	keys    = 101 // for pressed keys
+
+	toneKeys = "0123456789*#ABCD"
 )
 
 func squeezeU(v int16) byte {
@@ -76,6 +78,7 @@ func stretchA(b byte) int16 {
 type line struct {
 	conn *net.UDPConn
 	hear chan []byte // 16-bit samples, as the page plays them
+	keys chan byte
 
 	mu    sync.Mutex
 	to    netip.AddrPort
@@ -84,6 +87,8 @@ type line struct {
 	stamp uint32
 	id    uint32
 	quiet time.Time // when something was last heard
+	tone  byte      // how they name a pressed key
+	last  uint32    // the time of the last key, as each comes several times
 }
 
 func newLine() (*line, error) {
@@ -93,7 +98,7 @@ func newLine() (*line, error) {
 	}
 	b := make([]byte, 10)
 	rand.Read(b)
-	l := &line{conn: conn, hear: make(chan []byte, 25), id: binary.BigEndian.Uint32(b), seq: binary.BigEndian.Uint16(b[4:]), stamp: binary.BigEndian.Uint32(b[6:]), quiet: time.Now()}
+	l := &line{conn: conn, hear: make(chan []byte, 25), keys: make(chan byte, 10), tone: keys, id: binary.BigEndian.Uint32(b), seq: binary.BigEndian.Uint16(b[4:]), stamp: binary.BigEndian.Uint32(b[6:]), quiet: time.Now()}
 	go l.listen()
 	return l, nil
 }
@@ -103,24 +108,30 @@ func (l *line) port() int { return l.conn.LocalAddr().(*net.UDPAddr).Port }
 // offer describes how this side hears (SDP).
 func (l *line) offer(host string) []byte {
 	l.mu.Lock()
-	kinds := "0 8 101"
+	tone := strconv.Itoa(int(l.tone))
+	kinds := "0 8 " + tone
 	if l.to.IsValid() {
-		kinds = strconv.Itoa(int(l.kind)) + " 101"
+		kinds = strconv.Itoa(int(l.kind)) + " " + tone
 	}
 	l.mu.Unlock()
-	return fmt.Appendf(nil, "v=0\r\no=ownbook %d 1 IN IP4 %s\r\ns=-\r\nc=IN IP4 %s\r\nt=0 0\r\nm=audio %d RTP/AVP %s\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:101 telephone-event/8000\r\na=fmtp:101 0-15\r\na=ptime:20\r\na=sendrecv\r\n",
-		l.id, host, host, l.port(), kinds)
+	return fmt.Appendf(nil, "v=0\r\no=ownbook %d 1 IN IP4 %s\r\ns=-\r\nc=IN IP4 %s\r\nt=0 0\r\nm=audio %d RTP/AVP %s\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:%s telephone-event/8000\r\na=fmtp:%s 0-15\r\na=ptime:20\r\na=sendrecv\r\n",
+		l.id, host, host, l.port(), kinds, tone, tone)
 }
 
 // answer takes what the other side says about how it hears.
 func (l *line) answer(sdp []byte) error {
-	host, port, kinds := "", 0, []string{}
+	host, port, kinds, tone := "", 0, []string{}, keys
 	for _, s := range strings.Split(strings.ReplaceAll(string(sdp), "\r", ""), "\n") {
 		if at, ok := strings.CutPrefix(s, "c=IN IP4 "); ok && (host == "" || port > 0) {
 			host, _, _ = strings.Cut(at, "/")
 		}
 		if port > 0 && strings.HasPrefix(s, "m=") {
 			break // what follows is about pictures
+		}
+		if n, what, ok := strings.Cut(strings.TrimPrefix(s, "a=rtpmap:"), " "); ok && strings.HasPrefix(s, "a=rtpmap:") && strings.HasPrefix(strings.ToLower(what), "telephone-event/8000") {
+			if v, err := strconv.Atoi(n); err == nil && v >= 96 && v <= 127 {
+				tone = v
+			}
 		}
 		if m, ok := strings.CutPrefix(s, "m=audio "); ok {
 			f := strings.Fields(m)
@@ -148,6 +159,7 @@ func (l *line) answer(sdp []byte) error {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.tone = byte(tone)
 	l.kind, l.to = kind, netip.AddrPortFrom(at, uint16(port))
 	return nil
 }
@@ -177,6 +189,9 @@ func (l *line) listen() {
 		}
 		l.mu.Unlock()
 		kind, start := b[1]&0x7f, 12+4*int(b[0]&0x0f)
+		if ok && start+4 <= n && b[0]&0x10 == 0 {
+			l.pressedKey(kind, binary.BigEndian.Uint32(b[4:]), b[start])
+		}
 		if !ok || kind != ulaw && kind != alaw || start > n {
 			continue
 		}
@@ -234,7 +249,7 @@ func (l *line) head(kind byte, first bool) []byte { // the caller holds mu
 
 // press sends a key, for menus such as "press 1".
 func (l *line) press(key byte) error {
-	n := strings.IndexByte("0123456789*#ABCD", key)
+	n := strings.IndexByte(toneKeys, key)
 	if n < 0 {
 		return errors.New("that is not a key of a phone")
 	}
@@ -249,7 +264,7 @@ func (l *line) press(key byte) error {
 			if i > 6 {
 				end |= 0x80
 			}
-			b := append(l.head(keys, i == 0), byte(n), end)
+			b := append(l.head(l.tone, i == 0), byte(n), end)
 			b = binary.BigEndian.AppendUint16(b, uint16(min(i+1, 7)*Samples))
 			_, _ = l.conn.WriteToUDPAddrPort(b, l.to)
 			if i == 9 {
@@ -269,3 +284,38 @@ func (l *line) silent() time.Duration {
 }
 
 func (l *line) close() { l.conn.Close() }
+
+func (l *line) heard() <-chan []byte { return l.hear }
+
+func (l *line) pressed() <-chan byte { return l.keys }
+
+// pressedKey notes a key. Each comes in many packets with the same time, as some
+// of them get lost.
+func (l *line) pressedKey(kind byte, stamp uint32, key byte) {
+	l.mu.Lock()
+	fresh := kind == l.tone && key < 16 && stamp != l.last
+	if fresh {
+		l.last = stamp
+	}
+	l.mu.Unlock()
+	if fresh {
+		l.key(toneKeys[key])
+	}
+}
+
+// pressedIn reads a key from a message, such as "Signal=5".
+func (l *line) pressedIn(body string) {
+	for _, s := range strings.Split(body, "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(s), "=")
+		if v = strings.ToUpper(strings.TrimSpace(v)); ok && strings.EqualFold(k, "signal") && len(v) == 1 && strings.Contains(toneKeys, v) {
+			l.key(v[0])
+		}
+	}
+}
+
+func (l *line) key(k byte) {
+	select {
+	case l.keys <- k:
+	default:
+	}
+}

@@ -28,6 +28,7 @@ import (
 	"github.com/bclml/ownbook/src/meshcore"
 	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/ownbook/src/think"
 )
 
 const (
@@ -72,6 +73,7 @@ type list struct {
 type House struct {
 	root string
 	opts box.Options
+	mind *think.Mind
 
 	albums   albums.Shelf
 	door     atomic.Pointer[func(net.Conn)]
@@ -106,6 +108,12 @@ func Open(root string, opts box.Options) (*House, error) {
 		h.list.Joins = map[string]time.Time{}
 	}
 	if err := h.adopt(); err != nil {
+		return nil, err
+	}
+	if h.mind, err = think.Open(filepath.Join(root, "think.json")); err != nil {
+		return nil, err
+	}
+	if h.opts.Desk, err = h.switchboard(); err != nil {
 		return nil, err
 	}
 	h.opts.Air, err = meshcore.Open(filepath.Join(root, "meshcore.json"), opts.Logger)
@@ -392,7 +400,7 @@ func (h *House) start(p Person, open home.Home) error {
 	}
 	opts.Listen = net.JoinHostPort(host, fmt.Sprint(p.Port))
 	opts.Limit = func() int64 { return h.limitOf(p.ID) }
-	opts.Young = p.Adult != ""
+	opts.Young, opts.Person = p.Adult != "", p.ID
 	opts.Restart = func() {
 		if err := h.restart(p.ID, open); err != nil && opts.Logger != nil {
 			opts.Logger.Error("could not start a section again", "error", err)

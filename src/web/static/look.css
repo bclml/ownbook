@@ -80,3 +80,4 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 #safe-state{padding:16px;gap:14px}#safe-state>svg{width:54px;height:54px;padding:11px}
 }
 @media(prefers-reduced-motion:reduce){.scene .way,.cards label,button{animation:none;transition:none}}
+.menu-key{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.menu-key select{width:auto}.menu-key input:not([type=checkbox]){flex:1;min-width:180px;width:auto}#line-about{margin:4px 0 10px}#line-through{margin-top:8px}

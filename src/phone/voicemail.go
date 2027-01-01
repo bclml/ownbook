@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 )
 
 // ToText writes down a message, with what the box uses to understand speech.
@@ -87,9 +88,9 @@ func (s *Service) SetGreeting(samples []byte) error {
 // request answers what the phone company asks.
 func (s *Service) request(t *trunk, m *message) {
 	s.mu.Lock()
-	c := s.call
+	c := s.lines[m.get("call-id")]
 	s.mu.Unlock()
-	own := c != nil && c.id == m.get("call-id")
+	own := c != nil
 	say := func(code int, reason string) {
 		if err := t.send(t.reply(m, code, reason, "")); err != nil {
 			t.conn.Close() // a new connection follows
@@ -100,7 +101,12 @@ func (s *Service) request(t *trunk, m *message) {
 		if own {
 			c.acked()
 		}
-	case "OPTIONS", "NOTIFY", "INFO", "UPDATE":
+	case "INFO":
+		say(200, "OK")
+		if own && c.line != nil {
+			c.line.pressedIn(string(m.body)) // some companies tell of keys this way
+		}
+	case "OPTIONS", "NOTIFY", "UPDATE":
 		say(200, "OK")
 	case "BYE":
 		say(200, "OK")
@@ -131,14 +137,17 @@ func (s *Service) request(t *trunk, m *message) {
 
 func (s *Service) incoming(t *trunk, m *message) {
 	number, name := caller(m.get("from"))
+	menu := s.Menu()
 	s.mu.Lock()
-	busy := s.call != nil
+	// Several callers can be in the menu at once, or with different people.
+	busy := len(s.lines) >= maxLines || s.call != nil && menu.Way == "" && menu.open(time.Now())
 	var c *call
-	err := error(nil)
+	l, err := (*line)(nil), error(nil)
 	if !busy {
-		if c, err = s.newCall(cmp.Or(number, "Unknown"), name, true); err == nil {
-			c.invite, c.id, c.trunk = m, m.get("call-id"), t
-			s.call, s.last = c, c.id
+		if l, err = newLine(); err == nil {
+			c = s.newCall(cmp.Or(number, "Unknown"), name, true, l)
+			c.line, c.invite, c.id, c.trunk = l, m, m.get("call-id"), t
+			s.lines[c.id], s.last = c, c.id
 		}
 	}
 	s.mu.Unlock()

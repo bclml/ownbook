@@ -60,6 +60,10 @@ type Options struct {
 	Wait, Ready func() bool
 	// Air is the MeshCore radio that everyone on the box shares, or nil.
 	Air *meshcore.Hub
+	// Desk connects the phone lines of everyone on the box, and Person is who
+	// this is there.
+	Desk   *phone.Desk
+	Person string
 }
 
 // Box is one person's running box.
@@ -229,6 +233,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.phone, err = phone.Open(b.node, h.Path(home.PhoneFile), h.Path(home.PhoneDir), lock); err != nil {
 		return nil, err
 	}
+	opts.Desk.Join(opts.Person, b.phone)
 	if b.casts, err = podcast.Open(h.Path(home.PodcastFile), h.Path(home.PodcastDir), lock, channel.Internet()); err != nil {
 		return nil, err
 	}
