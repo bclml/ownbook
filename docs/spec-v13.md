@@ -427,7 +427,30 @@ Each part has one of these states:
 - **Imitations only:** tested against something that pretends to be the other side.
 - **Needs the real thing:** nobody has used it on real devices or between real homes.
 
-STATETABLE
+| Part | State |
+| :--- | :--- |
+| Keys, permissions and switches per friend | Automatic tests |
+| Paper code, trusted friends, replacing a stolen identity | Automatic tests |
+| Feed, stories, polls, replies, messages, mail, groups and voice rooms | Automatic tests for what is sent; sound and picture between real homes **need the real thing** |
+| Messages that wait on a friend's box | Automatic tests |
+| Backup, second copy, checks, copy at a friend's home, restore | Automatic tests |
+| One folder on all computers | Automatic tests |
+| Several people on one box, moving out, linked computers, a browser at home | Automatic tests; an iPhone **needs the real thing** |
+| Starlink and other shared addresses, relay mesh, router port | Imitations only |
+| Finding friends again, and reaching your own box, through Tor | Automatic tests on the real Tor network |
+| Files on other servers at home | Automatic tests against our own server; real NAS models **need the real thing** |
+| Archives from other sites | Made-up archives only |
+| Online storage and posting to other sites | Imitations only |
+| Creator channels, earning, statistics, networks, spreading videos | Automatic tests; payments with an imitation of Stripe |
+| The Ownbook system for a NAS | Pretend disks in an emulator; a real NAS **needs the real thing** |
+| Raspberry Pi image, DOS disk | Built; **need the real thing** |
+| The Android app | Setup, backup, linking to a box and making room were used by hand on an emulator; a real phone **needs the real thing** |
+| Documents, sheets, slides, records, PDF, shop, music, podcasts, search, maps and books | Automatic tests, with small made-up maps and books |
+| Ordinary phone numbers | Imitation phone company only |
+| Lights and plugs, and talking to Ownbook | Imitations only |
+| Signed updates, sponsor cards, drive maker | Automatic tests; switched off until there is a release key |
+| Hardware room, drive health, pace | Used on one Windows computer |
+
 **Next:** the two-family trial, then an independent security review before anyone is told to rely on it.
 
 ## 9. The rest of the platform
