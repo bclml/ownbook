@@ -3,6 +3,7 @@ package library
 import (
 	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/bclml/ownbook/src/media"
 )
@@ -13,6 +14,7 @@ type Fact struct {
 	Words string      `json:"words,omitempty"`
 	Look  *media.Look `json:"look,omitempty"`
 	Song  *media.Song `json:"song,omitempty"`
+	Read  bool        `json:"read,omitempty"` // looked for text in the picture
 }
 
 // Version is another copy of the same photo, such as a smaller one that came
@@ -109,6 +111,25 @@ func (l *Library) Unknown(known map[string]Fact) []*Item {
 	out := []*Item{}
 	for _, i := range l.items {
 		if _, ok := known[i.ID]; !ok && (i.Kind == media.Photo || i.Kind == media.Document || i.Kind == media.Music) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// Videos lists every video, newest first.
+func (l *Library) Videos() []*Item {
+	return slices.DeleteFunc(slices.Clone(l.items), func(i *Item) bool { return i.Kind != media.Video })
+}
+
+// Unread lists pictures and documents nobody has looked for text in, newest
+// first. Documents whose text is already known aren't among them.
+func (l *Library) Unread(known map[string]Fact) []*Item {
+	out := []*Item{}
+	for _, i := range l.items {
+		f, ok := known[i.ID]
+		pdf := i.Kind == media.Document && strings.HasSuffix(strings.ToLower(i.Name), ".pdf")
+		if ok && !f.Read && f.Words == "" && (i.Kind == media.Photo || pdf) {
 			out = append(out, i)
 		}
 	}

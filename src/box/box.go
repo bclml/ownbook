@@ -46,6 +46,9 @@ type Options struct {
 	Enter func(net.Conn)
 	// Every is how often to exchange messages with friends.
 	Every time.Duration
+	// Wait reports that background work should wait, and Ready that this
+	// computer can do big jobs now.
+	Wait, Ready func() bool
 }
 
 // Box is one person's running box.
@@ -223,6 +226,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.loops.Go(func() { b.carryLoop(ctx) })
 	b.loops.Go(func() { b.serverLoop(ctx) })
 	b.loops.Go(func() { b.learnLoop(ctx) })
+	b.loops.Go(func() { b.choresLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
 	b.loops.Go(func() { b.keepLoop(ctx) })

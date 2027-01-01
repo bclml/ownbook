@@ -148,6 +148,10 @@ func (b *Box) forFriends(id string) (io.ReadSeekCloser, error) {
 		data, err := store.Cached("friends/"+id, func() ([]byte, error) { return b.draw(i, store, media.ForFriends) })
 		return readCloser{bytes.NewReader(data), io.NopCloser(nil)}, err
 	case media.Video:
+		// The smaller copy has no notes from the camera either.
+		if f, _ := b.smallerVideo(store, id); f != nil {
+			return readCloser{store.Open(*f), io.NopCloser(nil)}, nil
+		}
 		in, err := b.open(i, store)
 		if err != nil {
 			return nil, err

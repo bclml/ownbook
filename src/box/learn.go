@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"strings"
 	"time"
 
+	"github.com/bclml/ownbook/src/convert"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
 )
@@ -34,7 +36,9 @@ func (b *Box) learnLoop(ctx context.Context) {
 	tick := time.NewTicker(learnEvery)
 	defer tick.Stop()
 	for {
-		if err := b.study(ctx, known); err != nil && ctx.Err() == nil {
+		if b.opts.Wait != nil && b.opts.Wait() {
+			// Later: on a small computer never, on a battery once it is plugged in.
+		} else if err := b.study(ctx, known); err != nil && ctx.Err() == nil {
 			b.log.Debug("could not read everything in the library", "error", err)
 		}
 		select {
@@ -96,7 +100,28 @@ func (b *Box) study(ctx context.Context, known map[string]library.Fact) error {
 		case <-time.After(learnPause):
 		}
 	}
-	return save()
+	if b.opts.Ready == nil || !b.opts.Ready() || !convert.CanRead() {
+		return save()
+	}
+	for _, i := range l.Unread(known) {
+		if !b.opts.Ready() {
+			break
+		}
+		fact := known[i.ID]
+		// A picture without text is just as finished as one with it.
+		fact.Words, _ = b.TextIn(ctx, i.ID)
+		if ctx.Err() != nil {
+			break
+		}
+		fact.Words, fact.Read = strings.ToLower(fact.Words), true
+		known[i.ID] = fact
+		if made++; made >= learnSave/10 {
+			if err := save(); err != nil {
+				return err
+			}
+		}
+	}
+	return errors.Join(save(), ctx.Err())
 }
 
 func (b *Box) factOf(i *library.Item) (library.Fact, error) {

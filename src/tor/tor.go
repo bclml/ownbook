@@ -12,13 +12,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/bclml/ownbook/src/tools"
 	"io"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -36,23 +36,7 @@ func ValidAddress(s string) bool { return address.MatchString(s) }
 
 // Find looks for the Tor program: beside Ownbook, then where the system keeps
 // programs. It returns an empty string if there is none.
-func Find() string {
-	name := "tor"
-	if runtime.GOOS == "windows" {
-		name = "tor.exe"
-	}
-	if self, err := os.Executable(); err == nil {
-		beside := filepath.Join(filepath.Dir(self), "tor", name)
-		if info, err := os.Stat(beside); err == nil && info.Mode().IsRegular() {
-			return beside
-		}
-	}
-	found, err := exec.LookPath(name)
-	if err != nil {
-		return ""
-	}
-	return found
-}
+func Find() string { return tools.Find("tor") }
 
 // Tor is a running Tor program.
 type Tor struct {
