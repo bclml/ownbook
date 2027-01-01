@@ -35,6 +35,7 @@ type Plan struct {
 	Hours   int              `json:"hours"`
 	Last    box.BackupResult `json:"last"`
 	Pass    string           `json:"pass,omitempty"`
+	Helping bool             `json:"helping,omitempty"` // with big jobs, see together.go
 	// Leaving lists files, by folder, that may be removed here, see free.go.
 	Leaving map[string][]string `json:"leaving,omitempty"`
 }
@@ -56,6 +57,8 @@ type Agent struct {
 	ctx    context.Context
 	tasks  sync.WaitGroup
 	one    sync.Mutex // one backup or import at a time
+	// Idle says whether this computer has time for big jobs.
+	Idle func() bool
 
 	mu       sync.Mutex
 	plans    map[string]*Plan // by person
@@ -67,9 +70,10 @@ type Agent struct {
 }
 
 // Start loads the plans and begins backing up when they are due.
-func Start(dir string, remote *homelink.Remote) (*Agent, error) {
+func Start(dir string, remote *homelink.Remote, idle func() bool) (*Agent, error) {
 	a := &Agent{
-		dir: dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, tried: map[string]time.Time{},
+		Idle: idle,
+		dir:  dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, tried: map[string]time.Time{},
 		waiting: map[string]string{}, imported: map[string]*box.ImportResult{}, freeing: map[string]*Freeing{},
 	}
 	data, err := os.ReadFile(filepath.Join(dir, plansFile))
@@ -81,6 +85,7 @@ func Start(dir string, remote *homelink.Remote) (*Agent, error) {
 	}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	a.tasks.Go(a.loop)
+	a.tasks.Go(a.jobs)
 	return a, nil
 }
 

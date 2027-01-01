@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -33,7 +34,7 @@ func limitFor(path string) int64 {
 		return 2 << 20
 	case "/api/pages-copy":
 		return maxCopy
-	case "/api/upload/finish":
+	case "/api/upload/finish", "/api/upload/folder-put":
 		return maxListing
 	}
 	if r, ok := strings.CutPrefix(path, studioPath); ok && r == "part" {
@@ -99,7 +100,7 @@ func (s *Server) uploads(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Write(data)
 	})
-	for path, do := range map[string]func(*box.Box, homelink.Device, *http.Request) (any, error){
+	own := map[string]func(*box.Box, homelink.Device, *http.Request) (any, error){
 		"GET /api/upload/ready": func(*box.Box, homelink.Device, *http.Request) (any, error) { return none{}, nil },
 		"POST /api/upload/latest": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
 			var in struct {
@@ -133,7 +134,9 @@ func (s *Server) uploads(mux *http.ServeMux) {
 			snap.Device, snap.Computer = d.ID, d.Name // not what it says itself
 			return none{}, b.AcceptBackup(snap)
 		},
-	} {
+	}
+	maps.Copy(own, forComputers())
+	for path, do := range own {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			b, device, err := s.uploader(r)
 			if err != nil {

@@ -52,13 +52,14 @@ function drawGear(path, title, g) {
     } else if (u.new && u.new.version !== u.skip) {
       const get = el("button", { type: "button", className: "go", textContent: `Get version ${u.new.version}` }), skip = el("button", { type: "button", className: "quiet", textContent: "Skip this version" });
       get.onclick = () => attempt(get, async () => { await call(path + "/update", {}); await loadGear(); });
-      skip.onclick = () => attempt(skip, async () => { await call(path + "/update-set", { off: u.off, skip: u.new.version }); await loadGear(); });
+      skip.onclick = () => attempt(skip, async () => { await call(path + "/update-set", { off: u.off, night: u.night, skip: u.new.version }); await loadGear(); });
       box.append(el("p", { className: "text", textContent: u.new.notes }), get, skip);
     }
-    const auto = el("input", { type: "checkbox", checked: !u.off }), look = el("button", { type: "button", textContent: "Look for a new version" });
-    auto.onchange = () => attempt(auto, () => call(path + "/update-set", { off: !auto.checked, skip: u.skip ?? "" }));
+    const auto = el("input", { type: "checkbox", checked: !u.off }), night = el("input", { type: "checkbox", checked: u.night }), look = el("button", { type: "button", textContent: "Look for a new version" });
+    auto.onchange = () => attempt(auto, () => call(path + "/update-set", { off: !auto.checked, night: night.checked, skip: u.skip ?? "" }));
+    night.onchange = auto.onchange;
     look.onclick = () => attempt(look, async () => { await call(path + "/update-look", {}); await loadGear(); });
-    box.append(el("label", { className: "check" }, auto, "Look once a day. Nothing is installed without you."), look);
+    box.append(el("label", { className: "check" }, auto, "Look once a day"), el("label", { className: "check" }, night, "Install new versions at night. They start when Ownbook restarts."), look);
   }
   box.append(el("details", {}, el("summary", { textContent: "Helper programs" }), el("p", { className: "small", textContent: "Ownbook can do more if these are installed on the computer. They are free, and Ownbook works without them." }),
     el("ul", { className: "plain orders" }, ...g.tools.map((t) => el("li", {}, el("span", { className: "dot " + (t.found ? "good" : "") }), el("span", { className: "grow" }, el("b", { textContent: t.name }), ` ${t.for}`), t.found ? "Installed" : el("a", { href: t.site, target: "_blank", rel: "noreferrer noopener", textContent: "Get it" }))))));

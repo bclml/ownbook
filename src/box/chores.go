@@ -90,21 +90,27 @@ func (b *Box) smallerVideo(store *backup.Store, id string) (f *backup.File, done
 
 func (b *Box) shrink(ctx context.Context, store *backup.Store, i *library.Item) error {
 	out, clean, err := convert.Change(ctx, func() (io.ReadSeekCloser, error) { return b.open(i, store) }, "mp4")
-	made := smaller{}
+	var made *backup.File
 	if err != nil {
 		if ctx.Err() != nil || errors.Is(err, convert.ErrMissing) {
 			return err
 		}
-		made.Failed = true
 	} else {
 		defer clean()
 		f := backup.File{Path: i.ID + ".mp4"}
 		if _, err := backup.Fill(ctx, &f, out, store); err != nil {
 			return err
 		}
-		if f.Size < i.Size || media.ShownAs(i.Name) == "" {
-			made.File = &f
-		}
+		made = &f
+	}
+	return b.noteSmaller(store, i, made)
+}
+
+// noteSmaller remembers the smaller copy of a video, or that none can be made.
+func (b *Box) noteSmaller(store *backup.Store, i *library.Item, f *backup.File) error {
+	made := smaller{Failed: f == nil}
+	if f != nil && (f.Size < i.Size || media.ShownAs(i.Name) == "") {
+		made.File = f
 	}
 	data, err := json.Marshal(made)
 	if err != nil {

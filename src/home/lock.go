@@ -169,6 +169,7 @@ const (
 	PodcastFile  = "podcasts.json"
 	GuestFile    = "guests.json"
 	DosFile      = "dos.json"
+	SameFile     = "same-folder.json"
 	PodcastDir   = "podcasts"
 	// SignatureFile is the picture that people put under PDFs.
 	SignatureFile = "signature"

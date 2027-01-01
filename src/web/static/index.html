@@ -26,6 +26,7 @@
 <script src="ask.js" defer></script>
 <script src="line.js" defer></script>
 <script src="made.js" defer></script>
+<script src="together.js" defer></script>
 <script src="dos.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
@@ -241,6 +242,15 @@
     <details><summary>Add another folder</summary>
       <form id="add-folder"><label for="folder-path">Full path</label><input id="folder-path" name="path" required spellcheck="false"><button>Add</button></form>
     </details>
+    <div id="same-folder">
+      <h2>One folder on all my computers</h2>
+      <p>What you put in it shows up on your other computers too. Older versions stay in your backup.</p>
+      <form id="same-form"><label for="same-path">Folder on this computer</label><input id="same-path" name="folder" required spellcheck="false"><button>Use this folder</button></form>
+      <p id="same-state" role="status"></p><ul id="same-problems" class="problems"></ul>
+      <div id="same-many" class="warning" hidden><p>Most of this folder was deleted on this computer. Delete it on all your computers?</p><button type="button" id="same-back" class="go">No, bring it back</button><button type="button" id="same-delete">Yes, delete everywhere</button></div>
+      <button type="button" id="same-stop" class="quiet" hidden>Stop on this computer</button>
+      <label class="check remote-only"><input type="checkbox" id="same-help"> Let this computer make smaller copies of videos, if my box is too slow for it</label>
+    </div>
     <div class="box-only">
     <h2>Second copy</h2>
     <div id="seconds" class="cards"></div>
@@ -756,6 +766,7 @@
     <label class="check"><input type="checkbox" id="holding"> Let messages between my friends wait on my box while one of them is offline</label>
     <p class="small">The messages are locked. Your box only learns who writes to whom, and when.</p>
     <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
+    <label class="check" id="awake-line" hidden><input type="checkbox" id="awake"> Keep this computer awake while Ownbook runs. The screen can still turn off, and a laptop can sleep on its battery.</label>
     <h2>If you lose your box</h2>
     <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>
     <p id="needs-new" class="lead" hidden>You came back with your friends' help. Make a new identity now, in case someone has your old box.</p>

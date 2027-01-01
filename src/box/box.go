@@ -27,6 +27,7 @@ import (
 	"github.com/bclml/ownbook/src/pages"
 	"github.com/bclml/ownbook/src/phone"
 	"github.com/bclml/ownbook/src/podcast"
+	"github.com/bclml/ownbook/src/same"
 	"github.com/bclml/ownbook/src/shop"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -126,6 +127,8 @@ type Box struct {
 	batch     Batch
 	links     *links.Service
 	dos       *dos.Service
+	same      *same.Book
+	jobs      jobs
 	stopBatch context.CancelFunc
 	oldLock   sync.Mutex
 	oldCopy   older.Progress
@@ -218,6 +221,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	if err = b.openDos(); err != nil {
+		return nil, err
+	}
+	if err = b.openSame(); err != nil {
 		return nil, err
 	}
 	if b.pages, err = pages.Open(b.node, h.Path(home.PagesFile), h.Path(home.PagesDir), lock); err != nil {

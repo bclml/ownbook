@@ -118,6 +118,7 @@ function show(moved = true) {
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }
+  if (moved && (room === "safe" || room === "house")) loadSame().catch(() => {});
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
   if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);

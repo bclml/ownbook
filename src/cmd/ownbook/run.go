@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bclml/ownbook/src/awake"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/flash"
 	"github.com/bclml/ownbook/src/hardware"
@@ -65,7 +66,8 @@ func runBox(ctx context.Context, o options) error {
 	go about.Update.Run(ctx)
 	go about.Sponsors.Run(ctx)
 	options.Wait = about.Watch.Wait
-	options.Ready = func() bool { return about.Watch.Now().Pace == hardware.Full && !about.Watch.Wait() }
+	defer about.Awake.Close()
+	options.Ready = about.Watch.Ready
 	people, err := house.Open(o.home.Path(""), options)
 	if err != nil {
 		return errors.Join(err, listener.Close())
@@ -156,6 +158,7 @@ func tools(o options, stop func()) web.Tools {
 		t.Update = update.New(dir, update.Program(), nil) // Android installs apps itself
 		return t
 	}
+	t.Awake = awake.New(dir)
 	t.Restart = func() error {
 		again.Store(true)
 		time.AfterFunc(time.Second, stop) // the page gets its answer first

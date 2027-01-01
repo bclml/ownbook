@@ -54,7 +54,7 @@ func safePath(path string) bool {
 
 // Reader reads a stored file from any position, as players of long videos need.
 type Reader struct {
-	store *Store
+	get   func(PieceID) ([]byte, error)
 	file  File
 	at    int64
 	index int64 // of the piece in hand
@@ -62,7 +62,18 @@ type Reader struct {
 }
 
 // Open reads a file's content.
-func (s *Store) Open(f File) *Reader { return &Reader{store: s, file: f, index: -1} }
+func (s *Store) Open(f File) *Reader { return OpenWith(s.Get, f) }
+
+// OpenWith is the same for pieces that come from anywhere.
+func OpenWith(get func(PieceID) ([]byte, error), f File) *Reader {
+	return &Reader{get: get, file: f, index: -1}
+}
+
+// Complete reports whether a file has the right length and all its content is
+// here.
+func (s *Store) Complete(f File) bool {
+	return f.Size > 0 && int64(len(f.Pieces)) == (f.Size+pieceSize-1)/pieceSize && s.complete(f)
+}
 
 func (r *Reader) Read(p []byte) (int, error) {
 	if r.at >= r.file.Size {
@@ -73,7 +84,7 @@ func (r *Reader) Read(p []byte) (int, error) {
 		return 0, io.ErrUnexpectedEOF
 	}
 	if index != r.index {
-		piece, err := r.store.Get(r.file.Pieces[index])
+		piece, err := r.get(r.file.Pieces[index])
 		if err != nil {
 			return 0, err
 		}

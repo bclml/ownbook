@@ -25,6 +25,7 @@ import (
 	"github.com/bclml/ownbook/src/maps"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/ownbook/src/same"
 	"github.com/bclml/ownbook/src/speech"
 )
 
@@ -57,6 +58,7 @@ type Server struct {
 	machine     *machine.Machine // nil except on the Ownbook system
 	tools       Tools
 	window      window
+	folders     *same.Keeper
 	maps        *maps.Shelf
 	ear         *speech.Ear
 	books       *books.Shelf
@@ -108,6 +110,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.asking(mux)
 	s.phone(mux)
 	s.made(mux)
+	s.together(mux)
 	s.browsing(mux, s.readerHere)
 	s.watching(mux)
 	// On the computer a box runs on, only the person who runs it; from another
@@ -137,6 +140,9 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := s.startSame(); err != nil {
+		return nil, err
+	}
 	if err := s.use(remote); err != nil {
 		return nil, err
 	}
@@ -164,6 +170,7 @@ func (s *Server) Close() error {
 		u.agent.Close()
 		err = errors.Join(err, u.away.Close())
 	}
+	s.folders.Close()
 	s.tasks.Wait()
 	err = errors.Join(err, s.house.Close())
 	if s.machine != nil { // last, because sections read the old folders

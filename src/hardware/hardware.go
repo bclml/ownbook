@@ -132,3 +132,6 @@ func (w *Watch) Choose(p Pace) error {
 	w.now.Chosen = p
 	return nil
 }
+
+// Ready reports whether there is room for big jobs, such as changing videos.
+func (w *Watch) Ready() bool { return w.Now().Pace == Full && !w.Wait() }

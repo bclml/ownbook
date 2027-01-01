@@ -27,7 +27,7 @@ type using struct {
 func (s *Server) use(remote *homelink.Remote) error {
 	var u *using
 	if remote != nil {
-		agent, err := linked.Start(s.house.Root(), remote)
+		agent, err := linked.Start(s.house.Root(), remote, s.idle)
 		if err != nil {
 			return err
 		}
@@ -46,6 +46,9 @@ func (s *Server) use(remote *homelink.Remote) error {
 	s.using = u
 	return nil
 }
+
+// idle is when this computer has room for big jobs.
+func (s *Server) idle() bool { return s.tools.Watch == nil || s.tools.Watch.Ready() }
 
 func away(w http.ResponseWriter, why string) {
 	answer(w, http.StatusBadGateway, map[string]any{"error": why, "away": true})
@@ -95,6 +98,7 @@ func (s *Server) here(u *using) {
 	onHere(u, "away-set", who, func(ctx context.Context, id string, session http.Header, in recoveryRequest) (none, error) {
 		return none{}, u.away.Set(ctx, id, session, in.On)
 	})
+	s.togetherHere(u, who)
 	onHere(u, "plan", who, func(ctx context.Context, id string, session http.Header, in box.BackupPlan) (none, error) {
 		return none{}, u.agent.SetPlan(ctx, id, session, in)
 	})
@@ -124,6 +128,11 @@ func (s *Server) here(u *using) {
 		}
 		if err := errors.Join(u.away.Forget(), u.agent.Forget(), u.remote.Forget()); err != nil {
 			return none{}, err
+		}
+		for _, person := range s.folders.People() { // the files stay
+			if err := s.folders.Set(person, ""); err != nil {
+				return none{}, err
+			}
 		}
 		return none{}, s.use(nil)
 	})

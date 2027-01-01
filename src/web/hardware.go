@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/bclml/ownbook/src/awake"
 	"github.com/bclml/ownbook/src/flash"
 	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
@@ -20,6 +21,7 @@ type Tools struct {
 	Watch    *hardware.Watch
 	Update   *update.Updater
 	Maker    *flash.Maker
+	Awake    *awake.Keeper // nil where it makes no sense
 	// Restart starts the program or machine again, to use a new version.
 	Restart func() error
 	// Slot is the copy of the system in use, on an Ownbook system.
@@ -37,6 +39,7 @@ type gear struct {
 }
 
 type gearRequest struct {
+	Night  bool          `json:"night"` // put new versions in place at night
 	Words  string        `json:"words"`
 	Bits   int           `json:"bits"`
 	Memory float64       `json:"memory"`
@@ -79,7 +82,9 @@ func (s *Server) hardware(mux *http.ServeMux, name string, may func(*http.Reques
 	add("/pace", func(_ context.Context, in gearRequest) (any, error) { return none{}, t.Watch.Choose(in.Pace) })
 	add("/disks", func(ctx context.Context, _ gearRequest) (any, error) { return t.Watch.Look(ctx), nil })
 	add("/update-look", func(ctx context.Context, _ gearRequest) (any, error) { return none{}, t.Update.Look(ctx) })
-	add("/update-set", func(_ context.Context, in gearRequest) (any, error) { return none{}, t.Update.Set(in.Off, in.Skip) })
+	add("/update-set", func(_ context.Context, in gearRequest) (any, error) {
+		return none{}, t.Update.Set(in.Off, in.Skip, in.Night)
+	})
 	add("/update", func(context.Context, gearRequest) (any, error) {
 		s.tasks.Go(func() { _ = t.Update.Install(s.ctx) }) // the status tells how it went
 		return none{}, nil

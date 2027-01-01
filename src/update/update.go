@@ -162,8 +162,9 @@ func Newer(a, b string) bool {
 // Status is what the person sees.
 type Status struct {
 	Version string    `json:"version"`
-	Can     bool      `json:"can"` // this build can update itself
-	Off     bool      `json:"off"` // don't look by itself
+	Can     bool      `json:"can"`   // this build can update itself
+	Off     bool      `json:"off"`   // don't look by itself
+	Night   bool      `json:"night"` // put new versions in place by itself, at night
 	Skip    string    `json:"skip,omitempty"`
 	Looked  time.Time `json:"looked,omitzero"`
 	New     *Release  `json:"new,omitempty"`
@@ -175,6 +176,7 @@ type Status struct {
 
 type state struct {
 	Off    bool            `json:"off,omitempty"`
+	Night  bool            `json:"night,omitempty"`
 	Skip   string          `json:"skip,omitempty"`
 	Looked time.Time       `json:"looked,omitzero"`
 	List   json.RawMessage `json:"list,omitempty"` // signed, so it is checked again
@@ -213,6 +215,9 @@ func (u *Updater) Run(ctx context.Context) {
 		if due {
 			_ = u.Look(ctx) // offline is fine; the page shows when it last worked
 		}
+		if s := u.Status(); s.Can && s.Night && !s.Off && s.New != nil && s.New.Version != s.Skip && s.Ready != s.New.Version && s.Problem == "" && quiet(time.Now()) {
+			_ = u.Install(ctx) // the page says how it went
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -220,6 +225,10 @@ func (u *Updater) Run(ctx context.Context) {
 		}
 	}
 }
+
+// quiet is when nobody minds a busy computer. The new version still waits for
+// a restart, because everyone has to sign in again after one.
+func quiet(t time.Time) bool { return t.Hour() >= 1 && t.Hour() < 6 }
 
 func (u *Updater) save() error { // the caller holds mu
 	data, err := json.Marshal(u.state)
@@ -283,7 +292,7 @@ func (u *Updater) Status() Status {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	out := u.now
-	out.Version, out.Can, out.Off, out.Skip, out.Looked = Version, releaseKey != "" && u.install != nil, u.state.Off, u.state.Skip, u.state.Looked
+	out.Version, out.Can, out.Off, out.Skip, out.Looked, out.Night = Version, releaseKey != "" && u.install != nil, u.state.Off, u.state.Skip, u.state.Looked, u.state.Night
 	if err == nil && Newer(r.Version, Version) {
 		r.Files = nil
 		out.New = &r
@@ -291,14 +300,15 @@ func (u *Updater) Status() Status {
 	return out
 }
 
-// Set changes whether it looks by itself, and a version to leave out.
-func (u *Updater) Set(off bool, skip string) error {
+// Set changes whether it looks and installs by itself, and a version to leave
+// out.
+func (u *Updater) Set(off bool, skip string, night bool) error {
 	if skip != "" && !versionShape.MatchString(skip) {
 		return errors.New("that is not a version")
 	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	u.state.Off, u.state.Skip = off, skip
+	u.state.Off, u.state.Skip, u.state.Night = off, skip, night
 	return u.save()
 }
 
