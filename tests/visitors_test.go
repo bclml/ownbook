@@ -222,8 +222,7 @@ func (p pretendHome) Switch(_ context.Context, id string, on bool) error {
 }
 
 // Guests switch only the lights chosen for them.
-func TestGuestsSwitchLights(t *testing.T) {
-	t.Parallel()
+func TestGuestsSwitchLights(t *testing.T) { // not beside other tests, which could take its port during the restart
 	file, h := filepath.Join(t.TempDir(), "visitors.json"), pretendHome{map[string]bool{}}
 	s := must(visitors.Open(file, "127.0.0.1", h))
 	check(t, s.Set(true, visitors.Can{Things: []string{"lamp"}}))
