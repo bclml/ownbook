@@ -21,7 +21,7 @@
 # The system itself is never changed while it runs. Everything that changes is
 # in memory or in the fourth part.
 #
-# Needs: mmdebstrap dosfstools e2fsprogs fdisk grub-common grub-pc-bin
+# Needs: mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-common grub-pc-bin
 # grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin.
 # For arm64 instead of grub: curl gpg
 set -euo pipefail
@@ -63,8 +63,14 @@ mkfs.ext4 -q -L ownbook-data "${loop}p4"
 mkdir "$work/root"
 mount "${loop}p2" "$work/root"
 
-sources=("deb http://deb.debian.org/debian $release main non-free-firmware"
-  "deb http://security.debian.org/debian-security $release-security main non-free-firmware")
+# Debian's keys are named here, because not every mmdebstrap finds them by itself.
+keys=
+for k in /usr/share/keyrings/debian-archive-keyring.{gpg,pgp}; do
+  if [ -z "$keys" ] && [ -s "$k" ]; then keys=$k; fi
+done
+[ -n "$keys" ] || { echo "install debian-archive-keyring first" >&2; exit 1; }
+sources=("deb [signed-by=$keys] http://deb.debian.org/debian $release main non-free-firmware"
+  "deb [signed-by=$keys] http://security.debian.org/debian-security $release-security main non-free-firmware")
 if [ "$arch" = arm64 ]; then
   curl --fail --silent --show-error --location https://archive.raspberrypi.com/debian/raspberrypi.gpg.key | gpg --dearmor >"$work/pi.gpg"
   sources+=("deb [signed-by=$work/pi.gpg] http://archive.raspberrypi.com/debian $release main")
