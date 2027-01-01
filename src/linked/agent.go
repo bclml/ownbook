@@ -35,6 +35,8 @@ type Plan struct {
 	Hours   int              `json:"hours"`
 	Last    box.BackupResult `json:"last"`
 	Pass    string           `json:"pass,omitempty"`
+	// Leaving lists files, by folder, that may be removed here, see free.go.
+	Leaving map[string][]string `json:"leaving,omitempty"`
 }
 
 // Status is a plan as shown on the page.
@@ -61,13 +63,14 @@ type Agent struct {
 	tried    map[string]time.Time
 	waiting  map[string]string
 	imported map[string]*box.ImportResult
+	freeing  map[string]*Freeing
 }
 
 // Start loads the plans and begins backing up when they are due.
 func Start(dir string, remote *homelink.Remote) (*Agent, error) {
 	a := &Agent{
 		dir: dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, tried: map[string]time.Time{},
-		waiting: map[string]string{}, imported: map[string]*box.ImportResult{},
+		waiting: map[string]string{}, imported: map[string]*box.ImportResult{}, freeing: map[string]*Freeing{},
 	}
 	data, err := os.ReadFile(filepath.Join(dir, plansFile))
 	if err == nil {
@@ -294,7 +297,35 @@ func (a *Agent) folder(person, folder string) (backup.Snapshot, error) {
 	if err != nil {
 		return backup.Snapshot{}, err
 	}
-	return snap, a.remote.Call(a.ctx, "upload/finish", pass, snap, nil)
+	a.mu.Lock()
+	var leaving []string
+	if p := a.plans[person]; p != nil {
+		leaving = p.Leaving[real]
+	}
+	a.mu.Unlock()
+	carry(&snap, previous, leaving)
+	if err := a.remote.Call(a.ctx, "upload/finish", pass, snap, nil); err != nil {
+		return snap, err
+	}
+	if len(leaving) == 0 {
+		return snap, nil
+	}
+	// The backup itself remembers what is gone. Keep those still here.
+	gone := map[string]bool{}
+	for _, f := range snap.Files {
+		gone[f.Path] = f.Freed
+	}
+	return snap, a.change(person, func(p *Plan) {
+		next := map[string][]string{}
+		for k, v := range p.Leaving {
+			next[k] = v
+		}
+		next[real] = slices.DeleteFunc(slices.Clone(next[real]), func(name string) bool { return gone[name] })
+		if len(next[real]) == 0 {
+			delete(next, real)
+		}
+		p.Leaving = next
+	})
 }
 
 // Import reads an archive on this computer into the person's library.

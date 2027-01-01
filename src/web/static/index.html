@@ -16,6 +16,7 @@
 <script src="recovery.js" defer></script>
 <script src="online.js" defer></script>
 <script src="scan.js" defer></script>
+<script src="phone.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -181,6 +182,15 @@
     <p id="safe-detail" class="lead"></p>
     <ul id="safe-problems" class="problems"></ul>
     <button id="safe-now" class="go">Back up now</button>
+    <details id="free" class="app-only remote-only"><summary>Make room on this phone</summary>
+      <p>Remove things from this phone after they are backed up. Your box first reads its own copy back and compares it. Everything stays in your library.</p>
+      <label for="free-days">What to remove</label><select id="free-days"><option value="0">Everything backed up</option><option value="30" selected>Older than a month</option><option value="180">Older than 6 months</option><option value="365">Older than a year</option></select>
+      <p id="free-room" role="status"></p>
+      <p id="free-one-copy" class="warning" hidden>Your box has no second copy. If you remove these, the only copy is on one drive. Choose a second drive on your box first.</p>
+      <button type="button" id="free-start" class="go" disabled>Check and remove</button>
+      <p class="small">Photos and videos go to your phone's trash for 30 days. Other files are removed at once.</p>
+      <button type="button" id="free-all-files" class="quiet">Let Ownbook back up documents and other files too</button>
+    </details>
     <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. Ownbook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
     <h2>Folders on this computer</h2>
     <div id="folders" class="cards"></div>
@@ -247,8 +257,14 @@
         <form id="import-path"><label for="archive-path">Full path of a zip file, or of a folder with all its parts</label><input id="archive-path" name="path" required spellcheck="false"><button>Bring in</button></form>
       </details>
     </div>
-    <details><summary>Connect other accounts</summary>
-      <p>Ownbook can copy your files from online storage every day, and post to other sites when you tick them on a post. What is deleted there stays in your backup.</p>
+    <details><summary>Google Drive, OneDrive, Dropbox and iCloud</summary>
+      <p class="box-only">If you are signed in to one of these on this computer, its folder is in <a href="#safe">Backup</a>. Tick it there, and Ownbook backs it up with the rest. You don't need to sign in again.</p>
+      <p class="remote-only">If you are signed in to one of these on this computer, its folder is in <a href="#safe">Backup</a>. Tick it there, and it goes to your box with the rest.</p>
+      <ul id="cloud-here" class="plain"></ul>
+      <p class="small">Google's own documents, such as Docs and Sheets, are only links in that folder. Connect Google Drive below to copy those too, or ask Google for a copy of your data.</p>
+    </details>
+    <details><summary>Connect an account directly</summary>
+      <p>Ownbook can copy files without the other program, and post to a site by itself when you tick it on a post. What is deleted there stays in your backup.</p>
       <ul id="online-accounts" class="plain"></ul>
       <form id="online-connect">
         <label for="online-site">Site</label><select id="online-site" name="site"></select>
@@ -256,7 +272,7 @@
         <div id="online-server"><label for="online-server-text">Server address</label><input id="online-server-text" name="server" autocomplete="off" spellcheck="false"></div>
         <div id="online-user"><label for="online-user-text">Name or ID there</label><input id="online-user-text" name="user" autocomplete="off" spellcheck="false"></div>
         <div id="online-secret"><label for="online-secret-text">App password or access token</label><input id="online-secret-text" name="secret" type="password" autocomplete="off"></div>
-        <div id="online-app"><p class="small">This site only talks to registered programs. When you register, give this as the redirect address: <b id="online-back"></b></p>
+        <div id="online-app"><p class="small">This site only lets registered programs in, and Ownbook is not registered there yet. You can use your own registration, or the easier way above. When you register, give this as the redirect address: <b id="online-back"></b></p>
           <label for="online-app-id">Client ID</label><input id="online-app-id" name="appId" autocomplete="off" spellcheck="false">
           <label for="online-app-key">Client secret, if you got one</label><input id="online-app-key" name="appKey" type="password" autocomplete="off"></div>
         <button>Connect</button></form>
@@ -270,6 +286,9 @@
       <button type="button" id="post-add">Add photos or videos</button><button class="go">Post</button>
       <div id="post-media" class="tiles"></div>
       <div id="post-also"></div>
+      <details><summary>Share on another site or app</summary>
+        <p class="small">This opens the site with your text in it. You use your own account there, and press Post yourself. It costs nothing, also on X.</p>
+        <div id="share-sites"></div><button type="button" id="share-app">Another app</button></details>
       <p id="post-note" class="small" hidden>Your friends can look at these, but not save or share them from Ownbook. The place where they were taken is left out. Someone could still take a screenshot.</p>
     </form>
     <ol id="posts" class="plain"></ol>

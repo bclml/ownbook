@@ -53,6 +53,16 @@ func (s *Server) library(mux *http.ServeMux) {
 		_, err = w.Write(data)
 		return ignore(err)
 	})
+	// As friends would see it: without the place, and not full size.
+	read("library/shared", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		in, err := b.ForElsewhere(r.URL.Query().Get("id"))
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		http.ServeContent(w, r, "", time.Time{}, in)
+		return nil
+	})
 	read("library/file", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
 		item, content, err := b.OpenItem(r.URL.Query().Get("id"))
 		if err != nil {

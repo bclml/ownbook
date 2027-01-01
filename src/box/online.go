@@ -117,6 +117,9 @@ func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []st
 	body = strings.TrimSpace(body)
 	out := online.Outgoing{Body: body}
 	if len(accounts) > 0 {
+		if b.isYoung() {
+			return talk.Post{}, nil, errYoung
+		}
 		kinds, err := b.kindsOf(items)
 		if err != nil {
 			return talk.Post{}, nil, err
@@ -144,4 +147,21 @@ func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []st
 		return p, nil, err
 	}
 	return p, b.online.Post(ctx, accounts, out), nil
+}
+
+var errYoung = errors.New("a young person's posts stay between friends, where nobody can save or share them")
+
+func (b *Box) isYoung() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.young
+}
+
+// ForElsewhere opens one of this person's own photos or videos to share with
+// another app.
+func (b *Box) ForElsewhere(id string) (io.ReadSeekCloser, error) {
+	if b.isYoung() {
+		return nil, errYoung
+	}
+	return b.forFriends(id)
 }

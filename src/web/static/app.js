@@ -151,8 +151,9 @@ function drawSafe() {
   $("#safe-now").disabled = busy;
 
   const chosenFolders = plan.folders ?? [];
-  const known = places.folders.map((f) => f.path);
-  const folders = [...places.folders, ...chosenFolders.filter((p) => !known.includes(p)).map((path) => ({ name: path.split(/[\\/]/).filter(Boolean).pop() ?? path, path }))];
+  const known = [...places.folders, ...(places.cloud ?? [])].map((f) => f.path);
+  const usual = [...places.folders, ...(places.cloud ?? []).filter((c) => !places.folders.some((f) => f.path === c.path))];
+  const folders = [...usual, ...chosenFolders.filter((p) => !known.includes(p)).map((path) => ({ name: path.split(/[\\/]/).filter(Boolean).pop() ?? path, path }))];
   $("#folders").replaceChildren(...folders.map((f) => {
     const choice = card("checkbox", "folder", f.path, chosenFolders.includes(f.path), "folder", f.name, known.includes(f.path) ? "" : f.path);
     choice.title = f.path;

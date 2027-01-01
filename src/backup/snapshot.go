@@ -40,6 +40,7 @@ type File struct {
 	Pieces   []PieceID `json:"pieces"`
 	Taken    time.Time `json:"taken,omitzero"` // when a photo or video was made, if known
 	About    *About    `json:"about,omitempty"`
+	Freed    bool      `json:"freed,omitempty"` // removed from the phone it came from, to make room
 }
 
 // About is what a site knew about a file.
@@ -217,6 +218,9 @@ func (b *run) visit(path string, d fs.DirEntry, walkErr error) error {
 		}
 		return nil
 	}
+	if d.IsDir() && d.Name() == ".thumbnails" { // small copies that Android makes
+		return filepath.SkipDir
+	}
 	if d.IsDir() || unfinished(d.Name()) {
 		return nil
 	}
@@ -250,7 +254,8 @@ func unfinished(name string) bool {
 	case ".part", ".crdownload", ".tmp":
 		return true
 	}
-	return false
+	// Android's trash, and files that an app there is still writing.
+	return strings.HasPrefix(name, ".trashed-") || strings.HasPrefix(name, ".pending-")
 }
 
 // storeError means the store itself failed, such as a full drive. That stops

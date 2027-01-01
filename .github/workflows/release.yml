@@ -24,7 +24,20 @@ jobs:
             zip "out/ownbook-${GITHUB_REF_NAME}-$GOOS-$GOARCH.zip" "$name" LICENSE README.md
             rm "$name"
           done
-          cd out && sha256sum *.zip > SHA256SUMS.txt
+          cd out && sha256sum * > SHA256SUMS.txt
+      # Android only updates an app that was signed with the same key, so there
+      # is no app in the release until the project's own key is in the secrets.
+      - name: Android app
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASS: env:KEY_PASS
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KEY" ] || exit 0
+          base64 -d <<<"$KEY" > "$RUNNER_TEMP/key"
+          export KEYSTORE=$RUNNER_TEMP/key VERSION=${GITHUB_REF_NAME#v} VERSION_CODE=$GITHUB_RUN_NUMBER
+          bash scripts/android.sh
+          cp bin/ownbook.apk "out/ownbook-$GITHUB_REF_NAME-android.apk"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

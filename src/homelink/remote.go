@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -26,6 +27,7 @@ import (
 const (
 	remoteFile     = "house-box.json"
 	dialTimeout    = 3 * time.Second
+	phoneStays     = 90 * 24 * 3600 // seconds someone stays signed in on a phone
 	unlinkedHeader = "Ownbook-Not-Linked"
 )
 
@@ -95,7 +97,10 @@ func Link(ctx context.Context, dir, typed string) (*Remote, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, _ := os.Hostname()
+	name := os.Getenv("OWNBOOK_NAME") // the phone app knows a better one
+	if name == "" {
+		name, _ = os.Hostname()
+	}
 	body, err := json.Marshal(linkRequest{Token: c.Token, Name: name})
 	if err != nil {
 		return nil, err
@@ -216,6 +221,9 @@ func (r *Remote) Handler(cookie string, fail func(http.ResponseWriter, string)) 
 			for _, c := range given {
 				if c.Name == SessionCookie {
 					c.Name = cookie
+					if runtime.GOOS == "android" && c.MaxAge == 0 {
+						c.MaxAge = phoneStays // only this app can read it
+					}
 					res.Header.Add("Set-Cookie", c.String())
 				}
 			}

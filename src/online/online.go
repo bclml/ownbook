@@ -70,6 +70,8 @@ type Site struct {
 	Needs []string `json:"needs"`
 	Help  string   `json:"help"`
 	Limit int      `json:"limit,omitempty"` // characters in a post
+	// Ready means that the project is registered, so people only sign in.
+	Ready bool `json:"ready,omitempty"`
 	// Photos is how many go in one post.
 	Photos int `json:"photos,omitempty"`
 }
@@ -85,12 +87,19 @@ var sites = []Site{
 	{ID: "x", Name: "X", Posts: true, Needs: []string{"app"}, Help: "Register an app in X's developer portal. X charges you for each post.", Limit: 280},
 }
 
-// ours holds registrations made by the project, for everyone. There are none
-// yet.
+// ours holds registrations made by the project. A site in this list needs
+// nothing but a normal sign-in on its own page, by anyone who uses Ownbook.
+// There are none yet. Only public client IDs belong here, never a secret.
 var ours = map[string]App{}
 
 // Sites lists what can be connected.
-func Sites() []Site { return slices.Clone(sites) }
+func Sites() []Site {
+	out := slices.Clone(sites)
+	for i := range out {
+		out[i].Ready = ours[out[i].ID].ID != ""
+	}
+	return out
+}
 
 func siteOf(id string) (Site, error) {
 	for _, s := range sites {

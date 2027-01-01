@@ -88,6 +88,15 @@ func (s *Server) here(u *using) {
 	onHere(u, "plan", who, func(ctx context.Context, id string, session http.Header, in box.BackupPlan) (none, error) {
 		return none{}, u.agent.SetPlan(ctx, id, session, in)
 	})
+	onHere(u, "free-look", who, func(ctx context.Context, id string, _ http.Header, in freeRequest) (linked.Room, error) {
+		return u.agent.Room(ctx, id, in.Days)
+	})
+	onHere(u, "free-check", who, func(_ context.Context, id string, _ http.Header, in freeRequest) (none, error) {
+		return none{}, u.agent.Free(id, in.Days)
+	})
+	onHere(u, "free-ready", who, func(_ context.Context, id string, _ http.Header, _ none) (linked.Freeing, error) {
+		return u.agent.Freeing(id), nil
+	})
 	onHere(u, "backup", who, func(_ context.Context, id string, _ http.Header, _ none) (none, error) {
 		return none{}, u.agent.BackUp(id)
 	})
@@ -108,6 +117,10 @@ func (s *Server) here(u *using) {
 		}
 		return none{}, s.use(nil)
 	})
+}
+
+type freeRequest struct {
+	Days int `json:"days"` // at least this old
 }
 
 type hereStatus struct {
@@ -146,6 +159,6 @@ func (s *Server) passOn(w http.ResponseWriter, r *http.Request) bool {
 // places lists this computer's folders, drives and downloaded archives.
 func (s *Server) places(w http.ResponseWriter, r *http.Request) {
 	answer(w, http.StatusOK, map[string]any{
-		"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")), "archives": places.Archives(), "network": places.Network(),
+		"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")), "archives": places.Archives(), "network": places.Network(), "cloud": places.Cloud(),
 	})
 }

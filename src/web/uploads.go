@@ -97,6 +97,13 @@ func (s *Server) uploads(mux *http.ServeMux) {
 			id, fresh, err := b.PutPiece(r.Context(), data)
 			return map[string]any{"id": id, "new": fresh}, err
 		},
+		"POST /api/upload/same": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
+			var in box.SameRequest
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+				return nil, err
+			}
+			return b.Same(r.Context(), d.ID, in)
+		},
 		"POST /api/upload/finish": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
 			var snap backup.Snapshot
 			if err := json.NewDecoder(r.Body).Decode(&snap); err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -24,6 +25,16 @@ import (
 )
 
 func runBox(ctx context.Context, o options) error {
+	if o.withParent {
+		// The phone app holds the other end of our input, which closes with it.
+		with, stop := context.WithCancel(ctx)
+		defer stop()
+		ctx = with
+		go func() {
+			io.Copy(io.Discard, o.in)
+			stop()
+		}()
+	}
 	listener, err := net.Listen("tcp", o.web)
 	if err != nil {
 		if address, readErr := os.ReadFile(o.home.Path(addressFile)); readErr == nil && !o.noBrowser && answers(ctx, string(address)) {

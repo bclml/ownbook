@@ -87,3 +87,47 @@ func (b *Box) Piece(id backup.PieceID) ([]byte, error) {
 	}
 	return store.Get(id)
 }
+
+// SameRequest asks whether files on a linked device are the same as in its
+// newest backup. Files holds fingerprints (SHA-256) by name.
+type SameRequest struct {
+	Source string            `json:"source"`
+	Files  map[string]string `json:"files"`
+}
+
+// Same reads the stored copies back from the drive and returns the names of
+// those that are complete and the same.
+func (b *Box) Same(ctx context.Context, device string, in SameRequest) ([]string, error) {
+	store, err := b.mainStore()
+	if err != nil {
+		return nil, err
+	}
+	kept, err := store.Latest(device, in.Source)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, f := range kept {
+		want, asked := in.Files[f.Path]
+		if !asked {
+			continue
+		}
+		sum := sha256.New()
+		good := true
+		for _, id := range f.Pieces {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			data, err := store.Get(id)
+			if err != nil {
+				good = false
+				break
+			}
+			sum.Write(data)
+		}
+		if good && hex.EncodeToString(sum.Sum(nil)) == want {
+			out = append(out, f.Path)
+		}
+	}
+	return out, nil
+}

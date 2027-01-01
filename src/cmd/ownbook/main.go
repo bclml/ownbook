@@ -52,7 +52,7 @@ type options struct {
 	person                                string
 	name, store, to, from, snapshot, path string
 	listen, web, homeListen               string
-	noBrowser, noTor, system              bool
+	noBrowser, noTor, system, withParent  bool
 	args                                  []string
 	in                                    io.Reader
 	out                                   io.Writer
@@ -105,6 +105,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.system, "system", false, "this is the Ownbook system for a NAS (run only)")
+	flags.BoolVar(&o.withParent, "with-parent", false, "stop when the program that started this stops (run only)")
 	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err

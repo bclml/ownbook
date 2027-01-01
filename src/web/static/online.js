@@ -8,6 +8,7 @@ async function loadOnline() {
   drawOnline();
 }
 function drawOnline() {
+  $("#cloud-here").replaceChildren(...(places?.cloud ?? []).map((c) => el("li", {}, el("b", { textContent: c.name }), " ", c.path)));
   const list = $("#online-accounts");
   list.replaceChildren(...online.accounts.map((a) => {
     const site = siteNamed(a.site);
@@ -36,8 +37,8 @@ function drawOnline() {
 function drawOnlineForm() {
   const site = siteNamed($("#online-site").value);
   if (!site) return;
-  $("#online-help").textContent = site.help;
-  for (const need of ["server", "user", "secret", "app"]) $("#online-" + need).hidden = !site.needs.includes(need);
+  $("#online-help").textContent = site.ready ? "You sign in on the site's own page. Ownbook never sees your password." : site.help;
+  for (const need of ["server", "user", "secret", "app"]) $("#online-" + need).hidden = !site.needs.includes(need) || need === "app" && site.ready;
   $("#online-back").textContent = online.back;
 }
 $("#online-site").onchange = drawOnlineForm;
