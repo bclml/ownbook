@@ -1,0 +1,46 @@
+package identity
+
+import (
+	"bytes"
+	"crypto/ed25519"
+	"errors"
+	"fmt"
+
+	"github.com/slackhq/nebula/cert"
+)
+
+// ExportPrivate returns the whole identity, including its signing key. Whoever
+// holds the result is this person, so it must only ever be stored encrypted.
+func (id *Identity) ExportPrivate() ([]byte, error) {
+	authority, err := id.authority.MarshalPEM()
+	if err != nil {
+		return nil, err
+	}
+	key := cert.MarshalSigningPrivateKeyToPEM(cert.Curve_CURVE25519, id.key)
+	return append(authority, key...), nil
+}
+
+// ImportPrivate restores an identity from ExportPrivate.
+func ImportPrivate(data []byte) (*Identity, error) {
+	_, keyPEM, err := cert.UnmarshalCertificateFromPEM(data)
+	if err != nil {
+		return nil, fmt.Errorf("read identity: %w", err)
+	}
+	contact, err := ParseContact(string(data[:len(data)-len(keyPEM)]))
+	if err != nil {
+		return nil, err
+	}
+	raw, rest, curve, err := cert.UnmarshalSigningPrivateKeyFromPEM(keyPEM)
+	if err != nil {
+		return nil, fmt.Errorf("read identity key: %w", err)
+	}
+	if len(rest) != 0 || curve != cert.Curve_CURVE25519 || len(raw) != ed25519.PrivateKeySize {
+		return nil, errors.New("identity key is malformed")
+	}
+	// Rebuild from the seed so a mismatched public half cannot slip through.
+	key := ed25519.NewKeyFromSeed(raw[:ed25519.SeedSize])
+	if !bytes.Equal(key.Public().(ed25519.PublicKey), contact.authority.PublicKey()) {
+		return nil, errors.New("identity key does not match its certificate")
+	}
+	return &Identity{authority: contact.authority, key: key}, nil
+}

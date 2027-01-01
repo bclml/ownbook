@@ -1,0 +1,176 @@
+// Package mesh connects Ownbook nodes over an embedded Nebula overlay and
+// enforces each friend's share switches at the packet layer.
+package mesh
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/netip"
+	"sync"
+
+	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/ownbook/src/share"
+	"github.com/slackhq/nebula"
+	"github.com/slackhq/nebula/config"
+	"github.com/slackhq/nebula/overlay"
+	"github.com/slackhq/nebula/service"
+)
+
+// Rendezvous is the public server that helps nodes find each other, and that
+// forwards their encrypted traffic when they cannot connect directly.
+type Rendezvous struct {
+	Contact  identity.Contact
+	Endpoint string // public host:port
+}
+
+// Options configures a node.
+type Options struct {
+	Identity     *identity.Identity
+	DeviceNumber uint16
+	Device       *identity.Device // optional; issued from Identity when nil
+	Listen       string           // UDP host:port
+	Via          *Rendezvous
+	Rendezvous   bool // run as the rendezvous server itself
+	Logger       *slog.Logger
+
+	Advertise          []string // extra host:port endpoints to publish
+	HideLocalAddresses bool     // do not publish this machine's own addresses
+	RelayOnly          bool     // never connect directly, hiding this box's internet address from friends
+}
+
+// Node is a running overlay endpoint.
+type Node struct {
+	opts   Options
+	device identity.Device
+	log    *slog.Logger
+
+	mu      sync.Mutex
+	friends map[string]friend // by authority fingerprint
+	config  *config.C
+	control *nebula.Control
+	service *service.Service
+}
+
+// Start brings up a node that trusts nobody but its owner.
+func Start(opts Options) (*Node, error) {
+	if opts.Identity == nil {
+		return nil, errors.New("identity is required")
+	}
+	log := opts.Logger
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	n := &Node{opts: opts, log: log, friends: map[string]friend{}}
+	if opts.Device != nil {
+		n.device = *opts.Device
+	} else {
+		device, err := opts.Identity.IssueDevice(opts.DeviceNumber)
+		if err != nil {
+			return nil, err
+		}
+		n.device = device
+	}
+
+	raw, err := n.render()
+	if err != nil {
+		return nil, err
+	}
+	n.config = config.NewC(log)
+	if err := n.config.LoadString(raw); err != nil {
+		return nil, fmt.Errorf("load overlay config: %w", err)
+	}
+	control, err := nebula.Main(n.config, false, "ownbook", log, overlay.NewUserDeviceFromConfig)
+	if err != nil {
+		return nil, fmt.Errorf("start overlay: %w", err)
+	}
+	n.control = control
+	if n.service, err = service.New(control); err != nil {
+		return nil, fmt.Errorf("start overlay service: %w", err)
+	}
+	return n, nil
+}
+
+// Address is this node's overlay address.
+func (n *Node) Address() netip.Addr { return n.device.Address }
+
+// SetFriend trusts a friend with exactly the given switches. Calling it again
+// replaces the switches, and takes effect on connections already open.
+func (n *Node) SetFriend(c identity.Contact, s share.Switches) error {
+	return n.change(c, func(key string) {
+		n.friends[key] = friend{contact: c, switches: s.Clone()}
+	})
+}
+
+// RemoveFriend stops trusting a friend entirely.
+func (n *Node) RemoveFriend(c identity.Contact) error {
+	return n.change(c, func(key string) { delete(n.friends, key) })
+}
+
+func (n *Node) change(c identity.Contact, apply func(key string)) error {
+	key, err := c.Fingerprint()
+	if err != nil {
+		return err
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	previous, existed := n.friends[key]
+	apply(key)
+	if err := n.reload(); err != nil {
+		delete(n.friends, key)
+		if existed {
+			n.friends[key] = previous
+		}
+		// Part of the change may have been applied, so put the old rules back.
+		return errors.Join(fmt.Errorf("apply friend change: %w", err), n.reload())
+	}
+	return nil
+}
+
+// Listen serves a feature to the friends who have it switched on.
+func (n *Node) Listen(f share.Feature) (net.Listener, error) {
+	port, err := f.Port()
+	if err != nil {
+		return nil, err
+	}
+	return n.service.Listen("tcp6", fmt.Sprintf(":%d", port))
+}
+
+// Dial opens a connection to a feature on a friend's device.
+func (n *Node) Dial(ctx context.Context, to netip.Addr, f share.Feature) (net.Conn, error) {
+	port, err := f.Port()
+	if err != nil {
+		return nil, err
+	}
+	return n.service.DialContext(ctx, "tcp6", netip.AddrPortFrom(to, port).String())
+}
+
+// Close stops the node and waits for it to finish.
+func (n *Node) Close() error {
+	err := n.service.Close()
+	return errors.Join(err, n.service.Wait())
+}
+
+// reload applies a rendered configuration to the running overlay.
+func (n *Node) reload() error {
+	raw, err := n.render()
+	if err != nil {
+		return err
+	}
+	r := n.config.ReloadConfigString(raw)
+	switch {
+	case r.Err != nil:
+		return r.Err
+	case r.Failed:
+		return errors.New("the overlay rejected part of the new settings")
+	}
+	return nil
+}
+
+// Relayed reports whether the tunnel to a peer currently goes through a relay.
+func (n *Node) Relayed(peer netip.Addr) bool {
+	info := n.control.GetHostInfoByVpnAddr(peer, false)
+	return info != nil && !info.CurrentRemote.IsValid() && len(info.CurrentRelaysToMe) > 0
+}

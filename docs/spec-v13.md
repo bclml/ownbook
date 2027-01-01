@@ -1,0 +1,123 @@
+# Ownbook specification v13
+
+Replaces handover v12. It narrows the first version, changes the trust design, and adds creator earnings.
+
+## 1. What Ownbook is
+
+Your own box holds your photos, posts and messages, and you decide what each friend can see. You keep your identity and friends when you change hardware. Creators can also run a channel from their own box or server and keep what they earn.
+
+## 2. First version: two families
+
+**Goal:** about 10 households use it every week.
+
+**Included**
+- A box program for Windows and Linux
+- Invites by single-use QR code
+- Feed, photos and direct messages, each with its own switch per friend
+- An Android app with automatic photo backup
+- Messages that wait, encrypted, when a friend's box is off
+- Recovery by printed code, then by trusted friends
+- Moving to a new box without re-adding anyone
+
+**Parked until the goal is met:** NAS firmware, flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, VoIP, Shop, operator sponsor cards, and an iPhone app.
+
+Group rooms (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
+
+## 3. Trust and networking
+
+- **Everyone signs only their own devices.** v12 had each box signing certificates for its friends, which would need one certificate and one network per friend. Now a box trusts a friend's signing authority and keeps the switches as local rules.
+- **Switches are enforced twice:** by the network layer, per port, and by the app.
+- **Changes apply to open connections,** not just new ones. Nothing is reissued to the friend.
+- **Addresses come from public keys.** Every rule checks both the address range and who signed the certificate. Without this, one friend could claim another friend's address.
+- **Connections:** direct where possible, otherwise through a relay that carries only encrypted traffic.
+- **The rendezvous server must know each user's public authority** to introduce them. It learns which boxes exist, their internet addresses, and who looks up whom. It cannot read content. Users should be told this plainly.
+
+## 4. Offline messages
+
+If a friend's box is off, the message waits on a mailbox server.
+- It is encrypted to the recipient before it leaves the sender, and signed by the sender.
+- The mailbox sees recipient, size and time, never the content.
+- Messages are deleted once collected, or after 30 days. Mailboxes have size limits.
+- The sender keeps the message until the recipient confirms it, so losing the mailbox loses nothing.
+
+## 5. Recovery
+
+1. **Printed code.** Setup shows a random code to print. It unlocks an encrypted backup of the identity and friend list. The backup must be stored somewhere other than the box.
+2. **Trusted friends, later in the first version.** Any 2 of 3 chosen friends can restore it together. One friend alone learns nothing.
+
+Recovery restores identity and friends. Photos need their own backup, and setup must say so.
+
+If a box was stolen, its thief may hold the identity key. Recovery alone does not lock them out, so the first version also needs a way to replace a stolen identity and tell friends.
+
+## 6. Creator channels
+
+The creator chooses, per video or for the whole channel. Ownbook takes no cut.
+
+### Ways to earn
+| Option | How it works |
+| :--- | :--- |
+| Free | Anyone with access can watch |
+| Pay per view | One payment unlocks one item, for good or for a set time |
+| Monthly subscription | Access while paid up, with optional tiers, trials and a grace period for failed payments |
+| Creator's ads | The creator adds their own sponsor clips or cards and keeps all the income |
+
+These can be combined, such as free with ads and ad-free for subscribers.
+
+### Payments
+- Money goes from the viewer to the creator's own payment account. Ownbook never holds it or sees card numbers.
+- The payment provider still charges its fees. Taxes, refunds and chargebacks are the creator's responsibility.
+- A confirmed payment creates a signed pass with an expiry date. Renewals extend it; cancellation lets it run out.
+
+### Statistics
+- **Content:** views, unique viewers, watch time, average percentage watched, and where people stop watching
+- **Money:** income by item, tier and month; new, renewing and cancelled subscribers; failed payments
+- **Ads:** times shown, completed and clicked, per sponsor, with a report to send the sponsor
+- **Server:** bandwidth, simultaneous viewers, and cost per viewer
+- Export to CSV
+
+Statistics stay on the creator's server. Creators see totals by default, not what each named person watched, and viewers are told what is counted. Creators control their own numbers, so sponsors have only the creator's word for them unless an independent check is added.
+
+### Two sizes of channel
+| | Home channel | Public channel |
+| :--- | :--- | :--- |
+| Runs on | Home box | Data-centre server, including 100-gigabit and faster |
+| Audience | Friends and small groups | Thousands or more |
+| Joining | Single-use QR code | Reusable QR code |
+| Delivery | Private friend network | Ordinary HTTPS with signed passes |
+
+The private network is not used for public channels. It keeps rules for every person on every box, which suits hundreds of people, not hundreds of thousands. A public server also never holds the creator's identity key or private photos.
+
+### Reusable subscription QR code
+- One code can go on a video, poster or website, and any number of people can use it.
+- It opens the channel page with its price and tiers. Scanning alone gives no paid access.
+- The creator can set an expiry date, a limit on sign-ups, a discount or trial, and can switch the code off.
+- Each code has its own statistics, showing which poster or video brought in subscribers.
+- Subscribers never become friends, and never gain access to private photos, messages or the home box.
+
+### Limits to be honest about
+- A paying viewer can still record their screen. Passes stop casual sharing, not determined copying.
+- At 5 Mbps per viewer, a full 100-gigabit link carries about 20,000 simultaneous viewers at best. Larger audiences need several servers.
+- App stores restrict how apps sell digital content. Payment on the web avoids most of this, but the rules must be checked before store release.
+- Public channels need reporting, takedown and blocking tools before launch.
+
+## 7. Group rooms, with IRC support
+
+- Rooms are group chats with the familiar IRC features: channels, topics, operators, kick and ban, and `/me`.
+- One person's box hosts each room. Rooms get their own switch per friend.
+- **Classic IRC programs such as mIRC can connect to your own box,** which passes messages on through Ownbook's encrypted network.
+- The IRC door is off by default and accepts only programs on the same computer. Opening it to the home network requires a password and TLS. It is never open to the internet, because IRC itself is not private.
+- Rooms appear in the normal Ownbook app too, so nobody needs an IRC program.
+- The host's box can read its rooms, and the app says so. Rooms are unavailable while the host is off.
+- A public channel can later offer a live chat room for its subscribers.
+
+## 8. Build order
+
+1. **Networking test:** separate authorities, live switches, direct and relayed, and the impersonation attack. If it fails, the design changes.
+2. **Identity and printed-code recovery**
+3. **Invites, feed and messages,** with a local web page
+4. **Mailbox and rendezvous server,** then a test between two real homes
+5. **Photos and the Android app**
+6. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
+7. **Two-family trial**
+8. **Group rooms and the IRC door**
+9. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, and public servers with reusable QR codes
