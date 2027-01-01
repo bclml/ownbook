@@ -22,14 +22,9 @@ func disksIn(dir string) ([]Disk, error) {
 	}
 	var out []Disk
 	for _, e := range entries {
-		// Left out: what Linux builds itself on top of disks, and CD drives.
-		made := false
-		for _, kind := range []string{"loop", "ram", "zram", "dm-", "md", "sr", "fd", "nbd"} {
-			made = made || strings.HasPrefix(e.Name(), kind)
-		}
 		at := filepath.Join(dir, e.Name())
 		blocks, err := strconv.ParseInt(line(at, "size"), 10, 64)
-		if made || err != nil || blocks <= 0 {
+		if !IsDisk(e.Name()) || err != nil || blocks <= 0 {
 			continue
 		}
 		d := Disk{Path: "/dev/" + e.Name(), Size: blocks * 512, Model: line(at, "device/model"), Removable: line(at, "removable") == "1"}

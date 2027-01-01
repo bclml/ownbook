@@ -358,7 +358,7 @@ func (m *Machine) Replace(words string) error {
 			return errors.New("something changed: " + strings.Join(reasons, "; "))
 		}
 		paths := []string{}
-		for _, d := range again {
+		for _, d := range olddisks.Storage(again) {
 			paths = append(paths, d.Path)
 		}
 		s.Replaced = true
@@ -402,7 +402,7 @@ func (m *Machine) Again(words string) error {
 			return errors.New(strings.Join(reasons, "; "))
 		}
 		paths := []string{}
-		for _, d := range disks {
+		for _, d := range olddisks.Storage(disks) {
 			paths = append(paths, d.Path)
 		}
 		return m.finish(s, paths)

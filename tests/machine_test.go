@@ -80,8 +80,10 @@ func TestNASBecomesABox(t *testing.T) {
 	for _, name := range []string{"a", "b"} {
 		check(t, os.WriteFile(in("disks/"+name), []byte(strings.Repeat(name, 5<<20)), 0o600))
 	}
+	// The chip the old system starts from: kept too, but never erased.
+	write(t, in("disks"), "chip", strings.Repeat("c", 100<<10))
 	write(t, in("old"), "Beach/one.jpg", photoWith("2018:07:04 12:30:00", 1, 300, 200))
-	nas := &pretendNAS{hold: in("usb"), inside: in("old"), disks: []string{in("disks/a"), in("disks/b")}, trouble: "unknown kind"}
+	nas := &pretendNAS{hold: in("usb"), inside: in("old"), disks: []string{in("disks/a"), in("disks/b"), in("disks/chip")}, trouble: "unknown kind"}
 	before := everythingIn(t, in("disks"))
 
 	// The stick is prepared, and the code stays with its owner.
@@ -109,7 +111,7 @@ func TestNASBecomesABox(t *testing.T) {
 	status := func() (s machine.Status) { check(t, pc.read("machine", &s)); return s }
 	replace := func() error { return pc.do("machine-replace", map[string]string{"words": machine.EraseWords}, nil) }
 
-	if len(status().Disks) != 3 || replace() == nil {
+	if len(status().Disks) != 4 || replace() == nil {
 		t.Error("wrong start")
 	}
 	check(t, pc.do("machine-keep", map[string]string{"volume": "v1"}, nil))
@@ -156,7 +158,7 @@ func TestNASBecomesABox(t *testing.T) {
 	if replace() == nil {
 		t.Error("a new disk went unnoticed")
 	}
-	nas.set(func() { nas.disks = nas.disks[:2] })
+	nas.set(func() { nas.disks = nas.disks[:3] })
 	nas.mu.Lock()
 	if len(nas.erased) != 0 || everythingIn(t, in("disks")) != before {
 		t.Error("the old disks changed too early")
@@ -166,7 +168,7 @@ func TestNASBecomesABox(t *testing.T) {
 	check(t, replace())
 	until(t, "the restart", func() bool { nas.mu.Lock(); defer nas.mu.Unlock(); return nas.restarted })
 	nas.mu.Lock()
-	if !slices.Equal(nas.erased, nas.disks) {
+	if !slices.Equal(nas.erased, nas.disks[:2]) {
 		t.Errorf("erased %v", nas.erased)
 	}
 	nas.mu.Unlock()
@@ -179,4 +181,14 @@ func TestNASBecomesABox(t *testing.T) {
 		var v struct{ Versions []struct{ Source string } }
 		return pc.read("versions", &v) == nil && len(v.Versions) == 1
 	})
+}
+
+// Linux lists a machine's firmware with its disks. Nothing may ever write there.
+func TestFirmwareIsNotADisk(t *testing.T) {
+	for name, want := range map[string]bool{"sda": true, "nvme0n1": true, "mmcblk0": true, "vdb": true,
+		"mtdblock0": false, "mmcblk0boot0": false, "mmcblk0rpmb": false, "ubiblock0_0": false, "sr0": false, "md0": false} {
+		if olddisks.IsDisk(name) != want {
+			t.Error(name)
+		}
+	}
 }

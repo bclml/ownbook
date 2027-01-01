@@ -30,6 +30,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/bclml/ownbook/src/store"
@@ -52,6 +53,34 @@ type Disk struct {
 	Size   int64  `json:"size"`
 	// Removable is what the disk says about itself, and only a hint.
 	Removable bool `json:"removable,omitempty"`
+}
+
+// IsDisk tells a real disk from the other things Linux lists with them, by its
+// name: what it builds itself on top of disks, CD drives, and the chips that
+// hold the machine's own firmware. Writing to such a chip could ruin it.
+func IsDisk(name string) bool {
+	for _, kind := range []string{"loop", "ram", "zram", "dm-", "md", "sr", "fd", "nbd", "mtd", "ubi", "pmem"} {
+		if strings.HasPrefix(name, kind) {
+			return false
+		}
+	}
+	return !strings.HasPrefix(name, "mmcblk") || !strings.Contains(name, "boot") && !strings.Contains(name, "rpmb")
+}
+
+// Storage chooses the disks that are worth using together. The little drive that
+// an old NAS starts from is not: a mirror is only as large as its smallest disk.
+// It is copied like the others, and stays as it is.
+func Storage(disks []Disk) (out []Disk) {
+	var largest int64
+	for _, d := range disks {
+		largest = max(largest, d.Size)
+	}
+	for _, d := range disks {
+		if d.Size >= largest/8 {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 // Same reports whether two descriptions are of the same disk.
