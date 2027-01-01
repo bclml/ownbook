@@ -79,7 +79,8 @@ try:
     me = call("page")["person"]
 
     status = call("machine")
-    check("finds the old disks and the drive, and not the stick", sorted(d["serial"] for d in status["disks"]) == ["BIG", "OLD-A", "OLD-B"])
+    print(json.dumps(status, indent=1), flush=True)
+    check("finds the old disks and the drive, and not the stick", sorted(d.get("serial", "") for d in status["disks"]) == ["BIG", "OLD-A", "OLD-B"])
     drive = [v for v in status["volumes"] if "BigDrive" in v["name"]]
     check("offers the drive", len(drive) == 1)
     call("machine-keep", {"volume": drive[0]["id"]})
