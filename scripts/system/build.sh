@@ -22,8 +22,8 @@
 # in memory or in the fourth part.
 #
 # Needs: mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-common grub-pc-bin
-# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin
-# arch-test.
+# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools
+# arch-test, and LOADER=OBSTART.EXE, which is made from src/dos/start.
 # For arm64 instead of grub: curl gpg
 set -euo pipefail
 # Nobody else sees what is mounted here. Otherwise a service that starts
@@ -51,6 +51,7 @@ clean() { # the empty folder in /tmp is left behind
 }
 trap clean EXIT
 
+[ "$arch" != i386 ] || [ -s "${LOADER:-}" ] || { echo "LOADER is missing: OBSTART.EXE, from src/dos/start" >&2; exit 1; }
 truncate --size 7G "$image"
 # The old kind of partition table starts on both old (BIOS) and new (UEFI) machines.
 sfdisk --quiet "$image" <<'TABLE'
@@ -166,8 +167,7 @@ if [ "$arch" = i386 ]; then
   cp "$work"/root/boot/initrd.img-* "$dos/INITRD"
   mksquashfs "$work/root" "$dos/SYSTEM.SQF" -quiet -no-progress -comp zstd -e boot
   for f in "$here/../dos/"*; do sed 's/$/\r/' "$f" >"$dos/$(basename "$f")"; done
-  loadlin=$(dpkg -L loadlin | grep -i 'loadlin\.exe' | head -1)
-  case $loadlin in *.gz) zcat "$loadlin" ;; *) cat "$loadlin" ;; esac >"$dos/LOADLIN.EXE"
+  cp "$LOADER" "$dos/OBSTART.EXE"
   { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$dos/OWNBOOK.SED"
 fi
 umount "$work/root"

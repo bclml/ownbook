@@ -79,14 +79,18 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: open-watcom/setup-watcom@v0
+        with: { version: "2.0" }
+      - name: Build the loader for DOS
+        run: INCLUDE=$WATCOM/h wcl -q -ms -3 -os -wx -we -bt=dos -fe=OBSTART.EXE src/dos/start/start.c
       - name: Build
         run: |
           CGO_ENABLED=0 go build -trimpath -o ownbook ./src/cmd/ownbook
           CGO_ENABLED=0 GOARCH=386 GO386=softfloat go build -trimpath -o ownbook-386 ./src/cmd/ownbook
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-pc-bin \
-            grub-efi-amd64-bin grub2-common grub-efi-ia32-bin squashfs-tools loadlin arch-test qemu-system-x86 mtools unzip
-          sudo ARCH=i386 scripts/system/build.sh ownbook-386 stick.img
+            grub-efi-amd64-bin grub2-common grub-efi-ia32-bin squashfs-tools arch-test qemu-system-x86 mtools unzip
+          sudo ARCH=i386 LOADER=OBSTART.EXE scripts/system/build.sh ownbook-386 stick.img
           bash tests/system/freedos.sh freedos
       - name: Start it from DOS
         run: sudo python3 tests/system/start_from_dos.py ./ownbook stick.img.dos freedos

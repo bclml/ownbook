@@ -6,7 +6,7 @@ echo.
 echo Ownbook starts now. Programs that are open in DOS are lost.
 echo Press Ctrl+C to stay in DOS, or
 pause
-LOADLIN @START.TXT
+OBSTART
 echo.
 echo It did not start. Try again without EMM386 or another memory manager:
 echo press F5 while DOS starts, then CD \OWNBOOK and OWNBOOK.
