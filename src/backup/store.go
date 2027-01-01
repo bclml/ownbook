@@ -38,6 +38,8 @@ type Store struct {
 	dir  string
 	aead cipher.AEAD
 	mac  []byte
+	// Before is asked before new content is stored, and can refuse it.
+	Before func(bytes int) error
 }
 
 // PieceID names a piece of file content. It is keyed, so that it reveals
@@ -173,7 +175,27 @@ func (s *Store) Put(_ context.Context, data []byte) (PieceID, bool, error) {
 	if s.Has(id) {
 		return id, false, nil
 	}
+	if s.Before != nil {
+		if err := s.Before(len(data)); err != nil {
+			return "", false, err
+		}
+	}
 	return id, true, s.writePiece(id, data)
+}
+
+// Size adds up the content that is stored.
+func (s *Store) Size() (int64, error) {
+	var sum int64
+	err := filepath.WalkDir(filepath.Join(s.dir, piecesDir), func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if info, err := d.Info(); err == nil {
+			sum += info.Size()
+		}
+		return nil
+	})
+	return sum, err
 }
 
 func (s *Store) writePiece(id PieceID, data []byte) error {

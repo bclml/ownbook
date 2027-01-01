@@ -33,6 +33,8 @@ type Options struct {
 	Onions Onions // last way to find friends; nil to go without
 	Logger *slog.Logger
 	Young  bool // an adult approves new friends
+	// Limit is how many bytes this person's backups may take, or 0.
+	Limit func() int64
 	// Restart starts this box again, when a change reaches everything.
 	Restart func()
 	// Enter takes connections from this person's own devices elsewhere.
@@ -87,7 +89,8 @@ type Box struct {
 	online  *online.Service
 	watch   *watch.Service
 	channel *channel.Channel // this person's own, if any
-	visit   *voice.Visit     // the room this person is in
+	space   usage
+	visit   *voice.Visit // the room this person is in
 	shelf   shelf
 	servers map[string]*serverState // by folder
 	lookNow chan struct{}

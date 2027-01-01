@@ -80,6 +80,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.uploads(mux)
 	s.machineActions(mux)
 	s.groups(mux)
+	s.albums(mux)
 	s.watching(mux)
 	s.recovery(mux)
 	s.online(mux)

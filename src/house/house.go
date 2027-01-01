@@ -21,6 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bclml/ownbook/src/albums"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/recovery"
@@ -47,6 +48,10 @@ type Person struct {
 	Fingerprint string `json:"fingerprint,omitempty"`
 	// Adult is who approves a young person's new friends.
 	Adult string `json:"adult,omitempty"`
+	// LimitGB is how much room their backups may take, or 0 for no limit.
+	LimitGB int `json:"limitGB,omitempty"`
+	// LeaveBy is when someone who was asked to leave can be removed.
+	LeaveBy time.Time `json:"leaveBy,omitzero"`
 }
 
 type list struct {
@@ -62,6 +67,7 @@ type House struct {
 	root string
 	opts box.Options
 
+	albums   albums.Shelf
 	door     atomic.Pointer[func(net.Conn)]
 	changing sync.Mutex // one sign-in, move or new person at a time
 	mu       sync.Mutex
@@ -337,6 +343,7 @@ func (h *House) Close() error {
 	for _, b := range boxes {
 		errs = append(errs, b.Close())
 	}
+	errs = append(errs, h.albums.Close())
 	return errors.Join(errs...)
 }
 
@@ -361,6 +368,7 @@ func (h *House) start(p Person, open home.Home) error {
 		return err
 	}
 	opts.Listen = net.JoinHostPort(host, fmt.Sprint(p.Port))
+	opts.Limit = func() int64 { return h.limitOf(p.ID) }
 	opts.Young = p.Adult != ""
 	opts.Restart = func() {
 		if err := h.restart(p.ID, open); err != nil && opts.Logger != nil {
@@ -415,6 +423,7 @@ func (h *House) MoveOut(ctx context.Context, id, password, dir string) error {
 			return fmt.Errorf("you approve new friends for %s; stop that in Settings first", other.Name)
 		}
 	}
+	leave := h.leavingAlbums(id)
 	// Stop first, so that no message arrives after the copy is made.
 	if err := h.stop(id); err != nil {
 		return err
@@ -426,6 +435,7 @@ func (h *House) MoveOut(ctx context.Context, id, password, dir string) error {
 	if err != nil {
 		return errors.Join(fmt.Errorf("nothing was moved: %w", err), h.start(p, open))
 	}
+	leave()
 	return nil
 }
 

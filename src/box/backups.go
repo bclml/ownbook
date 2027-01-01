@@ -153,7 +153,7 @@ func (b *Box) BackUp(ctx context.Context, once ...string) error {
 				result.Problems = append(result.Problems, fmt.Sprintf(format, args...))
 			}
 		}
-		if store, err := b.home.Open(plan.Store); err != nil {
+		if store, err := b.mainStore(); err != nil {
 			note("Backup drive: %v", err)
 		} else {
 			if err := b.saveRecovery(); err != nil {
@@ -243,7 +243,11 @@ func (b *Box) mainStore() (*backup.Store, error) {
 	if dir == "" {
 		return nil, errors.New("no backup drive chosen")
 	}
-	return b.home.Open(dir)
+	s, err := b.home.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	return b.watchSpace(s), nil
 }
 
 // Restore brings a version back into a folder without replacing anything.

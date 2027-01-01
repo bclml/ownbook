@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/bclml/ownbook/src/albums"
 	"github.com/bclml/ownbook/src/invite"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/store"
@@ -25,6 +26,7 @@ type settings struct {
 	Carrying   Carrying              `json:"carrying"`
 	Carried    carriedBytes          `json:"carried"`
 	Collectors map[string]collector  `json:"collectors,omitempty"` // by label, see hold.go
+	Albums     []albums.Key          `json:"albums,omitempty"`     // shared with others on this box
 	NoHolding  bool                  `json:"noHolding,omitempty"`
 	Trusted    trusted               `json:"trusted"`
 	Replacing  *replacing            `json:"replacing,omitempty"`

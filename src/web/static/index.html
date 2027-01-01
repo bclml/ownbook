@@ -10,6 +10,7 @@
 <script src="replies.js" defer></script>
 <script src="social.js" defer></script>
 <script src="library.js" defer></script>
+<script src="albums.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="voice.js" defer></script>
 <script src="groups.js" defer></script>
@@ -281,6 +282,25 @@
       <form id="online-finish" class="wizard" hidden><p><a id="online-page" target="_blank" rel="noopener noreferrer">Open the site and allow Ownbook</a>. You then come to a page that says "Almost done".</p>
         <label for="online-code">Paste that page's address here</label><input id="online-code" name="code" required autocomplete="off" spellcheck="false"><button class="go">Finish</button></form>
     </details>
+    <div id="shared" hidden>
+      <h2>Shared at home</h2>
+      <p class="small">Albums with the people on this box. Everyone in an album can see, add and save what is in it.</p>
+      <div id="shared-list" class="cards"></div>
+      <details><summary>New shared album</summary><form id="shared-new"><label for="shared-new-name">Name</label><input id="shared-new-name" name="name" required maxlength="60"><button class="go">Make album</button></form></details>
+      <div id="shared-open" class="wizard" hidden>
+        <h2 id="shared-name"></h2>
+        <div id="shared-items" class="tiles"></div>
+        <p class="small">To add something, open it in your library above and choose this album.</p>
+        <button type="button" id="shared-keep">Copy all to my library</button>
+        <h3>Talk about it</h3>
+        <ol id="shared-lines" class="plain"></ol>
+        <form id="shared-say"><textarea name="body" rows="1" maxlength="4000" required placeholder="Message" aria-label="Message"></textarea><button class="go">Send</button></form>
+        <h3>People</h3>
+        <ul id="shared-members" class="plain"></ul>
+        <form id="shared-invite" hidden><div id="shared-invite-people" class="people faces"></div><button>Add to this album</button><p class="small">They have to be signed in on this box.</p></form>
+        <button type="button" id="shared-close" class="quiet danger">Close this album</button>
+      </div>
+    </div>
   </section>
 
   <section id="news">
@@ -412,7 +432,10 @@
   <section id="house">
     <h2>On this box</h2>
     <ul id="housemates" class="faces"></ul>
+    <p id="asked-to-leave" class="warning" hidden></p>
+    <p id="space" class="small"></p>
     <div id="runner-only"><button type="button" id="make-join">Add a person</button><label class="check"><input type="checkbox" id="join-young"> This is a young person, and I approve their new friends</label><output id="join-made" hidden></output><p class="small" id="join-help" hidden>Give them this code. On this computer, they choose "Join this box". It works once, for one day.</p></div>
+    <div id="running" class="box-only" hidden><h2>People you run this box for</h2><p class="small">You can't see anything of theirs.</p><div id="running-people"></div></div>
     <div id="machine" hidden>
       <h2>This machine</h2>
       <p id="machine-step"></p>
@@ -524,6 +547,7 @@
   <p id="viewer-name" class="name"></p>
   <p id="viewer-about" class="text"></p>
   <p id="viewer-facts" class="small"></p>
+  <label id="viewer-album-box">Add to a shared album <select id="viewer-album"></select></label> <button type="button" id="viewer-drop" class="quiet danger" hidden>Take out of the album</button>
   <div id="viewer-versions" hidden><p class="small">Other copies that look the same. Nothing was deleted.</p><div class="tiles"></div></div>
   <button type="button" id="viewer-back">Previous</button>
   <button type="button" id="viewer-next">Next</button>

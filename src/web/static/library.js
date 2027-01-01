@@ -79,16 +79,21 @@ function tile(item) {
 
 let openedItem = null;
 // openItem shows one of your own items large. Friends' posts never come here.
-function openItem(item) {
+function openItem(item, address = fileAddress(item)) {
   openedItem = item;
+  $("#viewer-drop").hidden = true;
+  $("#viewer-save").hidden = false;
+  const into = $("#viewer-album");
+  $("#viewer-album-box").hidden = !item.id || !shared.length;
+  into.replaceChildren(el("option", { value: "", textContent: "Choose" }), ...shared.map((a) => el("option", { value: a.id, textContent: a.name })));
   const stage = $("#viewer-stage");
   const plain = () => stage.replaceChildren(icon(item.kind), el("p", { textContent: "This can't be shown here. Save it to open it." }));
   if (item.kind === "photo") {
-    const image = el("img", { alt: item.description || item.name, src: fileAddress(item) });
+    const image = el("img", { alt: item.description || item.name, src: address });
     image.onerror = plain;
     stage.replaceChildren(image);
   } else if (item.kind === "video" || item.kind === "music") {
-    const player = el(item.kind === "video" ? "video" : "audio", { controls: true, autoplay: true, src: fileAddress(item) });
+    const player = el(item.kind === "video" ? "video" : "audio", { controls: true, autoplay: true, src: address });
     player.onerror = plain;
     stage.replaceChildren(player);
   } else {
