@@ -12,7 +12,7 @@ import (
 
 // Android doesn't let a program look at the network's settings. So the app
 // writes them to a file, and again each time the phone changes networks. Each
-// line is "address 192.168.0.20/24", "dns 192.168.0.1" or "metered yes".
+// line is "address 192.168.0.20/24", "dns 192.168.0.1", "metered yes" or "vpn yes".
 
 func lines(kind string) []string {
 	data, err := os.ReadFile(os.Getenv("OWNBOOK_NETWORK"))

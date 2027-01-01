@@ -45,6 +45,7 @@ type Status struct {
 	Plan     box.BackupPlan    `json:"plan"`
 	Last     box.BackupResult  `json:"last"`
 	Busy     bool              `json:"busy"`
+	Done     backup.Progress   `json:"done"`              // of the backup that runs now
 	Waiting  string            `json:"waiting,omitempty"` // why the last try did not start
 	Imported *box.ImportResult `json:"imported,omitempty"`
 }
@@ -63,6 +64,7 @@ type Agent struct {
 	mu       sync.Mutex
 	plans    map[string]*Plan // by person
 	busy     map[string]bool
+	done     map[string]*backup.Meter
 	tried    map[string]time.Time
 	waiting  map[string]string
 	imported map[string]*box.ImportResult
@@ -73,7 +75,7 @@ type Agent struct {
 func Start(dir string, remote *homelink.Remote, idle func() bool) (*Agent, error) {
 	a := &Agent{
 		Idle: idle,
-		dir:  dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, tried: map[string]time.Time{},
+		dir:  dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, done: map[string]*backup.Meter{}, tried: map[string]time.Time{},
 		waiting: map[string]string{}, imported: map[string]*box.ImportResult{}, freeing: map[string]*Freeing{},
 	}
 	data, err := os.ReadFile(filepath.Join(dir, plansFile))
@@ -136,7 +138,7 @@ func (a *Agent) due() []string {
 func (a *Agent) Status(person string) Status {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	s := Status{Plan: box.BackupPlan{Folders: []string{}}, Busy: a.busy[person], Waiting: a.waiting[person], Imported: a.imported[person]}
+	s := Status{Plan: box.BackupPlan{Folders: []string{}}, Busy: a.busy[person], Done: a.done[person].Progress(), Waiting: a.waiting[person], Imported: a.imported[person]}
 	if p := a.plans[person]; p != nil {
 		s.Plan.Folders, s.Plan.Hours, s.Last = append(s.Plan.Folders, p.Folders...), p.Hours, p.Last
 		s.Last.Problems = slices.Clone(p.Last.Problems)
@@ -227,6 +229,7 @@ func (a *Agent) begin(person string, do func()) error {
 func (a *Agent) mark(person string, busy bool) {
 	a.mu.Lock()
 	a.busy[person] = busy
+	delete(a.done, person)
 	a.mu.Unlock()
 }
 
@@ -266,8 +269,17 @@ func (a *Agent) run(person string) {
 			result.Problems = append(result.Problems, fmt.Sprintf(format, args...))
 		}
 	}
+	before, meter := 0, &backup.Meter{}
+	a.mu.Lock()
+	a.done[person] = meter
+	a.mu.Unlock()
 	for _, folder := range folders {
-		snap, err := a.folder(person, folder)
+		if _, previous, err := a.previous(person, folder); err == nil {
+			meter.Expect(a.ctx, folder, previous)
+		}
+	}
+	for _, folder := range folders {
+		snap, err := a.folder(person, folder, before, meter)
 		if a.ctx.Err() != nil {
 			return
 		}
@@ -276,6 +288,7 @@ func (a *Agent) run(person string) {
 			continue
 		}
 		result.Files += len(snap.Files)
+		before = result.Files
 		for _, p := range snap.Problems {
 			note("%s: %s", filepath.Join(folder, filepath.FromSlash(p.Path)), p.Reason)
 		}
@@ -288,17 +301,22 @@ func (a *Agent) run(person string) {
 	}
 }
 
-func (a *Agent) folder(person, folder string) (backup.Snapshot, error) {
+// previous asks the box for a folder's last backup.
+func (a *Agent) previous(person, folder string) (real string, files []backup.File, err error) {
+	if real, err = filepath.EvalSymlinks(folder); err != nil { // as a scan names it
+		return "", nil, err
+	}
+	err = a.remote.Call(a.ctx, "upload/latest", a.pass(person), map[string]string{"source": real}, &files)
+	return real, files, err
+}
+
+func (a *Agent) folder(person, folder string, before int, meter *backup.Meter) (backup.Snapshot, error) {
 	pass := a.pass(person)
-	real, err := filepath.EvalSymlinks(folder) // as a scan names it
+	real, previous, err := a.previous(person, folder)
 	if err != nil {
 		return backup.Snapshot{}, err
 	}
-	var previous []backup.File
-	if err := a.remote.Call(a.ctx, "upload/latest", pass, map[string]string{"source": real}, &previous); err != nil {
-		return backup.Snapshot{}, err
-	}
-	snap, err := backup.Scan(a.ctx, folder, previous, a.pieces(pass, previous))
+	snap, err := backup.Scan(a.ctx, folder, previous, &counted{backup.Measured{Pieces: a.pieces(pass, previous), Meter: meter, Before: before}, a, pass, time.Now().Add(firstLook), firstLook, 0})
 	if err != nil {
 		return backup.Snapshot{}, err
 	}
@@ -393,6 +411,34 @@ func (a *Agent) pieces(pass http.Header, previous []backup.File) *pieces {
 		}
 	}
 	return p
+}
+
+// firstLook is when a long backup first saves what it has, so that it shows in
+// the library and isn't done again after a break. Later times are further apart.
+const firstLook = 20 * time.Second
+
+// counted measures the backup, and saves it now and then.
+type counted struct {
+	backup.Measured
+	agent *Agent
+	pass  http.Header
+	save  time.Time // when to save what there is
+	apart time.Duration
+	saved int
+}
+
+func (c *counted) Scanned(files int, soFar func() backup.Snapshot) error {
+	c.Meter.Scanned(c.Before + files)
+	if files == c.saved || time.Now().Before(c.save) {
+		return nil
+	}
+	c.saved, c.apart = files, min(2*c.apart, 10*time.Minute)
+	err := c.agent.remote.Call(c.agent.ctx, "upload/finish", c.pass, soFar(), nil)
+	c.save = time.Now().Add(c.apart)
+	if err == nil {
+		c.Meter.Saved(c.Before + files)
+	}
+	return err
 }
 
 func (p *pieces) Has(id backup.PieceID) bool { return p.here[id] }

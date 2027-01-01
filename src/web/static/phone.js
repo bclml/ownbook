@@ -80,4 +80,41 @@ async function ownbookRemoved(removed, trashed) {
   notice(removed ? `Removed ${countFiles(removed)}. They stay in your library.${trashed ? " Photos and videos can also be brought back from your phone's trash for 30 days." : ""}` : "Nothing was removed.");
 }
 if (inApp) $("#free-all-files").onclick = () => inApp.allFiles();
+
+// Android hides photos from an app that may not see them, without an error. So
+// an empty backup would look fine. The app knows what is allowed.
+function photosHidden() {
+  const now = inApp?.photos ? inApp.photos() : "all";
+  return now === "all" ? "" : now;
+}
+const photoFolders = () => places.folders.filter((f) => ["DCIM", "Pictures"].includes(f.name)).map((f) => f.path);
+function drawPhotos(plan, busy) {
+  const hidden = photosHidden();
+  $("#photos-hidden").hidden = !hidden;
+  $("#photos-why").textContent = hidden === "some" ? "Android shows Ownbook only some of your photos, so the rest aren't backed up. Choose \"Always allow all\"."
+    : "Android hides your photos from Ownbook, so they aren't backed up. Choose \"Always allow all\".";
+  const start = Boolean(inApp) && page.remote && !plan.folders?.length;
+  $("#photos-start").hidden = !start || Boolean(hidden) || busy;
+  $("#safe-now").hidden = start;
+}
+$("#photos-allow").onclick = () => inApp.askPhotos();
+// startPhotos begins the backup, or first asks Android to show the photos.
+async function startPhotos() {
+  if (backupState().plan.folders?.length) return;
+  const folders = photoFolders();
+  if (!folders.length) return;
+  await changePlan({ folders });
+  if (photosHidden()) inApp.askPhotos(); // and ownbookPhotos goes on
+  else $("#safe-now").click();
+}
+$("#photos-start").onclick = (event) => attempt(event.target, startPhotos);
+// The app calls this when someone may have changed what Ownbook can see.
+let couldSee = photosHidden() === "";
+function ownbookPhotos() {
+  if (!page?.ready || $("#app").hidden) return; // it is called again when the page is there
+  const can = photosHidden() === "", news = can && !couldSee;
+  couldSee = can;
+  drawSafe();
+  if (news && backupState().plan.folders?.length) $("#safe-now").click();
+}
 $("#free").ontoggle = () => { if ($("#free").open) attempt(null, lookForRoom); };

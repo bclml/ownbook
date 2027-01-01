@@ -66,8 +66,13 @@ func (b *Box) AcceptBackup(snap backup.Snapshot) error {
 	if err != nil {
 		return err
 	}
-	_, err = store.Accept(snap)
-	return err
+	if _, err = store.Accept(snap); err != nil {
+		return err
+	}
+	b.mu.Lock()
+	b.arrived++
+	b.mu.Unlock()
+	return nil
 }
 
 // Snapshot and Piece let a computer restore files to itself.

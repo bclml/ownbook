@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/channel"
 	"github.com/bclml/ownbook/src/desk"
 	"github.com/bclml/ownbook/src/dos"
@@ -98,6 +99,8 @@ type Box struct {
 	wanted    map[string]time.Time // labels friends asked for, and when
 	helpers   map[string]*helper   // by friend
 	busy      bool                 // a backup or restore is running
+	arrived   int                  // see Status
+	meter     *backup.Meter        // of the backup that runs now
 	imported  *ImportResult
 	young     bool // new friends need approval
 

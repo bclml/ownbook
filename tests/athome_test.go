@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
@@ -82,7 +83,8 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 	check(t, main.do("setup", map[string]string{"name": "Ana", "store": in("ana"), "password": "ana's password"}, nil))
 
 	var code struct{ Code string }
-	if main.do("home-code", struct{}{}, &code) == nil {
+	if c, err := net.DialTimeout("tcp4", address, time.Second); err == nil {
+		c.Close()
 		t.Fatal("computers could connect before Ana allowed it")
 	}
 	check(t, main.do("home-open", map[string]bool{"on": true}, nil))

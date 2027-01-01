@@ -85,7 +85,10 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 
 It is the same Ownbook program in a small app, so everything on the page works there too.
 
-- It normally uses the household's box. Scan the code that the box shows.
+- It normally uses the household's box. Scan the code that the box shows. A code made for someone's own device also signs it in, once, within 10 minutes; codes for others don't.
+- **Firewalls:** if the phone can't connect to the box, the box connects to the phone. While a code is fresh, or a linked device is missing, the box sends small packets to the addresses of its own home network (port 4752). Both sides check each other's key before anything is said. This can't help on a Wi-Fi that keeps its devices apart.
+- An account that was first made on the phone stays there, asleep, while the phone is linked.
+- A long backup saves what it has now and then. So photos show in the library early, and an interrupted backup goes on where it was.
 - It backs up photos and videos, and other files if the person allows that, whenever it can reach the box.
 - **Away from home,** it reaches the box through the person's own private network, directly or through a helping friend's box. Someone must have signed in on the box since it last started. Unlinking the phone on the box shuts it out at once.
 - **Make room on the phone:** backed-up files can be removed from the phone, all of them or only older ones. The box first reads its copy back from its drive and compares it with the file. Photos and videos go to the phone's trash for 30 days. What was removed stays in the library. Ownbook warns if the box has no second copy.

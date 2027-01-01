@@ -190,6 +190,9 @@ public class BoxService extends Service {
         if (can != null && !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
             out.append("metered yes\n");
         }
+        if (can != null && can.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+            out.append("vpn yes\n");
+        }
         try {
             File next = new File(getFilesDir(), "network.new");
             Files.write(next.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));

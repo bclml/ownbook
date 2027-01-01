@@ -23,6 +23,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -48,16 +49,18 @@ import org.json.JSONObject;
 /** Shows Ownbook's page, which is the same one as on a computer. */
 public class MainActivity extends Activity {
     static volatile boolean visible;
-    private static final int PHONE = 1, CALL = 2, CHOOSE = 3;
+    private static final int PHONE = 1, CALL = 2, CHOOSE = 3, MUSIC = 5;
 
     private WebView web;
     private FrameLayout root;
     private String opened; // the address the page was opened with
     private String room = "";
     private PermissionRequest asking;
+    private boolean askedByPage, askingPhone; // the page, and not the app's first start; a question is open
     private ValueCallback<Uri[]> choosing;
     private View fullScreen;
     private Remover remover;
+    private final Place place = new Place();
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -133,6 +136,7 @@ public class MainActivity extends Activity {
         super.onStart();
         visible = true;
         waitForPage(); // it has a new address if it started again
+        tellPhotos(); // perhaps allowed in the settings just now
     }
 
     @Override
@@ -175,21 +179,37 @@ public class MainActivity extends Activity {
     }
 
     private void askForPhone() {
-        List<String> wanted = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 33) {
-            wanted.add(Manifest.permission.POST_NOTIFICATIONS);
-            wanted.add(Manifest.permission.READ_MEDIA_IMAGES);
-            wanted.add(Manifest.permission.READ_MEDIA_VIDEO);
-            wanted.add(Manifest.permission.READ_MEDIA_AUDIO);
-        } else {
-            wanted.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+        if (!askingPhone) { // a second question would close the first
+            askingPhone = true;
+            requestPermissions(Photos.wanted(), PHONE);
         }
-        wanted.add(Manifest.permission.ACCESS_MEDIA_LOCATION);
-        requestPermissions(wanted.toArray(new String[0]), PHONE);
+    }
+
+    private void tellPhotos() {
+        web.evaluateJavascript("if (typeof ownbookPhotos === 'function') ownbookPhotos()", null);
+    }
+
+    /** Android asks only a few times. After that, only its settings help. */
+    private void photosAnswered() {
+        if (askedByPage && Photos.refused(this)) {
+            say("Tap Permissions, then Photos and videos, and choose Always allow all.");
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+        askedByPage = false;
+        tellPhotos();
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] answers) {
+        if (code == PHONE) {
+            askingPhone = false;
+            photosAnswered();
+            return;
+        }
+        if (code == Place.ASKED) {
+            place.answered(this);
+            return;
+        }
         if (code != CALL || asking == null) {
             return;
         }
@@ -266,6 +286,15 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            if (ours(Uri.parse(origin).buildUpon().path(null).build())) {
+                place.ask(MainActivity.this, origin, callback);
+            } else {
+                callback.invoke(origin, false, false);
+            }
+        }
+
         @Override
         public void onPermissionRequest(PermissionRequest request) {
             runOnUiThread(() -> {
@@ -393,6 +422,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void talking(boolean on) {
             startForegroundService(new Intent(MainActivity.this, BoxService.class).setAction(BoxService.TALK).putExtra("on", on));
+        }
+
+        @JavascriptInterface
+        public String photos() {
+            return Photos.seen(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void askPhotos() {
+            runOnUiThread(() -> {
+                askedByPage = true;
+                askForPhone();
+            });
+        }
+
+        /** Only for someone who backs up their music too. */
+        @JavascriptInterface
+        public void askMusic() {
+            if (Build.VERSION.SDK_INT >= 33) {
+                runOnUiThread(() -> requestPermissions(new String[] {Manifest.permission.READ_MEDIA_AUDIO}, MUSIC));
+            }
         }
 
         @JavascriptInterface

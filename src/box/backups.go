@@ -22,20 +22,22 @@ const (
 
 // Status is everything the owner's page shows about the box itself.
 type Status struct {
-	Name          string         `json:"name"`
-	Plan          BackupPlan     `json:"plan"`
-	Last          BackupResult   `json:"last"`
-	Busy          bool           `json:"busy"`
-	Helper        bool           `json:"helper"`
-	HelperPending bool           `json:"helperPending"` // takes effect after a restart
-	Endpoints     []string       `json:"endpoints"`
-	Servers       []ServerStatus `json:"servers"`
-	Router        RouterStatus   `json:"router"`
-	Care          Care           `json:"care"`
-	HomeOnly      bool           `json:"homeOnly"`
-	Quiet         []Quiet        `json:"quiet"`
-	Keep          KeepStatus     `json:"keep"`
-	Imported      *ImportResult  `json:"imported,omitempty"` // since the last start
+	Name          string          `json:"name"`
+	Plan          BackupPlan      `json:"plan"`
+	Last          BackupResult    `json:"last"`
+	Busy          bool            `json:"busy"`
+	Done          backup.Progress `json:"done"`    // of the backup that runs now
+	Arrived       int             `json:"arrived"` // backups from linked devices since the last start
+	Helper        bool            `json:"helper"`
+	HelperPending bool            `json:"helperPending"` // takes effect after a restart
+	Endpoints     []string        `json:"endpoints"`
+	Servers       []ServerStatus  `json:"servers"`
+	Router        RouterStatus    `json:"router"`
+	Care          Care            `json:"care"`
+	HomeOnly      bool            `json:"homeOnly"`
+	Quiet         []Quiet         `json:"quiet"`
+	Keep          KeepStatus      `json:"keep"`
+	Imported      *ImportResult   `json:"imported,omitempty"` // since the last start
 }
 
 // Status describes the box now.
@@ -48,7 +50,7 @@ func (b *Box) Status() Status {
 	router.On = b.settings.Router
 	plan.Folders, last.Problems = slices.Clone(plan.Folders), slices.Clone(last.Problems)
 	return Status{
-		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
+		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy, Arrived: b.arrived, Done: b.meter.Progress(),
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
 		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, HomeOnly: b.settings.HomeOnly, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,
 	}
@@ -138,7 +140,7 @@ func (b *Box) exclusive(do func() error) error {
 		return errors.New("a backup or restore is already running")
 	}
 	defer b.backupLock.Unlock()
-	set := func(busy bool) { b.mu.Lock(); b.busy = busy; b.mu.Unlock() }
+	set := func(busy bool) { b.mu.Lock(); b.busy, b.meter = busy, nil; b.mu.Unlock() }
 	set(true)
 	defer set(false)
 	return do()
@@ -170,8 +172,13 @@ func (b *Box) BackUp(ctx context.Context, once ...string) error {
 			if err := b.home.Pack(store); err != nil {
 				note("Friends and messages: %v", err)
 			}
-			for _, folder := range slices.Concat(plan.Folders, once) {
-				snap, err := store.Backup(ctx, folder)
+			folders, meter := slices.Concat(plan.Folders, once), &backup.Meter{}
+			b.mu.Lock()
+			b.meter = meter
+			b.mu.Unlock()
+			store.Expect(ctx, meter, folders)
+			for _, folder := range folders {
+				snap, err := store.BackupInto(ctx, folder, backup.Measured{Pieces: store, Meter: meter, Before: result.Files})
 				if err != nil {
 					note("%s: %v", folder, err)
 					continue

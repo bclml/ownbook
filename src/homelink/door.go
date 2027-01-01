@@ -36,6 +36,8 @@ type Device struct {
 	ID    string    `json:"id"` // its key
 	Name  string    `json:"name"`
 	Added time.Time `json:"added"`
+	// At is its last address at home, so the box can find it again.
+	At string `json:"at,omitempty"`
 }
 
 type doorState struct {
@@ -58,10 +60,15 @@ type Door struct {
 	mu       sync.Mutex
 	state    doorState
 	tokens   map[string]time.Time // expiry
+	owners   map[string]string    // of some tokens: whose own device it is for
+	greeted  map[string]greeting  // devices that just linked with such a token
 	server   *http.Server
 	finder   net.PacketConn
 	hall     *hall // for devices elsewhere
 	port     uint16
+	quiet    context.CancelFunc   // ends looking for devices, see reach.go
+	seen     map[string]time.Time // devices, when they last asked something
+	pairing  time.Time            // until when to look for a new one
 
 	browsers  *http.Server
 	browserAt uint16
@@ -69,7 +76,7 @@ type Door struct {
 
 // NewDoor prepares the door, and opens it if it was open last time.
 func NewDoor(dir, listen string, handler http.Handler) (*Door, error) {
-	d := &Door{dir: dir, listen: listen, handler: handler, tokens: map[string]time.Time{}}
+	d := &Door{dir: dir, listen: listen, handler: handler, tokens: map[string]time.Time{}, owners: map[string]string{}, greeted: map[string]greeting{}, seen: map[string]time.Time{}}
 	data, err := os.ReadFile(filepath.Join(dir, doorFile))
 	if err == nil {
 		err = json.Unmarshal(data, &d.state)
@@ -157,8 +164,13 @@ func (d *Door) open() error {
 	go server.ServeTLS(l, "", "")
 	go server.ServeTLS(away, "", "")
 	go answerFinders(finder, pin)
+	host, _ := netip.ParseAddrPort(d.listen)
+	ctx, quiet := context.WithCancel(context.Background())
+	c := &caller{door: d, hall: away, host: host.Addr(), port: uint16(at.Port) + 1, pin: pin, called: map[netip.Addr]bool{}}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.quiet = quiet
+	go c.run(ctx)
 	d.server, d.finder, d.hall, d.port, d.pin = server, finder, away, uint16(at.Port), pin
 	return nil
 }
@@ -169,10 +181,14 @@ func (d *Door) shut() error {
 	away := d.hall
 	d.server, d.finder, d.hall = nil, nil, nil
 	clear(d.tokens)
+	clear(d.owners)
+	clear(d.greeted)
+	quiet := d.quiet
 	d.mu.Unlock()
 	if server == nil {
 		return nil
 	}
+	quiet()
 	return errors.Join(away.Close(), server.Close(), finder.Close())
 }
 
@@ -183,8 +199,26 @@ func (d *Door) Close() error {
 	return errors.Join(d.shutBrowsers(), d.shut())
 }
 
-// Code lets one more computer link within the hour.
-func (d *Door) Code() (string, error) {
+// greeting lets a new device sign in once without a password.
+type greeting struct {
+	person string
+	until  time.Time
+}
+
+// Greet says who a device that just linked belongs to, if its code was made for
+// someone's own device. It says so once.
+func (d *Door) Greet(device string) (person string, ok bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	g, ok := d.greeted[device]
+	delete(d.greeted, device)
+	return g.person, ok && time.Now().Before(g.until)
+}
+
+// Code lets one more computer link within the hour. With an owner, it is for
+// that person's own device, which then needs no password the first time. Such a
+// code is worth more to a thief, so it is good for a shorter time.
+func (d *Door) Code(owner string) (string, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.server == nil {
@@ -193,6 +227,7 @@ func (d *Door) Code() (string, error) {
 	for token, until := range d.tokens {
 		if time.Now().After(until) {
 			delete(d.tokens, token)
+			delete(d.owners, token)
 		}
 	}
 	if len(d.tokens)+len(d.state.Devices) >= maxDevices {
@@ -200,6 +235,11 @@ func (d *Door) Code() (string, error) {
 	}
 	c := code{Pin: d.pin, Token: rand.Text(), Addresses: d.addresses()}
 	d.tokens[c.Token] = time.Now().Add(tokenLife)
+	if owner != "" {
+		d.tokens[c.Token] = time.Now().Add(pairingLasts)
+		d.owners[c.Token] = owner
+	}
+	d.pairing = time.Now().Add(pairingLasts)
 	return c.String(), nil
 }
 
@@ -214,12 +254,35 @@ func addressesOn(host netip.Addr, port uint16) []string {
 		return []string{netip.AddrPortFrom(host, port).String()}
 	}
 	out := []string{}
-	for _, p := range homeAddresses() {
-		if a := p.Addr(); !a.IsLoopback() && len(out) < maxAddresses {
-			out = append(out, netip.AddrPortFrom(a, port).String())
+	for _, p := range usable(homeAddresses()) {
+		if len(out) < maxAddresses {
+			out = append(out, netip.AddrPortFrom(p.Addr(), port).String())
 		}
 	}
 	return out
+}
+
+// missing tells whether to look for a new device, and which linked ones were
+// not heard from just now.
+func (d *Door) missing() (pairing bool, out []absent) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	pairing = time.Now().Before(d.pairing) && len(d.tokens) > 0
+	for _, v := range d.state.Devices {
+		if d.seen[v.ID].IsZero() {
+			d.seen[v.ID] = time.Now().Add(-10 * time.Second) // since the start
+		}
+		if silent := time.Since(d.seen[v.ID]); silent >= 10*time.Second {
+			at, _ := netip.ParseAddr(v.At)
+			out = append(out, absent{at, silent})
+		}
+	}
+	return pairing, out
+}
+
+type absent struct {
+	at     netip.Addr
+	silent time.Duration
 }
 
 // Remove stops a computer from using the box, at once.
@@ -251,12 +314,24 @@ func (d *Door) serve(w http.ResponseWriter, r *http.Request) {
 	var device Device
 	if at >= 0 {
 		device = d.state.Devices[at]
+		d.seen[pin] = time.Now()
 	}
 	d.mu.Unlock()
 	if at < 0 {
 		w.Header().Set(unlinkedHeader, "1")
 		http.Error(w, "not linked", http.StatusForbidden)
 		return
+	}
+	if where := from.Addr().Unmap().String(); !isAway(r) && device.At != where {
+		// It is only a hint for finding the device, so a problem doesn't matter.
+		_ = d.change(func(s *doorState) error {
+			for i := range s.Devices {
+				if s.Devices[i].ID == pin {
+					s.Devices[i].At = where
+				}
+			}
+			return nil
+		})
 	}
 	d.handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, device)))
 }
@@ -274,7 +349,9 @@ func (d *Door) link(w http.ResponseWriter, r *http.Request, pin string) {
 	}
 	d.mu.Lock()
 	until, ok := d.tokens[in.Token]
+	owner := d.owners[in.Token]
 	delete(d.tokens, in.Token) // works once, whatever happens next
+	delete(d.owners, in.Token)
 	first := d.state.First != "" && subtle.ConstantTimeCompare([]byte(hashToken(in.Token)), []byte(d.state.First)) == 1
 	d.mu.Unlock()
 	if !first && (!ok || time.Now().After(until)) {
@@ -295,6 +372,12 @@ func (d *Door) link(w http.ResponseWriter, r *http.Request, pin string) {
 		http.Error(w, "the box could not save this computer", http.StatusInternalServerError)
 		return
 	}
+	d.mu.Lock()
+	delete(d.greeted, pin)
+	if owner != "" {
+		d.greeted[pin] = greeting{owner, time.Now().Add(2 * time.Minute)}
+	}
+	d.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }
 

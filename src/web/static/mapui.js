@@ -5,6 +5,8 @@
 let mapTimer;
 async function loadMaps() {
   const { maps, now, folder, may } = await call("maps", {});
+  mapView.have = maps;
+  mapView.may = may;
   const first = !mapView.ready, before = mapView.had;
   mapView.had = maps.map((m) => m.id).join();
   mapView.ready = true;
@@ -14,7 +16,6 @@ async function loadMaps() {
     const old = JSON.parse(localStorage.getItem("map") ?? "null"), b = maps[0]?.box;
     if (old) goMap(...old); else if (b) goMap((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.min(13, Math.log2(360 / Math.max(.001, b[2] - b[0])) + 1));
   }
-  $("#map-none").hidden = maps.length > 0;
   $("#maps-get").hidden = !may;
   $("#maps-folder").textContent = folder && !inApp ? `You can also put .pmtiles files in ${folder}.` : "";
   $("#maps-list").replaceChildren(...maps.map((m) => {
@@ -23,7 +24,12 @@ async function loadMaps() {
     drop.onclick = () => { if (confirm(`Delete the map "${m.name}"? You can download it again.`)) attempt(drop, async () => { await call("maps-drop", { id: m.id }); await loadMaps(); }); };
     return el("li", {}, el("span", { className: "grow" }, el("b", { textContent: m.name }), el("span", { className: "small", textContent: ` ${sizeOf(m.size)}${m.vector ? "" : ", pictures only: can't be shown yet"}${m.find ? "" : ", names can't be searched"}` })), go, drop);
   }));
-  const busy = Boolean(now.step);
+  let busy = Boolean(now.step);
+  if (!busy && may && await nextMap(maps, now.problem)) return loadMaps();
+  mapView.busy = busy;
+  $("#map-none").hidden = maps.length > 0;
+  $("#map-none").textContent = busy ? "Getting your map. The world comes first, and shows here in a minute or two." : may ? "There is no map yet." : "There is no map yet. The person who runs this box can get one by opening Maps.";
+  $("#map-world").hidden = busy || maps.length > 0 || !may;
   $("#maps-now").textContent = now.problem ? `${now.name}: ${now.problem}` : busy ? `${now.name}: ${{ looking: "looking what is there", downloading: "downloading", names: "making the names searchable" }[now.step]}, ${Math.round(now.part * 100)}%` : "";
   $("#maps-stop").hidden = !busy;
   $("#maps-form button.go").hidden = busy;
@@ -31,7 +37,42 @@ async function loadMaps() {
   if (busy && roomNow() === "maps") mapTimer = setTimeout(() => attempt(null, loadMaps), 2000);
   drawMap();
 }
-$("#maps-stop").onclick = (event) => attempt(event.target, async () => { await call("maps-stop", {}); await loadMaps(); });
+$("#maps-stop").onclick = (event) => attempt(event.target, async () => { mapView.next = null; mapView.asked = true; await call("maps-stop", {}); await loadMaps(); });
+
+// Maps come by themselves: first a rough one of the world, then the streets
+// where someone wants them. Not by a phone's paid connection, unless asked.
+async function nextMap(maps, problem) {
+  const paid = !page.remote && navigator.connection?.type === "cellular";
+  if (!maps.length && !mapView.asked && !problem && !paid) {
+    mapView.asked = true; // once, and not again after Stop
+    await getWorld();
+    return true;
+  }
+  const next = mapView.next;
+  mapView.next = null;
+  if (!next || hasStreets(...next.at)) return false;
+  await call("maps-fetch", next.map);
+  return true;
+}
+const getWorld = () => call("maps-fetch", { name: "World", box: [-180, -85, 180, 85], detail: 5 });
+$("#map-world").onclick = (event) => attempt(event.target, async () => { await getWorld(); await loadMaps(); });
+const hasStreets = (lon, lat) => (mapView.have ?? []).some((m) => m.vector && m.detail >= 13 && lon > m.box[0] && lon < m.box[2] && lat > m.box[1] && lat < m.box[3]);
+// getStreets fetches about 15 km each way, or waits until the last one is done.
+async function getStreets(lon, lat, name) {
+  const high = .14, wide = Math.min(2, high / Math.cos(lat * Math.PI / 180));
+  const box = [Math.max(-180, lon - wide), Math.max(-85, lat - high), Math.min(180, lon + wide), Math.min(85, lat + high)];
+  mapView.next = { at: [lon, lat], map: { name, box, detail: 15 } };
+  notice("Getting the streets here. They show when they are ready.");
+  await loadMaps();
+}
+function offerStreets() {
+  const at = lonLat(mapView.x, mapView.y);
+  $("#map-streets").hidden = !mapView.may || mapView.busy || Boolean(mapView.next) || mapView.z < 8 || hasStreets(...at);
+}
+$("#map-streets").onclick = (event) => attempt(event.target, () => {
+  const [lon, lat] = lonLat(mapView.x, mapView.y);
+  return getStreets(lon, lat, mapView.town ?? `Around ${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+});
 
 // What is on the screen is what gets downloaded.
 function shownBox() {
@@ -67,9 +108,10 @@ onSubmit("#map-find", async (form, { words }) => {
 $("#map-in").onclick = () => zoomMap(1);
 $("#map-out").onclick = () => zoomMap(-1);
 $("#map-here").onclick = (event) => attempt(event.target, async () => {
-  const p = await new Promise((yes, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(yes, () => no(new Error("This device doesn't say where it is.")), { enableHighAccuracy: true, timeout: 20000 }) : no(new Error("This device doesn't say where it is.")));
+  const p = await new Promise((yes, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(yes, (e) => no(new Error(e.code === 1 ? "Allow Ownbook to see your location, then press Me again." : "Your location isn't known right now. Check that location is switched on.")), { enableHighAccuracy: true, timeout: 20000 }) : no(new Error("This device doesn't say where it is.")));
   mapView.here = [p.coords.longitude, p.coords.latitude];
   goMap(...mapView.here, Math.max(mapView.z, 15));
+  if (mapView.may && !hasStreets(...mapView.here)) await getStreets(...mapView.here, "Around me");
 });
 $("#map-ruler").onclick = (event) => {
   mapView.ruler = mapView.ruler ? null : [];

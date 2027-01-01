@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/store"
 )
 
@@ -40,6 +41,11 @@ type Remote struct {
 	mu    sync.Mutex
 	saved remoteState
 	away  func(context.Context) (net.Conn, error) // see away.go
+
+	wait    *waiter // see reach.go
+	called  bool    // the box had to connect to this computer last time
+	closed  bool
+	linking bool // not linked yet, so worth more patience
 }
 
 type remoteState struct {
@@ -109,13 +115,20 @@ func Link(ctx context.Context, dir, typed string) (*Remote, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.linking = true
 	res, err := r.client.RoundTrip(req)
+	r.linking = false
 	if err != nil {
+		r.Close()
+		if netinfo.VPN() {
+			return nil, errors.New("could not reach your computer. This phone uses a VPN, which can block your home network. Switch the VPN off, and try again")
+		}
 		return nil, errors.New("could not reach the box; check that it is on and that both computers use the same home network")
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusNoContent {
 		why, _ := io.ReadAll(io.LimitReader(res.Body, 200))
+		r.Close()
 		return nil, errors.New(strings.TrimSpace(string(why)))
 	}
 	return r, r.save()
@@ -131,17 +144,98 @@ func (r *Remote) save() error {
 	return store.Replace(filepath.Join(r.dir, remoteFile), data)
 }
 
+// Close stops waiting for the box.
+func (r *Remote) Close() {
+	r.mu.Lock()
+	w := r.wait
+	r.wait, r.closed = nil, true
+	r.mu.Unlock()
+	if w != nil {
+		w.Close()
+	}
+	r.client.CloseIdleConnections()
+}
+
+// waiting starts to wait for the box, which then connects to this computer.
+func (r *Remote) waiting() *waiter {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.wait != nil || r.closed {
+		return r.wait
+	}
+	host, port := netip.IPv4Unspecified(), uint16(4751)
+	if len(r.saved.Addresses) > 0 {
+		at := netip.MustParseAddrPort(r.saved.Addresses[0])
+		if port = at.Port(); at.Addr().IsLoopback() {
+			host = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+		}
+	}
+	w, err := waitAt(host, port+1, r.saved.Pin)
+	if err != nil {
+		return nil // perhaps the next time
+	}
+	r.wait = w
+	return w
+}
+
+// dialHome finds the box at home. If a firewall keeps this computer out, the
+// box connects to it instead.
+func (r *Remote) dialHome(ctx context.Context) (net.Conn, error) {
+	r.mu.Lock()
+	w, called, patience := r.wait, r.called, waitForBox
+	r.mu.Unlock()
+	if r.linking {
+		patience = waitToLink
+	}
+	remember := func(called bool) {
+		r.mu.Lock()
+		r.called = called
+		r.mu.Unlock()
+	}
+	until := time.Now().Add(patience)
+	if called && w != nil {
+		soon, done := context.WithTimeout(ctx, time.Second)
+		c, err := w.take(soon, r.config)
+		done()
+		if err == nil {
+			return c, nil
+		}
+	}
+	c, err := r.dialDirect(ctx)
+	if err == nil {
+		remember(false)
+		return c, nil
+	}
+	if w == nil {
+		if w = r.waiting(); w == nil {
+			return nil, err
+		}
+		until = time.Now().Add(patience)
+	}
+	soon, done := context.WithDeadline(ctx, until)
+	defer done()
+	c, err2 := w.take(soon, r.config)
+	if err2 != nil {
+		return nil, err
+	}
+	remember(true)
+	return c, nil
+}
+
 // Forget makes this computer independent of the box.
 func (r *Remote) Forget() error {
-	r.client.CloseIdleConnections()
+	r.Close()
 	return os.Remove(filepath.Join(r.dir, remoteFile))
 }
 
-// dialHome tries the addresses that worked before, then asks the network.
-func (r *Remote) dialHome(ctx context.Context) (net.Conn, error) {
+// dialDirect tries the addresses that worked before, then asks the network.
+func (r *Remote) dialDirect(ctx context.Context) (net.Conn, error) {
 	r.mu.Lock()
 	known, pin := r.saved.Addresses, r.saved.Pin
 	r.mu.Unlock()
+	if behindFirewall != nil && len(known) > 0 && behindFirewall(netip.MustParseAddrPort(known[0]).Port()) {
+		return nil, errors.New("blocked")
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	type result struct {
@@ -239,5 +333,8 @@ func (r *Remote) Handler(cookie string, fail func(http.ResponseWriter, string)) 
 		ErrorLog: silent,
 	}
 }
+
+// behindFirewall is only for tests, see firewall_unsafe.go.
+var behindFirewall func(port uint16) bool
 
 var errNotLinked = errors.New("This computer was removed from your household's box.")

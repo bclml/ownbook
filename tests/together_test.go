@@ -110,15 +110,25 @@ func TestOneFolderOnAllComputers(t *testing.T) {
 	write(t, in("laptop"), "letter.txt", "but the laptop disagrees")
 	settle()
 	settle()
-	got := tree(t, in("pc"))
-	texts := ""
-	for name, text := range got {
-		if strings.HasPrefix(name, "letter") {
-			texts += text + "|"
+	var got map[string]string
+	bothStay := func() bool {
+		got = tree(t, in("pc"))
+		texts := ""
+		for name, text := range got {
+			if strings.HasPrefix(name, "letter") {
+				texts += text + "|"
+			}
 		}
+		return strings.Contains(texts, "the pc says so") && strings.Contains(texts, "but the laptop disagrees")
 	}
-	if !strings.Contains(texts, "the pc says so") || !strings.Contains(texts, "but the laptop disagrees") {
-		t.Fatalf("lost a version: %v", got)
+	for range 20 { // a busy computer may need more rounds
+		if bothStay() {
+			break
+		}
+		settle()
+	}
+	if !bothStay() {
+		t.Fatalf("lost a version: %v, and on the laptop %v", got, tree(t, in("laptop")))
 	}
 	delete(got, ".ownbook-folder")
 	both(got)

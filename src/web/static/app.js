@@ -1,10 +1,12 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", gear: "Hardware", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", safe: "Backup", groups: "Groups", letters: "Mail", friends: "Friends", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", gear: "Hardware", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
+let askedToLink = false; // from inside, so the page must not come back over it
 let places = null; // folders and drives on this computer
 
 // A phone's menu has space for a few rooms; the others are behind "More".
+// On a computer the menu is short too, but always shows Settings and where you are.
 const roomsOnPhone = 4;
 const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
 
@@ -36,6 +38,7 @@ async function refresh() {
     if (starting && [undefined, "away"].includes(shownScreen()) || before.ready) firstScreen();
     return;
   }
+  if (askedToLink) return; // someone is linking this phone
   if (!$("#paper").hidden) return; // the code must be written down first
   const entering = $("#app").hidden;
   if (entering) {
@@ -53,7 +56,8 @@ async function refresh() {
   const was = before.ready ? backupState(before) : {};
   if (entering) drawArchives();
   const looked = (p) => JSON.stringify((p.status?.servers ?? []).map((s) => [s.folder, s.looked, s.files]));
-  if (entering || looked(before) !== looked(page) || was.busy && !backupState().busy || was.last?.finished !== backupState().last.finished) {
+  const arrived = (p) => JSON.stringify([p.status?.arrived, p.here?.done?.saved]);
+  if (entering || arrived(before) !== arrived(page) || looked(before) !== looked(page) || was.busy && !backupState().busy || was.last?.finished !== backupState().last.finished) {
     loadVersions();
     attempt(null, () => loadShelf());
   }
@@ -75,6 +79,7 @@ async function refresh() {
   drawElsewhere();
   drawMachine();
   show(entering);
+  if (entering && inApp) ownbookPhotos();
 }
 
 // What's new is counted from when each room was last opened in this browser.
@@ -108,7 +113,7 @@ function show(moved = true) {
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
   $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title], n) => {
-    const link = el("a", { href: "#" + name, className: n < roomsOnPhone ? "" : "behind" }, icon(name), el("span", { textContent: title }));
+    const link = el("a", { href: "#" + name, className: (n < roomsOnPhone ? "" : "behind") + (name === "house" ? " always" : "") }, icon(name), el("span", { textContent: title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
     const fresh = name === "shop" ? page.orders : countNew(name);
@@ -149,12 +154,16 @@ const backupState = (p = page) => p.here ?? p.status;
 // safety sums up the backup in one short sentence.
 function safety() {
   const { last, plan, busy, waiting } = backupState();
-  if (busy) return { mood: "busy", text: "Working…" };
+  if (busy) {
+    return { mood: "busy", text: backupState().done?.of ? "Backing up…" : "Looking at what is new…" };
+  }
+  if (photosHidden() && plan.folders?.length) return { mood: "worried", text: photosHidden() === "some" ? "Only some of your photos are backed up." : "Your photos aren't backed up." };
   if (page.remote && !page.browser) {
     if (!plan.folders?.length) return { mood: "worried", text: `Choose folders on ${thisDevice} to back up to your household's box.` };
     if (waiting) return { mood: "worried", text: "Waiting to back up: " + waiting };
     if (neverHappened(last.finished)) return { mood: "worried", text: `Ready for the first backup of ${thisDevice}.` };
     if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
+    if (!last.files) return { mood: "worried", text: "The last backup found no files. Check the folders below." };
     return { mood: "good", text: `${thisDevice[0].toUpperCase() + thisDevice.slice(1)} is backed up to your household's box.` };
   }
   if (!plan.folders?.length && !neverHappened(last.finished) && !last.problems?.length) {
@@ -174,6 +183,24 @@ const startsWith = (path, root) => path.toLowerCase().startsWith(root.toLowerCas
 // driveOf finds the closest drive that holds a folder.
 const driveOf = (path) => places.drives.filter((d) => startsWith(path, d.path)).sort((a, b) => b.path.length - a.path.length)[0];
 
+// timeLeft says it roughly, because nobody can know it exactly.
+function timeLeft(s) {
+  if (!s) return "working out how long";
+  if (s < 60) return "less than a minute left";
+  const m = Math.round(s / 60);
+  return m < 60 ? `about ${m} min left` : `about ${Math.floor(m / 60)} h ${m % 60} min left`;
+}
+function drawProgress(busy, done) {
+  const box = $("#safe-progress");
+  box.hidden = !busy || !done?.of;
+  if (box.hidden) return;
+  const part = done.total ? done.bytes / done.total : done.files / done.of, percent = Math.min(99, Math.floor(part * 100));
+  $("#safe-bar").value = percent;
+  $("#safe-percent").textContent = `${percent}%`;
+  $("#safe-left").textContent = done.total > done.bytes ? timeLeft(done.left) : "almost done";
+  $("#safe-count").textContent = `${done.files.toLocaleString()} of ${countFiles(done.of)}${done.total ? `, ${sizeText(done.bytes)} of ${sizeText(done.total)}` : ""}.${page.remote ? " Keep this on, and stay on your home network. If it stops, it goes on where it was." : ""}`;
+}
+
 // drawSafe draws the Backup room.
 function drawSafe() {
   const { last, plan, busy } = backupState();
@@ -182,13 +209,15 @@ function drawSafe() {
   if (!busy && !neverHappened(last.finished)) detail.append(" Last backup: ", when(last.finished), `, ${countFiles(last.files)}.`);
   $("#safe-problems").replaceChildren(...(busy ? [] : last.problems ?? []).map((p) => el("li", { textContent: p })));
   $("#safe-now").disabled = busy;
+  drawPhotos(plan, busy);
+  drawProgress(busy, backupState().done);
 
   const chosenFolders = plan.folders ?? [];
   const known = [...places.folders, ...(places.cloud ?? [])].map((f) => f.path);
   const usual = [...places.folders, ...(places.cloud ?? []).filter((c) => !places.folders.some((f) => f.path === c.path))];
   const folders = [...usual, ...chosenFolders.filter((p) => !known.includes(p)).map((path) => ({ name: path.split(/[\\/]/).filter(Boolean).pop() ?? path, path }))];
   $("#folders").replaceChildren(...folders.map((f) => {
-    const choice = card("checkbox", "folder", f.path, chosenFolders.includes(f.path), "folder", f.name, known.includes(f.path) ? "" : f.path);
+    const choice = card("checkbox", "folder", f.path, chosenFolders.includes(f.path), "folder", f.name === "DCIM" ? "Camera" : f.name, known.includes(f.path) ? "" : f.path);
     choice.title = f.path;
     return choice;
   }));
@@ -223,7 +252,10 @@ function changePlan(change) {
   });
 }
 const picked = new Set();
-$("#folders").onchange = () => changePlan({ folders: ticked($("#folders")) });
+$("#folders").onchange = (event) => {
+  if (event.target.checked && inApp?.askMusic && event.target.value.endsWith("/Music")) inApp.askMusic();
+  return changePlan({ folders: ticked($("#folders")) });
+};
 $("#seconds").onchange = (event) => changePlan({ second: event.target.value });
 $("#often").onchange = (event) => { picked.add("hours"); changePlan({ hours: Number(event.target.value) }); };
 onSubmit("#add-folder", async (form, { path }) => {
@@ -282,12 +314,18 @@ function drawHouse() {
   if (home) {
     $("#home-on").checked = home.on;
     $("#home-on").disabled = Boolean(page.remote); // or it would lock itself out
-    $("#home-code").hidden = !home.on;
+    $("#home-mine").hidden = $("#home-code").hidden = Boolean(page.remote);
+    $("#home-more").hidden = false;
     $("#home-web").hidden = !home.on;
     $("#home-browsers").checked = home.browsers;
     $("#home-browser").hidden = !home.browsers;
     if (!home.browsers) $("#home-browser-box").hidden = true;
     if (!home.on) $("#home-code-box").hidden = true;
+    if (linkedBefore !== null && home.devices.length > linkedBefore) {
+      linkedBefore = null;
+      $("#home-code-box").hidden = true;
+      notice(`${home.devices.at(-1).name} is linked.`);
+    }
     $("#home-devices").replaceChildren(...home.devices.map((d) => {
       const remove = el("button", { type: "button", className: "quiet danger", textContent: "Remove" });
       remove.onclick = () => attempt(remove, async () => { await call("home-remove", { id: d.id }); await refresh(); });
@@ -324,10 +362,16 @@ $("#home-browser").onclick = (event) => attempt(event.target, async () => {
   $("#home-browser-box").hidden = false;
   await drawCode($("#home-browser-text-qr"), code);
 });
-$("#home-code").onclick = (event) => attempt(event.target, async () => {
-  $("#home-code-text").value = (await call("home-code", {})).code;
+let linkedBefore = null; // how many devices there were when the code was made
+const linkDevice = (mine) => (event) => attempt(event.target, async () => {
+  $("#home-code-text").value = (await call("home-code", { mine })).code;
+  $("#home-code-life").textContent = mine ? "It works once, for 10 minutes, and signs in to your account. Only scan it with your own phone." : "It works once, for one hour. They sign in with their own name and password.";
   $("#home-code-box").hidden = false;
+  linkedBefore = page.home.devices.length;
+  await drawCode($("#home-code-text-qr"), $("#home-code-text").value);
 });
+$("#home-mine").onclick = linkDevice(true);
+$("#home-code").onclick = linkDevice(false);
 $("#make-join").onclick = (event) => attempt(event.target, async () => {
   $("#join-made").textContent = (await call("join-code", { young: $("#join-young").checked })).code;
   $("#join-made").hidden = $("#join-help").hidden = false;

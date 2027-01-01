@@ -1,6 +1,6 @@
 "use strict";
 // Everything before someone is inside: who are you, secret words, moving in.
-const startScreens = ["who", "signin", "reset", "moved", "setup", "link", "away", "recover", "friends-help", "paper"];
+const startScreens = ["who", "signin", "reset", "moved", "welcome", "setup", "link", "away", "recover", "friends-help", "paper"];
 let chosen = null; // the person who was tapped
 let step = 0;
 
@@ -27,6 +27,7 @@ function firstScreen() {
     return el("li", {}, button);
   }));
   if (page.people.length) screen("who");
+  else if (inApp && !page.remote) screen("welcome");
   else showStep(0);
 }
 
@@ -51,7 +52,7 @@ function showStep(n) {
   $("#setup .go").textContent = n === steps.length - 1 ? "Finish" : "Next";
   $("#have-code").hidden = n > 0;
   $("#use-house").hidden = n > 0 || page.people.length > 0 || Boolean(page.remote);
-  $("#setup .back").hidden = n === 0 && !page.people.length;
+  $("#setup .back").hidden = n === 0 && !page.people.length && !(inApp && !page.remote);
   screen("setup");
   $("input:not([type=checkbox],[type=radio])", steps[n])?.focus();
 }
@@ -62,10 +63,14 @@ async function offerDrives(root, field, person) {
   root.replaceChildren(...drives.map((d, i) =>
     card("radio", "drive", d.store, i === 0, d.main ? "computer" : "drive", d.name, d.main ? "Lost if this device breaks" : "")));
   if (drives.length) field.value = drives[0].store;
-  root.onchange = (event) => { field.value = event.target.value; };
+  // A copy on the same drive helps little and takes much room, so it isn't suggested.
+  const everything = (store) => { $("#setup-all").checked = !inApp && drives.some((d) => d.store === store && !d.main); };
+  if (root.id === "setup-drives") everything(field.value);
+  root.onchange = (event) => { field.value = event.target.value; if (root.id === "setup-drives") everything(field.value); };
 }
 
 $("#setup").noValidate = true; // each step is checked by itself
+let backUpAll = false; // chosen while setting up
 onSubmit("#setup", async (form, { name, password, store, join }) => {
   const parts = setupSteps();
   const wrong = [...parts[step].querySelectorAll("input")].find((input) => !input.validity.valid);
@@ -79,6 +84,7 @@ onSubmit("#setup", async (form, { name, password, store, join }) => {
   if (step === 1 && !page.remote) await offerDrives($("#setup-drives"), $("#setup-store"), name);
   if (step < parts.length - 1) return showStep(step + 1);
   const result = await call("setup", { name: name.trim(), password, store: store.trim(), join: join.trim().toUpperCase() });
+  backUpAll = !page.remote && !inApp && $("#setup-all").checked;
   form.reset();
   $("#code").textContent = result.code;
   screen("paper");
@@ -92,6 +98,11 @@ $("#code-next").onclick = () => attempt(null, async () => {
   $("#code-next").disabled = true;
   screen("who");
   await comeIn("safe");
+  if (!backUpAll) return;
+  backUpAll = false;
+  const folders = places.folders.map((f) => f.path);
+  if (folders.length) await changePlan({ folders });
+  $("#safe-now").click();
 });
 
 // comeIn opens the app, or goes back to the start if that isn't possible yet.
@@ -134,11 +145,40 @@ leftover("delete", $("#move-delete"), "Delete this copy? This can't be undone. C
 
 $("#new-here").onclick = () => showStep(0);
 onSubmit("#link", async (form, { code }) => {
-  await call("link", { code });
+  $("#link-busy").textContent = "Connecting. This can take half a minute.";
+  try {
+    await call("link", { code });
+  } finally {
+    $("#link-busy").textContent = "";
+  }
   form.reset();
-  await comeIn();
+  askedToLink = false;
+  page = { ready: false, people: [] }; // nothing of the account that was here
+  // The box signs in a device that its owner linked. Otherwise, a password.
+  const known = await call("greet", {}).then(() => true, () => false);
+  await comeIn(inApp ? "safe" : undefined);
+  if (!page.ready) {
+    if (page.people.length === 1) choose(page.people[0]);
+    return notice("Linked. Now sign in with your password from the computer.");
+  }
+  notice(known ? "Linked, and signed in." : "Linked.");
+  if (inApp) await startPhotos();
 });
-$("#use-house").onclick = () => screen("link");
+function askToLink() {
+  $("#link-title").textContent = inApp ? "Link to your computer" : "Use your household's box";
+  $("#link-typed").open = !inApp;
+  $("#link-scan").classList.toggle("go", Boolean(inApp));
+  screen("link");
+}
+$("#use-house").onclick = askToLink;
+$("#phone-alone").onclick = () => showStep(0);
+for (const button of document.querySelectorAll(".link-phone")) {
+  button.onclick = () => {
+    if (page.ready && !confirm("What you made on this phone stays here, but you won't see it while the phone is linked. Your photos aren't touched. Continue?")) return;
+    askedToLink = page.ready;
+    askToLink();
+  };
+}
 for (const button of document.querySelectorAll(".unlink")) {
   button.onclick = () => {
     if (!confirm(`Stop using your household's box on ${thisDevice}? Your account stays there.`)) return;
@@ -147,5 +187,11 @@ for (const button of document.querySelectorAll(".unlink")) {
 }
 $("#forgot").onclick = () => screen("reset");
 for (const button of document.querySelectorAll("#start .back")) {
-  button.onclick = () => shownScreen() === "setup" && step > 0 ? showStep(step - 1) : firstScreen();
+  button.onclick = () => {
+    if (shownScreen() === "setup" && step > 0) return showStep(step - 1);
+    askedToLink = false;
+    if (!page.ready) return firstScreen();
+    screen("who"); // already inside, and only looked at how to link
+    attempt(null, () => comeIn("safe"));
+  };
 }

@@ -122,6 +122,12 @@
     <button type="button" class="quiet danger box-only" id="move-delete">Delete this copy</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
+  <section id="welcome" hidden>
+    <h1>Is Ownbook on your computer?</h1>
+    <p>Link this phone to it, and your photos and videos are backed up there by themselves.</p>
+    <button type="button" class="go link-phone">Yes, link to my computer</button>
+    <button type="button" class="quiet" id="phone-alone">No, only use this phone</button>
+  </section>
   <form id="setup" hidden>
     <div data-step>
       <h1>What's your name?</h1>
@@ -146,6 +152,7 @@
         <label for="setup-store">Full path of an empty folder</label>
         <input id="setup-store" name="store" required spellcheck="false">
       </details>
+      <label class="check"><input type="checkbox" id="setup-all"> Back up my documents, pictures, music and videos every day</label>
     </div>
     <button class="go">Next</button>
     <button type="button" class="quiet" id="use-house">Use my household's box</button>
@@ -153,12 +160,18 @@
     <button type="button" class="quiet back">Go back</button>
   </form>
   <form id="link" hidden>
-    <h1>Use your household's box</h1>
-    <p>On the computer that runs the box, open Settings, select <b>Connect a computer</b>, and send yourself the code. For a NAS started from an Ownbook stick, use the code you got with the stick.</p>
-    <label for="link-code">Code</label>
+    <h1 id="link-title">Use your household's box</h1>
+    <ol>
+      <li>Open Ownbook on your computer, and choose <b>Settings</b>.</li>
+      <li>Press <b>Link my phone</b>.</li>
+      <li>Scan the picture it shows.</li>
+    </ol>
+    <button type="button" id="link-scan" class="go" data-scan="link-code" data-then="link">Scan the picture</button>
+    <p id="link-busy" role="status"></p>
+    <details id="link-typed"><summary>I have a code to paste</summary><label for="link-code">Code</label>
     <textarea id="link-code" name="code" rows="4" required spellcheck="false"></textarea>
-    <button type="button" data-scan="link-code">Scan a code</button>
-    <button class="go">Connect</button>
+    <button>Connect with this code</button>
+    <p class="small">For a NAS started from an Ownbook stick, use the code you got with the stick.</p></details>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <section id="away" hidden>
@@ -226,6 +239,10 @@
   <h1 id="title"></h1>
   <section id="safe">
     <p id="safe-detail" class="lead"></p>
+    <div id="safe-progress" hidden><div class="ends"><b id="safe-percent"></b><span id="safe-left"></span></div><progress id="safe-bar" max="100" aria-label="Backup"></progress><p id="safe-count" class="small"></p></div>
+    <div id="photos-hidden" class="warning" hidden><p id="photos-why"></p><button type="button" id="photos-allow" class="go">Let Ownbook see my photos</button></div>
+    <div class="app-only box-only"><p>This phone isn't linked to a computer, so its backup stays on this phone.</p><button type="button" class="go link-phone">Link to my computer</button></div>
+    <button type="button" id="photos-start" class="go" hidden>Back up my photos</button>
     <ul id="safe-problems" class="problems"></ul>
     <button id="safe-now" class="go">Back up now</button>
     <details id="free" class="app-only remote-only"><summary>Make room on this phone</summary>
@@ -240,6 +257,23 @@
     <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. Ownbook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
     <h2>Folders on this computer</h2>
     <div id="folders" class="cards"></div>
+    <div class="box-only">
+    <h2>Second copy</h2>
+    <div id="seconds" class="cards"></div>
+    </div>
+    <details><summary>Restore files</summary>
+      <form id="restore">
+        <label for="restore-id">Version</label>
+        <select id="restore-id" name="id" required></select>
+        <label for="restore-path">One file or folder (empty means all of it)</label>
+        <input id="restore-path" name="path" spellcheck="false" placeholder="2026/beach.jpg">
+        <label for="restore-into">Restore into</label>
+        <input id="restore-into" name="into" required spellcheck="false">
+        <p class="small">Files that are already there are never replaced.</p>
+        <button>Restore</button>
+      </form>
+    </details>
+    <details class="advanced"><summary>Advanced</summary>
     <details><summary>Add another folder</summary>
       <form id="add-folder"><label for="folder-path">Full path</label><input id="folder-path" name="path" required spellcheck="false"><button>Add</button></form>
     </details>
@@ -251,10 +285,6 @@
       <div id="same-many" class="warning" hidden><p>Most of this folder was deleted on this computer. Delete it on all your computers?</p><button type="button" id="same-back" class="go">No, bring it back</button><button type="button" id="same-delete">Yes, delete everywhere</button></div>
       <button type="button" id="same-stop" class="quiet" hidden>Stop on this computer</button>
       <label class="check remote-only"><input type="checkbox" id="same-help"> Let this computer make smaller copies of videos, if my box is too slow for it</label>
-    </div>
-    <div class="box-only">
-    <h2>Second copy</h2>
-    <div id="seconds" class="cards"></div>
     </div>
     <div>
     <details><summary>Is my backup still good?</summary>
@@ -284,17 +314,6 @@
     </div>
     <h2>Schedule</h2>
     <div id="often" class="choices"></div>
-    <details><summary>Restore files</summary>
-      <form id="restore">
-        <label for="restore-id">Version</label>
-        <select id="restore-id" name="id" required></select>
-        <label for="restore-path">One file or folder (empty means all of it)</label>
-        <input id="restore-path" name="path" spellcheck="false" placeholder="2026/beach.jpg">
-        <label for="restore-into">Restore into</label>
-        <input id="restore-into" name="into" required spellcheck="false">
-        <p class="small">Files that are already there are never replaced.</p>
-        <button>Restore</button>
-      </form>
     </details>
   </section>
 
@@ -601,24 +620,26 @@
   <section id="maps">
     <form id="map-find" class="row"><input name="words" type="search" placeholder="Town, street, place, or 49.28, -123.12" aria-label="Find a place" autocomplete="off" maxlength="200"><button>Find</button></form>
     <ul id="map-found" class="plain"></ul>
-    <p id="map-none">There is no map on your box yet. Download the region you live in below. After that it needs no internet.</p>
+    <p id="map-none" hidden></p><button type="button" id="map-world" class="go" hidden>Get the map</button>
     <div id="map-box"><canvas id="map" tabindex="0" role="img" aria-label="Map. Move it with the arrow keys, and use plus and minus to zoom."></canvas>
-      <div id="map-tools"><button type="button" id="map-in" aria-label="Closer">+</button><button type="button" id="map-out" aria-label="Further away">−</button><button type="button" id="map-here">Me</button></div></div>
+      <div id="map-tools"><button type="button" id="map-in" aria-label="Closer">+</button><button type="button" id="map-out" aria-label="Further away">−</button><button type="button" id="map-here">Me</button></div><button type="button" id="map-streets" class="go" hidden>Get the streets here</button></div>
+    <p id="maps-now" role="status"></p><button type="button" id="maps-stop" class="quiet" hidden>Stop</button>
     <p id="map-scale" class="small"></p>
     <div class="desk-tools"><button type="button" id="map-ruler" aria-pressed="false">Measure</button> <button type="button" id="map-track">Show a track (GPX)</button><input type="file" id="map-track-file" accept=".gpx" hidden></div>
     <p id="map-said" role="status"></p>
     <div id="map-spot" hidden><p id="map-spot-at" class="small"></p><form id="map-save" class="row"><input id="map-spot-name" name="name" required maxlength="300" placeholder="Name of this place" aria-label="Name of this place"><button>Save this place</button><button type="button" id="map-spot-close" class="quiet">Close</button></form></div>
     <div id="map-places"></div>
+    <details class="advanced"><summary>Advanced</summary>
     <h2>Maps on your box</h2>
     <ul id="maps-list" class="plain orders"></ul>
-    <p id="maps-now" role="status"></p><button type="button" id="maps-stop" class="quiet" hidden>Stop</button>
     <div id="maps-get">
       <h3>Download a region</h3>
-      <p>Move the map until it shows the region you want. For the very first one, enter where you live, or start with a rough map of the whole world.</p>
+      <p>Move the map until it shows the region you want. Maps come from the Protomaps project, which sees your internet address and which region you get.</p>
       <form id="maps-start"><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-85" max="85" placeholder="49.28"></label><label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" placeholder="-123.12"></label></div><button>Go there</button></form>
       <form id="maps-form"><div class="fields"><label>Name of the map<input name="name" required maxlength="100" placeholder="Home"></label><label>Detail<select name="detail"><option value="15">Every street and building</option><option value="13">All roads</option><option value="10">Towns and main roads</option><option value="6">Rough, for the whole world</option></select></label></div><button class="go">Download what the map shows</button></form>
       <p id="maps-folder" class="small"></p>
     </div>
+    </details>
   </section>
   <section id="find">
     <input id="find-words" type="search" placeholder="Search everything of yours" aria-label="Search everything of yours" autocomplete="off">
@@ -735,20 +756,56 @@
       <ul id="machine-waiting" class="plain small"></ul>
     </div>
     <div id="home-computers" hidden>
-      <h2>Computers at home</h2>
-      <label class="check"><input type="checkbox" id="home-on"> Let my other computers at home use this box</label>
+      <h2>Phones and computers at home</h2>
       <ul id="home-devices" class="plain"></ul>
-      <button type="button" id="home-code" hidden>Connect a computer</button>
+      <div id="home-add"><button type="button" id="home-mine" class="go">Link my phone</button><button type="button" id="home-code">Link someone else's device</button></div>
+      <div id="home-code-box" hidden>
+        <p id="home-code-how">Open Ownbook on the phone, tap <b>Link to my computer</b>, and scan this. Use the same Wi-Fi on both.</p>
+        <canvas id="home-code-text-qr" class="qr" hidden></canvas>
+        <p id="home-code-life" class="small"></p>
+        <details><summary>Link a computer instead</summary><p>Start Ownbook there, choose <b>Use my household's box</b>, and paste this code.</p>
+        <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
+        <button type="button" data-copy="home-code-text">Copy</button></details>
+      </div>
+    </div>
+    <div class="app-only box-only"><h2>Link this phone to my computer</h2><p>Your photos are then backed up there, and you use the same account as on the computer.</p><button type="button" class="link-phone">Link to my computer</button></div>
+    <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
+    <h2>If you lose your box</h2>
+    <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>
+    <p id="needs-new" class="lead" hidden>You came back with your friends' help. Make a new identity now, in case someone has your old box.</p>
+    <details><summary>Friends who can help you back in</summary>
+      <p>Choose three friends you really trust. If you lose your box and your code, any two of them can get your account back together. One alone can't, and none of them can see your things.</p>
+      <p id="trusted-now"></p>
+      <form id="trusted"><div id="trusted-people" class="people faces"></div>
+        <label for="trusted-code">Your recovery code</label><input id="trusted-code" name="code" required autocomplete="off" spellcheck="false"><button>Save</button></form>
+    </details>
+    <form id="heir" class="wizard" hidden><h2>When I'm gone</h2><p>Two of your trusted friends can open your section together. Tell them for whom. Nothing opens by itself.</p>
+      <label>Who may have it<input name="who" maxlength="100" placeholder="My sister Ana"></label><label>After how long without a sign of me<select name="months"><option value="3">3 months</option><option value="6">6 months</option><option value="12">a year</option><option value="24">2 years</option></select></label>
+      <label>A note, which they see then<textarea name="note" rows="3" maxlength="2000"></textarea></label><button>Save</button></form>
+    <ul id="wishes" class="plain"></ul>
+    <form id="help-friend" class="wizard" hidden><h2>Help a friend back in</h2>
+      <label for="help-who">Who lost their box?</label><select id="help-who" name="friend"></select>
+      <label for="help-ask">The request they sent you</label><textarea id="help-ask" name="ask" rows="3" required spellcheck="false"></textarea><button>Next</button>
+      <div id="help-reply-box" hidden><label for="help-reply">Send them this answer</label><textarea id="help-reply" rows="3" readonly></textarea><button type="button" class="go" data-copy="help-reply">Copy</button></div></form>
+    <h2>Your account</h2>
+    <details><summary>Change password</summary>
+      <form id="change-password"><label for="pw-old">Current password</label><input id="pw-old" name="old" type="password" required autocomplete="current-password"><label for="pw-new">New password</label><input id="pw-new" name="password" type="password" required minlength="10" autocomplete="new-password"><button>Change password</button></form>
+    </details>
+    <details class="remote-only"><summary>Use this device away from home</summary>
+      <label class="check"><input type="checkbox" id="elsewhere"> Reach my box from anywhere</label>
+      <p class="small">Switch this on while you are at home. Your box must be on, and you must have signed in there since it started.</p>
+      <p id="elsewhere-note" class="small"></p>
+    </details>
+    <button type="button" id="signout" class="quiet">Sign out</button>
+    <details class="advanced"><summary>Advanced</summary>
+      <p class="small">Everything here already works as it is. You don't need to change it.</p>
+    <div id="home-more" hidden><h2>Devices at home</h2><label class="check"><input type="checkbox" id="home-on"> Let linked phones and computers use this box</label>
       <div id="home-web" hidden><label class="check"><input type="checkbox" id="home-browsers"> Also let in devices that only have a browser, such as an iPhone or an E Ink reader</label>
         <p class="small">At home only. Such a browser warns once that it doesn't know your box. That is expected: on the warning page, choose to go on.</p>
         <button type="button" id="home-browser" hidden>Connect an iPhone or another browser</button>
         <div id="home-browser-box" hidden><p>Scan this with its camera, or type the address. It works once, for one hour.</p><canvas id="home-browser-text-qr" class="qr" hidden></canvas><input id="home-browser-text" readonly aria-label="Address for the browser"></div></div>
-      <div id="home-code-box" hidden>
-        <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
-        <button type="button" class="go" data-copy="home-code-text">Copy</button><button type="button" data-qr="home-code-text">Show as a picture to scan</button><canvas id="home-code-text-qr" class="qr" hidden></canvas>
-        <p class="small">On the other computer, start Ownbook and choose "Use my household's box". The code works once, for one hour.</p>
-      </div>
     </div>
+    <h2>Network</h2>
     <label class="check"><input type="checkbox" id="home-only"> Stay inside my home network</label>
     <p class="small">Your box then doesn't connect to friends over the internet, in either direction. Backing up and your other computers at home work as always. Things you ask for, such as podcasts, maps or your accounts elsewhere, still use the internet.</p>
     <h2>Helping friends</h2>
@@ -767,34 +824,13 @@
     </form>
     <label class="check"><input type="checkbox" id="holding"> Let messages between my friends wait on my box while one of them is offline</label>
     <p class="small">The messages are locked. Your box only learns who writes to whom, and when.</p>
-    <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
     <label class="check" id="awake-line" hidden><input type="checkbox" id="awake"> Keep this computer awake while Ownbook runs. The screen can still turn off, and a laptop can sleep on its battery.</label>
-    <h2>If you lose your box</h2>
-    <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>
-    <p id="needs-new" class="lead" hidden>You came back with your friends' help. Make a new identity now, in case someone has your old box.</p>
-    <details><summary>Friends who can help you back in</summary>
-      <p>Choose three friends you really trust. If you lose your box and your code, any two of them can get your account back together. One alone can't, and none of them can see your things.</p>
-      <p id="trusted-now"></p>
-      <form id="trusted"><div id="trusted-people" class="people faces"></div>
-        <label for="trusted-code">Your recovery code</label><input id="trusted-code" name="code" required autocomplete="off" spellcheck="false"><button>Save</button></form>
-    </details>
-    <form id="heir" class="wizard" hidden><h2>When I'm gone</h2><p>Two of your trusted friends can open your section together. Tell them for whom. Nothing opens by itself.</p>
-      <label>Who may have it<input name="who" maxlength="100" placeholder="My sister Ana"></label><label>After how long without a sign of me<select name="months"><option value="3">3 months</option><option value="6">6 months</option><option value="12">a year</option><option value="24">2 years</option></select></label>
-      <label>A note, which they see then<textarea name="note" rows="3" maxlength="2000"></textarea></label><button>Save</button></form>
-    <ul id="wishes" class="plain"></ul>
-    <form id="help-friend" class="wizard" hidden><h2>Help a friend back in</h2>
-      <label for="help-who">Who lost their box?</label><select id="help-who" name="friend"></select>
-      <label for="help-ask">The request they sent you</label><textarea id="help-ask" name="ask" rows="3" required spellcheck="false"></textarea><button>Next</button>
-      <div id="help-reply-box" hidden><label for="help-reply">Send them this answer</label><textarea id="help-reply" rows="3" readonly></textarea><button type="button" class="go" data-copy="help-reply">Copy</button></div></form>
+    <h2>Your box</h2>
     <details id="stolen"><summary>My box was stolen</summary>
       <p>Whoever has it could pretend to be you. This gives you a new identity, and tells your friends' boxes to stop trusting the old one. Your friends, messages and files stay. Do this on your new box.</p>
       <form id="replace-begin"><div id="replace-code-box"><label for="replace-code">Your recovery code</label><input id="replace-code" name="code" autocomplete="off" spellcheck="false"></div><button class="danger">Make a new identity</button></form>
       <div id="new-code-box" hidden><h2>Your new recovery code</h2><p>Write it on paper. It won't be shown again, and the old one stops working.</p><output id="new-code"></output><button type="button" id="new-code-done">I've written it down</button></div>
       <form id="replace-finish" hidden><p id="replace-progress"></p><label for="replace-password">Password</label><input id="replace-password" name="password" type="password" required autocomplete="current-password"><button class="go">Finish</button></form>
-    </details>
-    <h2>Your account</h2>
-    <details><summary>Change password</summary>
-      <form id="change-password"><label for="pw-old">Current password</label><input id="pw-old" name="old" type="password" required autocomplete="current-password"><label for="pw-new">New password</label><input id="pw-new" name="password" type="password" required minlength="10" autocomplete="new-password"><button>Change password</button></form>
     </details>
     <details><summary>Move to another box</summary>
       <form id="move-over"><p><b>Send it to a box in this home.</b> You get a code to enter there, where you choose <b>I already have an account</b>. Your account stops here while it moves. Nothing is deleted.</p>
@@ -812,16 +848,11 @@
         <button class="go">Move my account</button>
       </form>
     </details>
-    <details class="remote-only"><summary>Use this device away from home</summary>
-      <label class="check"><input type="checkbox" id="elsewhere"> Reach my box from anywhere</label>
-      <p class="small">Switch this on while you are at home. Your box must be on, and you must have signed in there since it started.</p>
-      <p id="elsewhere-note" class="small"></p>
-    </details>
     <details class="remote-only"><summary>Make this computer its own box</summary>
       <p>Your account stays on your household's box. To bring it here, first use <b>Move to another box</b> above and keep the code. Then stop using the household's box, and choose <b>I already have an account</b>.</p>
       <button type="button" class="unlink">Stop using the household's box</button>
     </details>
-    <button type="button" id="signout" class="quiet">Sign out</button>
+    </details>
   </section>
   </div>
   <div id="player" hidden role="region" aria-label="Player"><p><b id="player-title"></b><br><span id="player-artist" class="small"></span></p><button type="button" id="player-back">Back</button><audio id="sound" controls></audio><button type="button" id="player-next">Next</button><button type="button" id="player-mix" aria-pressed="false">Mix</button><button type="button" id="player-stop" class="quiet">Close</button></div>

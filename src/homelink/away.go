@@ -19,7 +19,7 @@ func (d *Door) Enter(c net.Conn) {
 	d.mu.Lock()
 	hall := d.hall
 	d.mu.Unlock()
-	if hall == nil || !hall.put(c) {
+	if hall == nil || !hall.put(fromAway{c}) {
 		c.Close()
 	}
 }
@@ -35,7 +35,7 @@ func newHall() *hall { return &hall{waiting: make(chan net.Conn), closed: make(c
 
 func (h *hall) put(c net.Conn) bool {
 	select {
-	case h.waiting <- fromAway{c}:
+	case h.waiting <- c:
 		return true
 	case <-h.closed:
 	case <-time.After(5 * time.Second):

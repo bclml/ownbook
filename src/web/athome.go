@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
 )
 
@@ -16,7 +17,7 @@ var fromHome = map[string]bool{}
 
 func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
-		whoami news versions library library/file library/small library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
+		whoami greet news versions library library/file library/small library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
 		together upload/folder-news upload/folder-put upload/folder-piece upload/job-next upload/job-piece upload/job-done
 		upload/ready upload/latest upload/piece upload/finish upload/same
 		helper invite join accept switches remove post unpost post-save react media mail-file voice-message send send-voice young-answer grown-up
@@ -88,13 +89,13 @@ type homeRequest struct {
 	On   bool   `json:"on"`
 	ID   string `json:"id"`
 	Code string `json:"code"`
+	Mine bool   `json:"mine"` // a code for this person's own device
 }
 
 // athome adds the actions about other computers at home.
 func (s *Server) athome(mux *http.ServeMux) {
 	for path, do := range map[string]func(homeRequest) (string, error){
 		"home-open":     func(in homeRequest) (string, error) { return "", s.door.Set(in.On) },
-		"home-code":     func(homeRequest) (string, error) { return s.door.Code() },
 		"home-browsers": func(in homeRequest) (string, error) { return "", s.door.SetBrowsers(in.On) },
 		"home-browser":  func(homeRequest) (string, error) { return s.door.BrowserCode() },
 		"home-remove":   func(in homeRequest) (string, error) { return "", s.door.Remove(in.ID) },
@@ -107,13 +108,59 @@ func (s *Server) athome(mux *http.ServeMux) {
 			return entered{Code: code}, err
 		})
 	}
+	// Making a code also opens the door, so that nobody has to look for that.
+	handle(mux, "home-code", func(_ http.ResponseWriter, r *http.Request, in homeRequest) (entered, error) {
+		if !s.runner(r.Context()) {
+			return entered{}, errors.New("only the person who runs this box can do that")
+		}
+		if open, _ := s.door.Status(); !open {
+			if err := s.door.Set(true); err != nil {
+				return entered{}, err
+			}
+		}
+		owner := ""
+		if in.Mine {
+			owner = signedIn(r.Context())
+		}
+		code, err := s.door.Code(owner)
+		return entered{Code: code}, err
+	})
+	// A device that just linked with its owner's code is signed in by the box.
+	handle(mux, "greet", func(w http.ResponseWriter, r *http.Request, _ none) (none, error) {
+		device, _ := homelink.From(r.Context())
+		person, ok := s.door.Greet(device.ID)
+		if !ok {
+			return none{}, errors.New("sign in with your password")
+		}
+		if _, err := s.house.Box(person); err != nil {
+			return none{}, err
+		}
+		s.remember(w, r, person)
+		return none{}, nil
+	})
 	handle(mux, "link", func(_ http.ResponseWriter, r *http.Request, in homeRequest) (none, error) {
-		if len(s.house.People()) > 0 {
-			return none{}, errors.New("this computer is a box itself")
+		// Someone who first set up a phone by itself can still link it. Their
+		// account here stays as it is, and is back when they stop using the box.
+		people := s.house.People()
+		var mine *box.Box
+		if len(people) > 0 {
+			_, devices := s.door.Status()
+			b, err := s.house.Box(signedIn(r.Context()))
+			if err != nil || len(people) > 1 || len(devices) > 0 {
+				return none{}, errors.New("this computer is a box itself")
+			}
+			mine = b
 		}
 		remote, err := homelink.Link(r.Context(), s.house.Root(), in.Code)
 		if err != nil {
 			return none{}, err
+		}
+		if mine != nil { // from now on, the files go to the other box
+			plan := mine.Status().Plan
+			plan.Folders = nil
+			if err := mine.SetPlan(plan); err != nil {
+				return none{}, errors.Join(err, remote.Forget())
+			}
 		}
 		return none{}, s.use(remote)
 	})

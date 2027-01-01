@@ -99,7 +99,7 @@ function paintMap() {
     for (let x = Math.max(0, Math.floor(left / size)); x <= Math.min(n - 1, Math.floor((left + w) / size)); x++) {
       // Until a tile is here, the part of a bigger one is shown.
       let t = mapTile(z, x, y), up = 0;
-      while (!t.layers && up < 6 && z - up > 0) { up++; t = t.done === undefined || t.layers === null ? mapTile(z - up, x >> up, y >> up) : t; }
+      while (!t.layers && up < 12 && z - up > 0) { up++; t = t.done === undefined || t.layers === null ? mapTile(z - up, x >> up, y >> up) : t; }
       if (t.layers) seen.push({ layers: t.layers, x: (x >> up) * size * 2 ** up - left, y: (y >> up) * size * 2 ** up - top, size: size * 2 ** up, clip: [x * size - left, y * size - top, size] });
     }
   }
@@ -129,6 +129,7 @@ function paintMap() {
   each("boundaries", (t, f) => { path(t, f); c.strokeStyle = look.border; c.lineWidth = 1; c.setLineDash([6, 4]); c.stroke(); c.setLineDash([]); });
   paintNames(c, look, seen, w, h);
   paintMarks(c, world, left, top, w, h);
+  offerStreets();
   $("#map-scale").textContent = mapScale(w);
 }
 
@@ -144,6 +145,7 @@ function paintNames(c, look, seen, w, h) {
   };
   const language = navigator.language.split("-")[0], nameOfPlace = (g) => g["name:" + language] ?? g.name;
   const places = seen.flatMap((t) => (t.layers.places ?? []).map((f) => ({ t, f }))).sort((a, b) => (b.f.tags.population_rank ?? 0) - (a.f.tags.population_rank ?? 0));
+  mapView.town = places.find(({ f }) => f.tags.kind === "locality")?.f.tags.name;
   for (const { t, f } of places) {
     const g = f.tags, name = nameOfPlace(g), key = `${name}|${g.kind}`;
     if (!name || written.has(key) || !f.shapes[0]) continue;

@@ -171,6 +171,7 @@ func (s *Server) Close() error {
 	if u := s.usingNow(); u != nil {
 		u.agent.Close()
 		err = errors.Join(err, u.away.Close())
+		u.remote.Close()
 	}
 	s.folders.Close()
 	s.tasks.Wait()

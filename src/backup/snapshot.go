@@ -90,6 +90,11 @@ func (s *Store) Snapshot(id string) (Snapshot, error) {
 // Backup records a folder. A file that cannot be read is listed as a problem
 // and keeps its previous version, so it never looks as if it was deleted.
 func (s *Store) Backup(ctx context.Context, folder string) (Snapshot, error) {
+	return s.BackupInto(ctx, folder, s)
+}
+
+// BackupInto does the same with pieces that are also watched, see Measured.
+func (s *Store) BackupInto(ctx context.Context, folder string, to Pieces) (Snapshot, error) {
 	folder, err := resolve(folder)
 	if err != nil {
 		return Snapshot{}, err
@@ -105,11 +110,33 @@ func (s *Store) Backup(ctx context.Context, folder string) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
-	snap, err := Scan(ctx, folder, previous, s)
+	snap, err := Scan(ctx, folder, previous, to)
 	if err != nil {
 		return Snapshot{}, err
 	}
 	return s.saveChanged(snap)
+}
+
+// Watcher is for Pieces that want to know how far a scan is. It is told after
+// each file. SoFar is a complete snapshot at that moment: files that the scan
+// didn't get to yet are in it as they were the last time.
+type Watcher interface {
+	Scanned(files int, soFar func() Snapshot) error
+}
+
+func (b *run) soFar() Snapshot {
+	out := b.snap
+	out.Files, out.Problems = slices.Clone(b.snap.Files), slices.Clone(b.snap.Problems)
+	seen := make(map[string]bool, len(out.Files))
+	for _, f := range out.Files {
+		seen[f.Path] = true
+	}
+	for path, f := range b.previous {
+		if !seen[path] {
+			out.Files = append(out.Files, f)
+		}
+	}
+	return out
 }
 
 // Scan reads a folder into pieces. Files that did not change since the previous
@@ -127,7 +154,11 @@ func Scan(ctx context.Context, folder string, previous []File, to Pieces) (Snaps
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return b.visit(path, d, err)
+		err = b.visit(path, d, err)
+		if w, ok := to.(Watcher); ok && err == nil {
+			err = w.Scanned(len(b.snap.Files), b.soFar)
+		}
+		return err
 	})
 	return b.snap, err
 }

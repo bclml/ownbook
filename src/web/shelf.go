@@ -100,7 +100,9 @@ func (s *Server) shelf(mux *http.ServeMux) {
 			return err
 		}
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Cache-Control", "private, max-age=3600")
+		if len(data) > 0 { // a place without a map may have one soon
+			w.Header().Set("Cache-Control", "private, max-age=3600")
+		}
 		_, _ = w.Write(data) // the reader may be gone
 		return nil
 	})

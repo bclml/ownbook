@@ -39,7 +39,10 @@ $("#scanner").onclose = () => { if (scanning) stopScan(); };
 $("#scanner-stop").onclick = stopScan;
 for (const button of document.querySelectorAll("[data-scan]")) {
   button.onclick = () => attempt(null, async () => {
-    try { await scan($("#" + button.dataset.scan)); } catch (error) { if (scanning) stopScan(); throw error; }
+    const field = $("#" + button.dataset.scan);
+    const before = field.value;
+    try { await scan(field); } catch (error) { if (scanning) stopScan(); throw error; }
+    if (button.dataset.then && field.value && field.value !== before) $("#" + button.dataset.then).requestSubmit();
   });
 }
 
