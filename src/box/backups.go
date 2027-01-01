@@ -283,6 +283,27 @@ func (b *Box) Restore(ctx context.Context, id, path, into string) (int, []string
 	return count, notes, err
 }
 
+// PackUp adds the newest state of a stopped box to its own backup, so that the
+// backup folder holds the whole section. It returns that folder.
+func PackUp(h home.Home) (string, error) {
+	lock, err := h.Lock()
+	if err != nil {
+		return "", err
+	}
+	s, err := loadSettings(h.Path(home.SettingsFile), lock)
+	if err != nil {
+		return "", err
+	}
+	to, err := h.Open(s.Backup.Store)
+	if err != nil {
+		return "", fmt.Errorf("open your backup: %w", err)
+	}
+	if _, err := backup.LoadRecovery(s.Backup.Store); err != nil {
+		return "", fmt.Errorf("your backup has no recovery file: %w", err)
+	}
+	return s.Backup.Store, h.Pack(to)
+}
+
 // Export puts a stopped box's whole section into an empty folder: every backup
 // version, friends, messages and the code-locked identity. It then reads all of
 // it back to check it.

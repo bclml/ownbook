@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/keep"
 	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
@@ -37,13 +38,22 @@ type elsewhere struct {
 // keeping adds copies of backups at friends' homes, checks of the backup,
 // saving what friends allow, and looking after posts on other sites.
 func (s *Server) keeping(mux *http.ServeMux) {
-	act(s, mux, "keep-for", func(_ context.Context, b *box.Box, in keepRequest) (none, error) {
+	act(s, mux, "keep-for", func(ctx context.Context, b *box.Box, in keepRequest) (none, error) {
+		if homelink.Marked(ctx) { // a NAS chooses its own folders
+			in.Dir = s.storeFor("friend " + in.Friend[:min(len(in.Friend), 8)])
+		}
 		return none{}, b.KeepFor(in.Friend, in.GB, in.Dir)
 	})
 	act(s, mux, "keep-at", func(ctx context.Context, b *box.Box, in keepRequest) (keep.Room, error) {
 		return b.KeepAt(ctx, in.Friend, in.Mbps)
 	})
-	act(s, mux, "keep-back", func(_ context.Context, b *box.Box, in keepRequest) (none, error) {
+	act(s, mux, "keep-back", func(ctx context.Context, b *box.Box, in keepRequest) (none, error) {
+		if homelink.Marked(ctx) {
+			in.Dir = s.storeFor("brought back")
+		}
+		if err := box.CanBring(in.Dir); err != nil {
+			return none{}, err
+		}
 		// It can take days, so it must outlive this request. The page shows how
 		// it goes.
 		s.tasks.Go(func() { b.BringBack(s.ctx, in.Friend, in.Dir) })

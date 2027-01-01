@@ -364,6 +364,12 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Calls go on while the screen is off or another app is open. */
+        @JavascriptInterface
+        public void talking(boolean on) {
+            startForegroundService(new Intent(MainActivity.this, BoxService.class).setAction(BoxService.TALK).putExtra("on", on));
+        }
+
         @JavascriptInterface
         public void allFiles() {
             runOnUiThread(() -> {

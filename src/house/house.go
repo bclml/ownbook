@@ -24,6 +24,7 @@ import (
 	"github.com/bclml/ownbook/src/albums"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 )
@@ -73,6 +74,7 @@ type House struct {
 	mu       sync.Mutex
 	list     list
 	boxes    map[string]*box.Box
+	giving   map[string]*homelink.Giving // sections on their way to another box
 	tries    map[string]int
 	nextTry  map[string]time.Time
 }
@@ -86,7 +88,7 @@ func Open(root string, opts box.Options) (*House, error) {
 	}
 	h := &House{
 		root: root, opts: opts, list: list{Joins: map[string]time.Time{}},
-		boxes: map[string]*box.Box{}, tries: map[string]int{}, nextTry: map[string]time.Time{},
+		boxes: map[string]*box.Box{}, giving: map[string]*homelink.Giving{}, tries: map[string]int{}, nextTry: map[string]time.Time{},
 	}
 	data, err := os.ReadFile(filepath.Join(root, listFile))
 	if err == nil {
@@ -338,6 +340,10 @@ func (h *House) Close() error {
 	h.mu.Lock()
 	boxes := h.boxes
 	h.boxes = map[string]*box.Box{}
+	for id, g := range h.giving {
+		g.Close()
+		delete(h.giving, id)
+	}
 	h.mu.Unlock()
 	var errs []error
 	for _, b := range boxes {
@@ -409,6 +415,12 @@ func (h *House) stop(id string) error {
 // MoveOut puts a person's whole section into a folder and stops it here, so
 // that it can carry on from another box. Nothing here is deleted.
 func (h *House) MoveOut(ctx context.Context, id, password, dir string) error {
+	return h.moveAway(id, password, func(_ Person, open home.Home) error { return box.Export(ctx, open, dir) })
+}
+
+// moveAway stops a section, lets take copy it or hand it out, and marks it as
+// moved.
+func (h *House) moveAway(id, password string, take func(Person, home.Home) error) error {
 	h.changing.Lock()
 	defer h.changing.Unlock()
 	p, open, err := h.unlock(id, password)
@@ -428,7 +440,7 @@ func (h *House) MoveOut(ctx context.Context, id, password, dir string) error {
 	if err := h.stop(id); err != nil {
 		return err
 	}
-	err = box.Export(ctx, open, dir)
+	err = take(p, open)
 	if err == nil {
 		err = h.change(func(l *list) error { return l.set(id, func(p *Person) { p.Moved = true }) })
 	}

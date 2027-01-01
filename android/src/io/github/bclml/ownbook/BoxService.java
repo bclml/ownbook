@@ -1,5 +1,6 @@
 package io.github.bclml.ownbook;
 
+import android.Manifest;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -9,11 +10,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
@@ -39,8 +42,10 @@ import org.json.JSONObject;
 /** Runs the Ownbook program, tells it about the network, and shows what is new. */
 public class BoxService extends Service {
     private static final String TAG = "Ownbook";
-    private static final int NOTE_RUNNING = 1, NOTE_MESSAGES = 2, NOTE_CALL = 3;
+    static final int NOTE_RUNNING = 1, NOTE_MESSAGES = 2, NOTE_CALL = 3;
     private static final long LOOK_EVERY = 8_000, WAKE_EVERY = 10 * 60_000;
+
+    static final String TALK = "io.github.bclml.ownbook.TALK";
 
     private volatile boolean stopping;
     private volatile Process program;
@@ -58,14 +63,7 @@ public class BoxService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        Notification note = new Notification.Builder(this, App.RUNNING).setSmallIcon(R.drawable.note)
-                .setContentTitle("Ownbook is running").setContentText("It backs up this phone and watches for messages.")
-                .setContentIntent(open("")).setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTE_RUNNING, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTE_RUNNING, note);
-        }
+        stayOn(false);
         App.home(this).mkdirs();
         PowerManager power = getSystemService(PowerManager.class);
         awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ownbook:charging");
@@ -91,6 +89,10 @@ public class BoxService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
+        if (intent != null && TALK.equals(intent.getAction())) {
+            stayOn(intent.getBooleanExtra("on", false));
+            return START_STICKY;
+        }
         if (intent != null && Wake.LOOK.equals(intent.getAction())) {
             moment.acquire(20_000);
         }
@@ -119,6 +121,24 @@ public class BoxService extends Service {
         super.onDestroy();
     }
 
+    /** Keeps this service in front. Talking also needs the microphone while the screen is off. */
+    private void stayOn(boolean talking) {
+        Notification note = new Notification.Builder(this, App.RUNNING).setSmallIcon(R.drawable.note)
+                .setContentTitle(talking ? "You are in a call" : "Ownbook is running")
+                .setContentText(talking ? "Tap to go back to it." : "It backs up this phone and watches for messages.")
+                .setContentIntent(open(talking ? "chat" : "")).setOngoing(true).build();
+        int why = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (talking && mic) {
+            why |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        }
+        if (why != 0) {
+            startForeground(NOTE_RUNNING, note, why);
+        } else {
+            startForeground(NOTE_RUNNING, note);
+        }
+    }
+
     private void keepAwake(boolean on) {
         if (on) {
             awake.acquire();
@@ -141,6 +161,11 @@ public class BoxService extends Service {
         }
 
         @Override
+        public void onCapabilitiesChanged(Network network, NetworkCapabilities can) {
+            writeNetwork(networks.getLinkProperties(network));
+        }
+
+        @Override
         public void onLost(Network network) {
             writeNetwork(null);
         }
@@ -160,6 +185,10 @@ public class BoxService extends Service {
             for (InetAddress a : link.getDnsServers()) {
                 out.append("dns ").append(plain(a)).append('\n');
             }
+        }
+        NetworkCapabilities can = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        if (can != null && !can.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            out.append("metered yes\n");
         }
         try {
             File next = new File(getFilesDir(), "network.new");
@@ -271,16 +300,24 @@ public class BoxService extends Service {
                 continue;
             }
             Notification ring = new Notification.Builder(this, App.CALLS).setSmallIcon(R.drawable.note)
-                    .setContentTitle(call.getString("name") + " is calling").setContentText("Open Ownbook to answer")
-                    .setCategory(Notification.CATEGORY_CALL).setContentIntent(open("chat")).setAutoCancel(true).build();
+                    .setContentTitle(call.getString("name") + " is calling").setContentText("Tap to answer")
+                    .setCategory(Notification.CATEGORY_CALL).setContentIntent(ring(call)).setFullScreenIntent(ring(call), true)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).build();
             ring.flags |= Notification.FLAG_INSISTENT; // rings until it is answered or over
             notes.notify(NOTE_CALL, ring);
         }
         if (now.isEmpty() && !ringing.isEmpty() || MainActivity.visible) {
             notes.cancel(NOTE_CALL);
+            CallActivity.over();
         }
         ringing.clear();
         ringing.addAll(now);
+    }
+
+    /** The ringing screen, which also shows while the phone is locked. */
+    private PendingIntent ring(JSONObject call) {
+        Intent intent = new Intent(this, CallActivity.class).putExtra("name", call.optString("name")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(this, 1, intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private PendingIntent open(String room) {

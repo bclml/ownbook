@@ -46,6 +46,8 @@ type Server struct {
 
 	doorProblem error
 	storeFor    func(person string) string
+	homeListen  string
+	brought     brought
 	machine     *machine.Machine // nil except on the Ownbook system
 }
 
@@ -104,6 +106,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if o.HomeListen == "" {
 		o.HomeListen = homelink.DefaultListen
 	}
+	s.homeListen = o.HomeListen
 	s.door, err = homelink.NewDoor(h.Root(), o.HomeListen, http.HandlerFunc(s.device))
 	if s.door == nil {
 		return nil, err

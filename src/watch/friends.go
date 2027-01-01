@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/channel"
+	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/share"
 )
 
@@ -57,7 +58,7 @@ func (s *Service) serve() error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		c := s.s.Copies[list]
-		if c == nil || !s.s.Settings.Help || !validName(list) {
+		if c == nil || !s.s.Settings.Help || netinfo.Metered() || !validName(list) {
 			return Copy{}, false
 		}
 		return *c, true

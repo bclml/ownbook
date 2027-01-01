@@ -68,6 +68,7 @@ async function enterRoom(group, channel, title, who = "") {
   } catch {
     throw new Error("Ownbook needs your permission to use the microphone.");
   }
+  inApp?.talking(true);
   const sound = new AudioContext({ sampleRate: rate });
   const speakers = new Map();
   const stop = new AbortController();
@@ -104,6 +105,7 @@ async function enterRoom(group, channel, title, who = "") {
       for (const track of mic.getTracks()) track.stop();
       for (const s of speakers.values()) s.close();
       sound.close();
+      inApp?.talking(false);
       if (inRoom === room) { inRoom = null; drawRoom(); call("voice-leave", {}).catch(() => {}); }
     },
   };

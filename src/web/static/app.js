@@ -295,6 +295,15 @@ onSubmit("#change-password", async (form, { old, password }) => {
 $("#move-drives").closest("details").ontoggle = (event) => {
   if (event.target.open) attempt(null, () => offerDrives($("#move-drives"), $("#move-into"), page.status.name + " moving"));
 };
+onSubmit("#move-over", async (form, { password }) => {
+  const { code } = await call("move-over", { password });
+  form.reset();
+  form.hidden = true;
+  $("#over-text").value = code;
+  $("#over-code").hidden = false;
+  notice("Ready. Enter the code on your new box.");
+});
+$("#over-done").onclick = () => location.replace(location.pathname);
 onSubmit("#move-out", async (form, { into, password }) => {
   notice("Copying and checking everything. This can take a while. Keep Ownbook open.");
   await call("move-out", { into: into.trim(), password });

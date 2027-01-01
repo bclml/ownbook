@@ -5,7 +5,6 @@
 const dated = (time) => new Date(time).toLocaleDateString([], { dateStyle: "medium" });
 
 function drawCare() {
-  if (page.remote) return;
   const { care, quiet, keep } = page.status;
   $("#care").textContent = neverHappened(care.checked) ? "Ownbook reads your whole backup back once a week, to be sure it still works."
     : care.problems?.length ? `Checked ${dated(care.checked)}: something is wrong. Connect your second copy and check again, and replace this drive soon.`

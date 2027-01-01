@@ -147,6 +147,12 @@
       <label for="recover-join">Join code, from the person who runs this box</label>
       <input id="recover-join" name="join" autocomplete="off" spellcheck="false">
     </div>
+    <details><summary>Bring it straight from my old box in this home</summary>
+      <p>On the old box, open Settings, <b>Move to another box</b>, and choose <b>Send it to a box in this home</b>. Paste the code here.</p>
+      <label for="bring-code">Code from the old box</label><textarea id="bring-code" rows="3" spellcheck="false"></textarea>
+      <p class="box-only small">It goes into the folder written above.</p>
+      <button type="button" id="bring">Fetch it</button><p id="bring-state" role="status"></p>
+    </details>
     <p class="small">Make sure your old box is off, or has moved out. Two at once would lose messages.</p>
     <button class="go">Restore</button>
     <button type="button" class="quiet" id="lost-code">I lost my code</button>
@@ -206,7 +212,7 @@
     <h2>Second copy</h2>
     <div id="seconds" class="cards"></div>
     </div>
-    <div class="box-only">
+    <div>
     <details><summary>Is my backup still good?</summary>
       <p id="care"></p><ul id="care-problems" class="problems"></ul>
       <button type="button" id="care-check">Check it now</button>
@@ -217,17 +223,19 @@
         <label for="keep-mbps">Most speed to use, in Mbps (0 for no limit)</label><input id="keep-mbps" name="mbps" type="number" min="0" max="100000" required>
         <button>Save</button></form>
       <p id="keep-state" role="status"></p>
+      <div class="or-machine">
       <h3>Keep a friend's copy</h3>
       <ul id="keep-list" class="plain"></ul>
       <form id="keep-for"><label for="keep-for-friend">Whose?</label><select id="keep-for-friend" name="friend"></select>
         <label for="keep-for-gb">How much room, in GB?</label><input id="keep-for-gb" name="gb" type="number" min="1" max="1048576" required>
-        <label for="keep-for-drive">On which drive?</label><select id="keep-for-drive" name="drive"></select>
+        <div class="box-only"><label for="keep-for-drive">On which drive?</label><select id="keep-for-drive" name="drive"></select></div>
         <button>Offer this room</button></form>
       <h3>Bring my copy back</h3>
       <form id="keep-back"><label for="keep-back-friend">Who has it?</label><select id="keep-back-friend" name="friend"></select>
-        <label for="keep-back-into">Empty folder to put it in</label><input id="keep-back-into" name="into" required spellcheck="false">
+        <div class="box-only"><label for="keep-back-into">Empty folder to put it in</label><input id="keep-back-into" name="into" spellcheck="false"></div>
         <p class="small">For a big backup, your friend can also give you that folder on a drive.</p>
         <button>Bring it back</button></form>
+      </div>
     </details>
     </div>
     <h2>Schedule</h2>
@@ -545,9 +553,14 @@
     <details><summary>Change password</summary>
       <form id="change-password"><label for="pw-old">Current password</label><input id="pw-old" name="old" type="password" required autocomplete="current-password"><label for="pw-new">New password</label><input id="pw-new" name="password" type="password" required minlength="10" autocomplete="new-password"><button>Change password</button></form>
     </details>
-    <details class="box-only"><summary>Move to another box</summary>
-      <form id="move-out">
-        <p>This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your recovery code. Your friends don't have to add you again.</p>
+    <details><summary>Move to another box</summary>
+      <form id="move-over"><p><b>Send it to a box in this home.</b> You get a code to enter there, where you choose <b>I already have an account</b>. Your account stops here while it moves. Nothing is deleted.</p>
+        <label for="over-password">Password</label><input id="over-password" name="password" type="password" required autocomplete="current-password">
+        <label class="check"><input type="checkbox" required> I have my recovery code</label>
+        <button class="go">Send my account</button></form>
+      <div id="over-code" hidden><label for="over-text">Code for the new box, good for one day. Keep this box on.</label><textarea id="over-text" rows="4" readonly></textarea><button type="button" data-copy="over-text">Copy</button> <button type="button" id="over-done">Done</button></div>
+      <form id="move-out" class="box-only">
+        <p><b>Or put it on a drive.</b> This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your recovery code. Your friends don't have to add you again.</p>
         <p>Your account then stops on this box. Nothing is deleted.</p>
         <label>Which drive?</label><div id="move-drives" class="cards"></div>
         <label for="move-into">Folder</label><input id="move-into" name="into" required spellcheck="false">
@@ -562,7 +575,7 @@
       <p id="elsewhere-note" class="small"></p>
     </details>
     <details class="remote-only"><summary>Make this computer its own box</summary>
-      <p>Your account stays on your household's box. To bring it here, first use <b>Move to another box</b> on the computer that runs the box. Then, here, choose <b>I already have an account</b>.</p>
+      <p>Your account stays on your household's box. To bring it here, first use <b>Move to another box</b> above and keep the code. Then stop using the household's box, and choose <b>I already have an account</b>.</p>
       <button type="button" class="unlink">Stop using the household's box</button>
     </details>
     <button type="button" id="signout" class="quiet">Sign out</button>

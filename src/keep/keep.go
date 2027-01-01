@@ -246,6 +246,8 @@ func names(dir string, do func(string) error) error {
 type Friend struct {
 	Dial func(ctx context.Context) (net.Conn, error)
 	Mbps int // most to send, 0 for no limit
+	// Token is only for a box at home that hands over a whole section.
+	Token string
 }
 
 func (f Friend) ask(ctx context.Context, method, path string, query url.Values, body io.Reader, size int64) (*http.Response, error) {
@@ -255,6 +257,9 @@ func (f Friend) ask(ctx context.Context, method, path string, query url.Values, 
 	}
 	if body != nil {
 		req.ContentLength = size
+	}
+	if f.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+f.Token)
 	}
 	t := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: patience, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) { return f.Dial(ctx) }}
 	res, err := t.RoundTrip(req)

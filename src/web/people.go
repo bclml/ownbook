@@ -162,6 +162,14 @@ func (s *Server) people(mux *http.ServeMux) {
 	act(s, mux, "password", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
 		return none{}, s.house.ChangePassword(signedIn(ctx), in.Old, in.Password)
 	})
+	act(s, mux, "move-over", func(ctx context.Context, _ *box.Box, in entry) (entered, error) {
+		id := signedIn(ctx)
+		code, err := s.house.HandOver(id, in.Password, s.homeListen)
+		if err == nil {
+			s.forget(id)
+		}
+		return entered{Code: code}, err
+	})
 	act(s, mux, "move-out", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
 		id := signedIn(ctx)
 		// Closing the page must not stop it half way.

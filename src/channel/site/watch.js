@@ -56,7 +56,9 @@ function drawVideos() {
   const words = $("#find").value.toLowerCase();
   const list = allVideos().filter((v) => (v.title + " " + v.about + " " + (v.from?.name ?? "")).toLowerCase().includes(words));
   $("#none").hidden = list.length > 0;
-  $("#videos").replaceChildren(...list.map((v) => {
+  $("#videos").replaceChildren(...list.map(videoCard));
+}
+function videoCard(v) {
     const button = el("button", { type: "button", className: "video" });
     const where = v.from ? v.from.url + "/" : "";
     // A member's picture is on their own channel, so it can't be shown here.
@@ -65,7 +67,17 @@ function drawVideos() {
     button.append(el("b", { textContent: v.title }), el("span", { className: "small", textContent: [v.from?.name, clock(v.seconds), label(v)].filter(Boolean).join(", ") }));
     button.onclick = () => attempt(button, () => v.from ? visit(v) : show(v.id));
     return el("li", {}, button);
-  }));
+}
+
+// drawNext suggests videos with the same words or creator. It is worked out
+// here in the browser, from nothing but the video being watched.
+function drawNext(now) {
+  const words = (v) => new Set(`${v.title} ${v.about}`.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []);
+  const ours = words(now);
+  const score = (v) => [...words(v)].filter((w) => ours.has(w)).length * 2 + (v.from ? 0 : 1);
+  const list = allVideos().filter((v) => v.from || v.id !== now.id).map((v) => [score(v), v]).sort((a, b) => b[0] - a[0]).slice(0, 6);
+  $("#next-title").hidden = !list.length;
+  $("#next").replaceChildren(...list.map(([, v]) => videoCard(v)));
 }
 const label = (v) => v.access === "free" ? "Free" : !v.from && mine.videos.includes(v.id) ? "Yours to watch" : v.price ? money(reduced(v.price), channel.currency) : "Subscribers";
 
@@ -91,6 +103,7 @@ async function show(id) {
   $("#title").textContent = v.title;
   $("#description").textContent = v.about;
   history.replaceState(null, "", "#" + new URLSearchParams({ v: id }));
+  drawNext(v);
   const allowed = mine.videos.includes(id);
   $("#screen").hidden = !allowed;
   $("#locked").hidden = allowed;

@@ -138,6 +138,7 @@ func (h *House) MoveBack(id, password string) error {
 	if !p.Moved {
 		return errors.New("this section has not moved")
 	}
+	h.stopGiving(id)
 	if err := h.change(func(l *list) error { return l.set(id, func(p *Person) { p.Moved = false }) }); err != nil {
 		return err
 	}
@@ -155,6 +156,7 @@ func (h *House) Delete(id, password string) error {
 	if !p.Moved {
 		return errors.New("move out first")
 	}
+	h.stopGiving(id)
 	section, err := h.section(id)
 	if err != nil {
 		return err

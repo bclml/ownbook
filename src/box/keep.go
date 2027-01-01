@@ -13,6 +13,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/keep"
+	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/share"
 )
 
@@ -205,7 +206,7 @@ func (b *Box) keepLoop(ctx context.Context) {
 		b.mu.Lock()
 		k, plan := b.settings.KeptBy, b.settings.Backup
 		b.mu.Unlock()
-		if k.Friend == "" || plan.Store == "" || time.Since(k.Last) < sendEvery || time.Since(tried) < sendRetry {
+		if k.Friend == "" || plan.Store == "" || time.Since(k.Last) < sendEvery || time.Since(tried) < sendRetry || netinfo.Metered() {
 			continue
 		}
 		friend, c, err := b.keeperBox(k.Friend, k.Mbps)
@@ -236,9 +237,8 @@ func (b *Box) keepLoop(ctx context.Context) {
 	}
 }
 
-// BringBack copies this person's backup from a friend into a folder, for
-// example on a new box.
-func (b *Box) BringBack(ctx context.Context, friend, into string) error {
+// CanBring checks that a folder is free, or holds an unfinished copy.
+func CanBring(into string) error {
 	if !filepath.IsAbs(into) {
 		return errors.New("choose a drive first")
 	}
@@ -247,6 +247,15 @@ func (b *Box) BringBack(ctx context.Context, friend, into string) error {
 		if _, err := os.Stat(filepath.Join(into, "pieces")); err != nil {
 			return errors.New("that folder is used for something else")
 		}
+	}
+	return nil
+}
+
+// BringBack copies this person's backup from a friend into a folder, for
+// example on a new box.
+func (b *Box) BringBack(ctx context.Context, friend, into string) error {
+	if err := CanBring(into); err != nil {
+		return err
 	}
 	box, _, err := b.keeperBox(friend, 0)
 	if err != nil {

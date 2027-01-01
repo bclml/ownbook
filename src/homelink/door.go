@@ -193,14 +193,19 @@ func (d *Door) Code() (string, error) {
 }
 
 func (d *Door) addresses() []string {
-	host, err := netip.ParseAddrPort(d.listen)
-	if err == nil && !host.Addr().IsUnspecified() {
-		return []string{netip.AddrPortFrom(host.Addr(), d.port).String()}
+	host, _ := netip.ParseAddrPort(d.listen)
+	return addressesOn(host.Addr(), d.port)
+}
+
+// addressesOn lists where others at home find something that listens on host.
+func addressesOn(host netip.Addr, port uint16) []string {
+	if host.IsValid() && !host.IsUnspecified() {
+		return []string{netip.AddrPortFrom(host, port).String()}
 	}
 	out := []string{}
 	for _, p := range homeAddresses() {
 		if a := p.Addr(); !a.IsLoopback() && len(out) < maxAddresses {
-			out = append(out, netip.AddrPortFrom(a, d.port).String())
+			out = append(out, netip.AddrPortFrom(a, port).String())
 		}
 	}
 	return out

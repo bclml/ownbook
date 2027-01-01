@@ -12,7 +12,7 @@ import (
 
 // Android doesn't let a program look at the network's settings. So the app
 // writes them to a file, and again each time the phone changes networks. Each
-// line is "address 192.168.1.20/24" or "dns 192.168.1.1".
+// line is "address 192.168.0.20/24", "dns 192.168.0.1" or "metered yes".
 
 func lines(kind string) []string {
 	data, err := os.ReadFile(os.Getenv("OWNBOOK_NETWORK"))
@@ -38,6 +38,8 @@ func Addresses() []netip.Prefix {
 	}
 	return out
 }
+
+func metered() bool { return len(lines("metered")) > 0 }
 
 func init() {
 	net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {

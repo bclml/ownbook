@@ -113,6 +113,20 @@ function drawAsked(asked) {
   $("#ask-add").hidden = asked.ready;
 }
 $("#have-code").onclick = () => { screen("recover"); attempt(null, () => offerBackups($("#recover-found"), $("#recover-store"))); };
+$("#bring").onclick = (event) => attempt(event.target, async () => {
+  const store = $("#recover-store").value.trim();
+  if (!page.remote && !store) throw new Error("First write the folder it should go into.");
+  const { store: into } = await call("bring", { code: $("#bring-code").value, store, join: $("#recover-join").value.trim() });
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 1000));
+    const now = await call("bring");
+    if (now.problem) throw new Error(now.problem);
+    $("#bring-state").textContent = now.all ? `${now.done} of ${now.all} parts` : "Connecting…";
+    if (now.ready) break;
+  }
+  $("#recover-store").value = into;
+  $("#bring-state").textContent = "Everything is here. Now enter your recovery code and a new password, and choose Restore.";
+});
 $("#lost-code").onclick = (event) => attempt(event.target, async () => {
   drawAsked(await call("ask-friends", { ask: "" }));
   screen("friends-help");
