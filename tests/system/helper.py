@@ -9,6 +9,7 @@ PORT = 14751  # leads to the machine's own 4751
 class Computer:
     def __init__(self, ownbook, machine):
         self.machine = machine  # the running QEMU
+        self.trouble = lambda: False  # says when waiting is of no use
         self.program = subprocess.Popen([ownbook, "run", "-no-tor", "-no-browser", "-home", tempfile.mkdtemp(), "-web", "127.0.0.1:14750",
                                          "-home-listen", "127.0.0.1:14752"], stdout=subprocess.PIPE, text=True)
         self.web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -35,7 +36,7 @@ class Computer:
     def until(self, what, done, seconds=150):
         end, last = time.time() + seconds, None
         while time.time() < end:
-            if self.machine.poll() is not None:
+            if self.machine.poll() is not None or self.trouble():
                 raise SystemExit(f"the machine stopped while waiting for {what}")
             try:
                 if result := done():

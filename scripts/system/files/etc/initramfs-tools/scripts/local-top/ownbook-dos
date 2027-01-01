@@ -4,9 +4,9 @@
 # touched. See scripts/dos.
 [ "$1" = prereqs ] && { echo; exit 0; }
 case " $(cat /proc/cmdline) " in *" ownbook.dos "*) ;; *) exit 0 ;; esac
-# The full blkid and losetup are in /usr/bin while the computer starts. The
-# small ones of busybox, which don't know these options, must not come first.
-PATH=/usr/bin:/usr/sbin:/bin:/sbin
+# While the computer starts, the full blkid and losetup are in /usr/local/bin.
+# The small ones of busybox and klibc don't know these options.
+PATH=/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
 for module in loop squashfs vfat nls_cp437 nls_ascii nls_utf8; do modprobe -q $module; done
 at=/run/ownbook/dos
 mkdir -p $at

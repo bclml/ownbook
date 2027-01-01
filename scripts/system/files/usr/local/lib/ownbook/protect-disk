@@ -1,9 +1,9 @@
 #!/bin/sh
 # Write-protects a disk unless it is the stick. The stick is known by the
 # labels of its system parts; when in doubt, the disk is protected.
-# The full blkid and losetup are in /usr/bin while the computer starts. The
-# small ones of busybox, which don't know these options, must not come first.
-PATH=/usr/bin:/usr/sbin:/bin:/sbin
+# While the computer starts, the full blkid and losetup are in /usr/local/bin.
+# The small ones of busybox and klibc don't know these options.
+PATH=/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
 name=${1##*/}
 disk=$name
 # The drive that the system was started from, out of DOS.

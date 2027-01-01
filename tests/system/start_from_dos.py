@@ -61,6 +61,7 @@ def pull_the_plug(pc):
 
 machine = start()
 computer = Computer(ownbook, machine)
+computer.trouble = lambda: "Rebooting automatically" in open(f"{work}/serial", errors="replace").read()
 try:
     computer.link(code)
     computer.call("setup", {"name": "Ana", "password": "ana's password"})
