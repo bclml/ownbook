@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/qr"
 	"github.com/bclml/ownbook/src/talk"
 )
@@ -55,8 +56,24 @@ func (s *Server) news(mux *http.ServeMux) {
 				}
 			}
 		}
+		for _, plea := range p.Pleas { // it matters that they look soon
+			if ms := plea.At.UnixMilli(); ms > after {
+				out.Messages++
+				if ms > out.Latest {
+					out.Latest, out.From = ms, plea.Name
+				}
+			}
+		}
+		for _, j := range p.Joiners {
+			if ms := j.At.UnixMilli(); ms > after {
+				out.Messages++
+				if ms > out.Latest {
+					out.Latest, out.From = ms, j.Name
+				}
+			}
+		}
 		// What came over the radio for them alone.
-		if b, err := s.house.Box(signedIn(r.Context())); err == nil {
+		if b, err := s.house.Box(signedIn(r.Context())); err == nil && s.house.May(p.Person, house.Radio) {
 			if n, name, at := b.Radio().Newest(time.UnixMilli(after)); n > 0 {
 				out.Messages += n
 				if ms := at.UnixMilli(); ms > out.Latest {

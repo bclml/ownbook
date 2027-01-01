@@ -105,12 +105,12 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 	if laptop.do("setup", ben, nil) == nil {
 		t.Fatal("joined without being asked")
 	}
-	var join, paper struct{ Code, Warning string }
+	var join, made struct{ Code, Warning string }
 	check(t, main.do("join-code", struct{}{}, &join))
 	ben["join"] = join.Code
-	check(t, laptop.do("setup", ben, &paper))
-	if len(paper.Code) != 44 || paper.Warning != "" {
-		t.Fatalf("%+v", paper)
+	check(t, laptop.do("setup", ben, &made))
+	if made.Warning != "" {
+		t.Fatalf("%+v", made)
 	}
 	if _, err := os.Stat(in("elsewhere")); err == nil {
 		t.Fatal("another computer chose a folder on the box")
@@ -150,7 +150,6 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 		"restore":   map[string]string{"id": "x", "into": in("out")},
 		"move-out":  map[string]string{"into": in("out"), "password": "ben's password"},
 		"recover":   map[string]string{"store": in("ana"), "code": "x", "password": "x"},
-		"reset":     map[string]string{"id": "x", "store": in("ana"), "code": "x", "password": "x"},
 		"home-code": struct{}{},
 		"import":    map[string]any{"paths": []string{in("private")}},
 		"delete":    map[string]string{"id": "x", "password": "x"},

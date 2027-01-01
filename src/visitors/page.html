@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Title}}</title><link rel="stylesheet" href="/page.css"></head>
+<body>{{if not .Home}}<p><a href="/">Back</a></p>{{end}}<h1>{{.Title}}</h1>
+{{if .Note}}<p class="note" role="status">{{.Note}}</p>{{end}}
+{{if .Home}}{{if not .Ready}}<p class="note">Most things work once whoever lives here signs in to Ownbook.</p>{{end}}
+{{if .Things}}<section><h2>Lights and plugs</h2><ul>{{range .Things}}<li><span>{{.Name}}</span><form method="post" action="/switch"><input type="hidden" name="id" value="{{.ID}}"><button name="on" value="1" aria-label="{{.Name}} on">On</button> <button name="on" value="0" aria-label="{{.Name}} off">Off</button></form></li>{{end}}</ul></section>{{end}}
+{{if .Ready}}{{if .Can.Music}}<section><h2>Music</h2><p><a class="button" href="/music">Listen</a></p></section>{{end}}
+{{if .Albums}}<section><h2>Photos and videos</h2><p>{{range .Albums}}<a class="button" href="/{{.To}}">{{.Name}}</a> {{end}}</p></section>{{end}}
+{{if .Can.Leave}}<section><h2>Leave your photos here</h2><p>Photos and videos from today, for whoever lives here. They keep the place and time that your phone saved in them.</p><form method="post" action="/leave" enctype="multipart/form-data"><input type="file" name="files" multiple accept="image/*,video/*" required aria-label="Photos and videos"><button>Send</button></form></section>{{end}}{{end}}{{end}}
+{{if eq .Title "Music"}}{{if not .Home}}<form action="/music"><input name="words" value="{{.Words}}" aria-label="Search music" placeholder="Search music"><button>Search</button></form>{{end}}{{end}}
+<main>{{range .Files}}<figure>{{if eq .Kind "photo"}}<a href="/file?id={{.ID}}"><img src="/small?id={{.ID}}" alt="{{.Name}}" loading="lazy"></a>{{else if eq .Kind "video"}}<video poster="/small?id={{.ID}}" src="/file?id={{.ID}}" controls preload="none"></video><figcaption>{{.Name}}</figcaption>{{else}}<figcaption>{{.Name}}</figcaption><audio src="/file?id={{.ID}}" controls preload="none"></audio>{{end}}</figure>{{end}}</main>
+<p>{{if .Before}}<a class="button" href="{{.Before}}">Before</a> {{end}}{{if .After}}<a class="button" href="{{.After}}">More</a>{{end}}</p>
+<footer>A page for guests, from this home's own Ownbook box.</footer></body></html>

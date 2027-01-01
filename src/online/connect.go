@@ -51,6 +51,9 @@ func (s *Service) Connect(ctx context.Context, f Form, back string) (page string
 	if err != nil {
 		return "", err
 	}
+	if site.ByHand {
+		return "", errors.New(site.Name + " doesn't let programs connect")
+	}
 	a := Account{ID: rand.Text(), Site: site.ID, User: strings.TrimSpace(f.User), Secret: strings.TrimSpace(f.Secret)}
 	need := func(what string) bool { return slices.Contains(site.Needs, what) }
 	if need("user") && a.User == "" || need("secret") && a.Secret == "" {

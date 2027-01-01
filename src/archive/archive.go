@@ -279,6 +279,8 @@ func (r *reading) site(paths []string) string {
 		return "TikTok"
 	case has("/data/tweets.js", "/data/tweet.js", "/data/tweets_media/"):
 		return "X"
+	case has("/saved_posts.csv", "/post_votes.csv", "/subscribed_subreddits.csv"):
+		return "Reddit"
 	}
 	return "Archive"
 }

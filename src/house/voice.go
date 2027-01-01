@@ -19,7 +19,7 @@ func (h *House) switchboard() (*phone.Desk, error) {
 	d.People = func() []phone.Person {
 		out := []phone.Person{}
 		for _, p := range h.People() {
-			if !p.Moved {
+			if !p.Moved && h.May(p.ID, Phone) {
 				out = append(out, phone.Person{ID: p.ID, Name: p.Name, Young: p.Adult != ""})
 			}
 		}

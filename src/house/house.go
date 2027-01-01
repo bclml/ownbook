@@ -26,7 +26,6 @@ import (
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/meshcore"
-	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/think"
 )
@@ -51,6 +50,8 @@ type Person struct {
 	Fingerprint string `json:"fingerprint,omitempty"`
 	// Adult is who approves a young person's new friends.
 	Adult string `json:"adult,omitempty"`
+	// Without lists the features they may not use, see features.go.
+	Without []string `json:"without,omitempty"`
 	// LimitGB is how much room their backups may take, or 0 for no limit.
 	LimitGB int `json:"limitGB,omitempty"`
 	// LeaveBy is when someone who was asked to leave can be removed.
@@ -65,6 +66,8 @@ type list struct {
 	// Young says which of those codes are for a young person, and whose care
 	// they are in.
 	Young map[string]string `json:"young,omitempty"`
+	// Without says what people who join with one of those codes may not use.
+	Without map[string][]string `json:"without,omitempty"`
 	// Folder is where everyone's backups are, see folder.go.
 	Folder string `json:"folder,omitempty"`
 }
@@ -82,6 +85,8 @@ type House struct {
 	list     list
 	boxes    map[string]*box.Box
 	giving   map[string]*homelink.Giving // sections on their way to another box
+	pleading map[string]*pleading        // see rescue.go
+	joiners  []Joiner                    // see asking.go
 	tries    map[string]int
 	nextTry  map[string]time.Time
 }
@@ -95,7 +100,7 @@ func Open(root string, opts box.Options) (*House, error) {
 	}
 	h := &House{
 		root: root, opts: opts, list: list{Joins: map[string]time.Time{}},
-		boxes: map[string]*box.Box{}, giving: map[string]*homelink.Giving{}, tries: map[string]int{}, nextTry: map[string]time.Time{},
+		boxes: map[string]*box.Box{}, giving: map[string]*homelink.Giving{}, pleading: map[string]*pleading{}, tries: map[string]int{}, nextTry: map[string]time.Time{},
 	}
 	data, err := os.ReadFile(filepath.Join(root, listFile))
 	if err == nil {
@@ -196,7 +201,7 @@ func (h *House) save() error {
 func (h *House) change(edit func(*list) error) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins), maps.Clone(h.list.Young), h.list.Folder}
+	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins), maps.Clone(h.list.Young), maps.Clone(h.list.Without), h.list.Folder}
 	err := edit(&h.list)
 	if err == nil {
 		err = h.save()
@@ -255,60 +260,16 @@ func joinHash(code string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// JoinCode lets one more person have a section. Only whoever runs the box can
-// make one. With young set, they will approve that person's new friends.
-func (h *House) JoinCode(by string, young bool) (string, error) {
-	code := rand.Text()
-	return code, h.change(func(l *list) error {
-		p, err := l.find(by)
-		if err != nil {
-			return err
-		}
-		if !p.Runner {
-			return errors.New("only the person who runs this box can let others join")
-		}
-		maps.DeleteFunc(l.Joins, func(_ string, until time.Time) bool { return time.Now().After(until) })
-		maps.DeleteFunc(l.Young, func(hash, _ string) bool { _, ok := l.Joins[hash]; return !ok })
-		if len(l.Joins)+len(l.People) >= maxPeople {
-			return errors.New("this box is full")
-		}
-		l.Joins[joinHash(code)] = time.Now().Add(joinLife).UTC()
-		if young {
-			if l.Young == nil {
-				l.Young = map[string]string{}
-			}
-			l.Young[joinHash(code)] = by
-		}
-		return nil
-	})
+// Add makes a section for a new person.
+func (h *House) Add(name, storeDir, password, join string) (string, error) {
+	return h.enter(join, password, func(s home.Home) error { return s.Setup(name, storeDir, password) })
 }
 
-// allowed checks a join code without using it up. The first person needs none.
-func (h *House) allowed(code string) error {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if len(h.list.People) == 0 {
-		return nil
-	}
-	if until, ok := h.list.Joins[joinHash(code)]; !ok || time.Now().After(until) {
-		return errors.New("ask the person who runs this box for a new join code")
-	}
-	return nil
-}
-
-// Add makes a section for a new person, and returns their recovery code.
-func (h *House) Add(name, storeDir, password, join string) (id string, code recovery.Code, err error) {
-	id, err = h.enter(join, password, func(s home.Home) error {
-		code, err = s.Setup(name, storeDir)
-		return err
-	})
-	return id, code, err
-}
-
-// Import brings a whole section here from a backup or from another box.
-func (h *House) Import(storeDir, code, password, join string) (string, error) {
+// Import brings a whole section here from a backup or from another box. Code is
+// only for backups from before the password opened them.
+func (h *House) Import(storeDir, password, code, join string) (string, error) {
 	return h.enter(join, password, func(s home.Home) error {
-		_, err := s.Recover(storeDir, code)
+		_, err := s.Recover(storeDir, password, code)
 		return err
 	})
 }
@@ -351,9 +312,11 @@ func (h *House) enter(join, password string, fill func(home.Home) error) (string
 		}
 		l.People = append(l.People, Person{
 			ID: id, Name: who.Contact().Name(), Runner: len(l.People) == 0, Port: h.freePort(), Fingerprint: fingerprint, Adult: l.Young[joinHash(join)],
+			Without: l.Without[joinHash(join)],
 		})
 		delete(l.Joins, joinHash(join))
 		delete(l.Young, joinHash(join))
+		delete(l.Without, joinHash(join))
 		return nil
 	})
 }
@@ -371,6 +334,9 @@ func (h *House) Close() error {
 	}
 	h.mu.Unlock()
 	var errs []error
+	for _, p := range h.People() {
+		h.hush(p.ID)
+	}
 	for _, b := range boxes {
 		errs = append(errs, b.Close())
 	}
@@ -400,6 +366,7 @@ func (h *House) start(p Person, open home.Home) error {
 	}
 	opts.Listen = net.JoinHostPort(host, fmt.Sprint(p.Port))
 	opts.Limit = func() int64 { return h.limitOf(p.ID) }
+	opts.May = func(feature string) bool { return h.May(p.ID, feature) }
 	opts.Young, opts.Person = p.Adult != "", p.ID
 	opts.Restart = func() {
 		if err := h.restart(p.ID, open); err != nil && opts.Logger != nil {
@@ -413,6 +380,7 @@ func (h *House) start(p Person, open home.Home) error {
 			c.Close()
 		}
 	}
+	h.hush(p.ID)
 	b, err := box.Start(open, opts)
 	if err != nil {
 		return err
@@ -420,6 +388,9 @@ func (h *House) start(p Person, open home.Home) error {
 	h.mu.Lock()
 	h.boxes[p.ID] = b
 	h.mu.Unlock()
+	if err := h.passRescues(); err != nil && opts.Logger != nil {
+		opts.Logger.Warn("give family their part of a key", "error", err)
+	}
 	if err := h.follow(p, b); err != nil && opts.Logger != nil {
 		opts.Logger.Warn("move a backup to the others", "error", err) // it stays where it is
 	}

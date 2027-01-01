@@ -46,7 +46,9 @@ type Options struct {
 	STUN   string // service that reports this box's public address; empty to skip
 	Onions Onions // last way to find friends; nil to go without
 	Logger *slog.Logger
-	Young  bool // an adult approves new friends
+	// May says whether this person can use a feature. Nil allows everything.
+	May   func(feature string) bool
+	Young bool // an adult approves new friends
 	// Limit is how many bytes this person's backups may take, or 0.
 	Limit func() int64
 	// Restart starts this box again, when a change reaches everything.
@@ -135,6 +137,8 @@ type Box struct {
 	router RouterStatus
 	opened netip.AddrPort // at the router
 
+	pleas     map[string]*plea // for a PIN, see rescue.go
+	pleaWith  map[string]bool  // being looked for
 	keeper    *keep.Keeper
 	keepDoor  *http.Server
 	keepNow   KeepStatus // progress and problem only
@@ -183,6 +187,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, collectedFor: map[string]int{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
 		moveNow: make(chan struct{}, 1), team: newTeam(),
+		pleas: map[string]*plea{}, pleaWith: map[string]bool{},
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	if err := b.afterReplacing(); err != nil {
@@ -211,6 +216,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		if err := b.connect(c, f); err != nil {
 			return nil, err
 		}
+	}
+	if err = b.letAskersIn(); err != nil {
+		return nil, err
 	}
 	if err = b.serveAway(); err != nil {
 		return nil, err
@@ -281,6 +289,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b.findEndpoints(ctx)
+	b.loops.Go(func() {
+		// The password may have changed while this section was locked.
+		if err := b.SavePassword(); err != nil {
+			b.log.Warn("the backup still opens with the earlier password", "error", err)
+		}
+	})
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.routerLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })

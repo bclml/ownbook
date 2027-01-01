@@ -219,13 +219,13 @@ func (s *Store) Get(id PieceID) ([]byte, error) {
 	return s.readSealed(name)
 }
 
-// SaveRecovery keeps the code-locked identity beside the backups, so a printed
+// SaveRecovery keeps the locked identity beside the backups, so a
 // code and any one copy of the store are enough to start again.
 func (s *Store) SaveRecovery(sealed []byte) error {
 	return writeFile(filepath.Join(s.dir, recoveryName), sealed)
 }
 
-// LoadRecovery reads the code-locked identity. It needs no key.
+// LoadRecovery reads the locked identity. It needs no key.
 func LoadRecovery(dir string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(dir, recoveryName))
 }

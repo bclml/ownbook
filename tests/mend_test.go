@@ -84,13 +84,13 @@ func TestNamesFromOtherComputersComeBack(t *testing.T) {
 func TestInterruptedRecoveryGoesOn(t *testing.T) {
 	dir := t.TempDir()
 	h := must(home.At(filepath.Join(dir, "one")))
-	code := must(h.Setup("Ann", filepath.Join(dir, "store")))
+	check(t, h.Setup("Ann", filepath.Join(dir, "store"), "a long password"))
 	check(t, os.WriteFile(h.Path(home.SettingsFile), []byte("{}"), 0o600))
 	check(t, h.Pack(must(h.Open(filepath.Join(dir, "store")))))
 	two := must(home.At(filepath.Join(dir, "two")))
 	check(t, os.MkdirAll(filepath.Join(dir, "two"), 0o700))
 	check(t, os.WriteFile(two.Path(home.SettingsFile), []byte("{}"), 0o600))
-	must(two.Recover(filepath.Join(dir, "store"), code.String()))
+	must(two.Recover(filepath.Join(dir, "store"), "a long password", ""))
 }
 
 // A box that stays on for months renews its own certificate, and nobody notices.
@@ -232,7 +232,7 @@ func TestBoxMakesSmallerVideos(t *testing.T) {
 	}
 	dir := t.TempDir()
 	h := must(home.At(filepath.Join(dir, "home")))
-	must(h.Setup("Ann", filepath.Join(dir, "store")))
+	check(t, h.Setup("Ann", filepath.Join(dir, "store"), "a long password"))
 	b := must(box.Start(h, box.Options{Listen: freePort(t), Every: time.Second, Ready: func() bool { return true }}))
 	defer b.Close()
 	folder := filepath.Join(dir, "films")

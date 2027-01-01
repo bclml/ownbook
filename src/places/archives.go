@@ -20,6 +20,7 @@ type Archive struct {
 
 var (
 	partNumber = regexp.MustCompile(`(?i)[-_]\d{1,3}\.zip$`)
+	reddit     = regexp.MustCompile(`(?i)^export_.+_\d{8}`)
 	sites      = map[string]string{"takeout-": "Google", "facebook-": "Facebook", "instagram-": "Instagram", "tiktok": "TikTok", "twitter-": "X"}
 )
 
@@ -47,6 +48,9 @@ func Archives() []Archive {
 				if strings.HasPrefix(strings.ToLower(e.Name()), start) {
 					site = name
 				}
+			}
+			if reddit.MatchString(e.Name()) {
+				site = "Reddit"
 			}
 			name := strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))
 			if site == "Google" { // large ones end in -001, -002 and so on

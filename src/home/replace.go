@@ -2,6 +2,7 @@ package home
 
 import (
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -10,18 +11,21 @@ import (
 	"os"
 	"strings"
 
+	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 )
 
 // A stolen box may give its thief the identity key. So friends also learn the
-// public half of a second key, whose private half comes from the printed code
-// and is never kept here. Only that key can tell friends about a new identity.
+// public half of a second key. Its private half is locked with the password, and
+// only opened for this. Only that key can tell friends about a new identity.
 
 const (
-	publicFile  = "replacement.pub" // the public half, in plain hex
-	seedFile    = "replacement.key" // the private half, after a recovery with friends until it is used
+	publicFile = "replacement.pub" // the public half, in plain hex
+	// BackFile marks someone who came back with their friends' help, until they
+	// have made a new identity.
+	backFile    = "came-back"
+	seedFile    = "replacement.key" // the same, before version 0.1.6, with the private half in it
 	renamesFile = "renames.json"    // people whose identity was replaced
 	seedLabel   = "ownbook replacement key"
 	renameLabel = "ownbook renames"
@@ -99,68 +103,67 @@ func (h Home) ReplacementPublic() string {
 	return strings.TrimSpace(string(data))
 }
 
-func publicOf(code recovery.Code) (ed25519.PrivateKey, string, error) {
-	seed, err := code.ReplacementSeed()
-	if err != nil {
-		return nil, "", err
-	}
-	key := ed25519.NewKeyFromSeed(seed)
-	return key, hex.EncodeToString(key.Public().(ed25519.PublicKey)), nil
+func publicOf(seed []byte) string {
+	return hex.EncodeToString(ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey))
 }
 
-// noteCode remembers the public half of a code that is known to be right.
-func (h Home) noteCode(code recovery.Code) error {
-	_, public, err := publicOf(code)
-	if err != nil {
-		return err
-	}
-	return store.Replace(h.Path(publicFile), []byte(public))
+func newSeed() []byte {
+	seed := make([]byte, ed25519.SeedSize)
+	rand.Read(seed)
+	return seed
 }
 
-// ReplacementKey checks the printed code and returns the key it holds. After a
-// recovery with friends no code is needed.
-func (h Home) ReplacementKey(typed string, stores ...string) (ed25519.PrivateKey, error) {
-	if strings.TrimSpace(typed) == "" {
-		lock, err := h.plainLock()
-		if err != nil {
-			return nil, err
-		}
-		seed, err := lock.Read(h.Path(seedFile), seedLabel)
-		if err != nil || len(seed) != ed25519.SeedSize {
-			return nil, errors.New("type your recovery code")
-		}
-		return ed25519.NewKeyFromSeed(seed), nil
-	}
-	code, err := recovery.ParseCode(typed)
+func (h Home) notePublic(seed []byte) error {
+	return store.Replace(h.Path(publicFile), []byte(publicOf(seed)))
+}
+
+// oldSeed is for a section from before version 0.1.6, whose key came from a
+// printed code. Unless friends brought that back, there is a new one now.
+// Friends who know the old key then need an invite if the identity is ever
+// replaced.
+func (h Home) oldSeed() ([]byte, error) {
+	lock, err := h.plainLock()
 	if err != nil {
 		return nil, err
 	}
-	key, public, err := publicOf(code)
-	if err != nil {
-		return nil, err
+	seed, err := lock.Read(h.Path(seedFile), seedLabel)
+	if err != nil || len(seed) != ed25519.SeedSize {
+		return newSeed(), nil
 	}
-	if known := h.ReplacementPublic(); known != "" {
-		if known != public {
-			return nil, recovery.ErrCannotOpen
-		}
-		return key, nil
-	}
-	// Set up before this existed: the code is right if it opens the backup.
+	return seed, store.Replace(h.Path(backFile), nil)
+}
+
+// ReplacementKey opens the key with the password. Stores are backup folders,
+// for a section that has no password on this computer.
+func (h Home) ReplacementKey(password string, stores ...string) (ed25519.PrivateKey, error) {
+	data, err := os.ReadFile(h.lockedFile())
 	for _, dir := range stores {
-		if dir == "" {
-			continue
-		}
-		if _, err = openRecovery(dir, typed); err == nil {
-			return key, h.noteCode(code)
+		if errors.Is(err, fs.ErrNotExist) && dir != "" {
+			data, err = backup.LoadRecovery(dir)
 		}
 	}
-	return nil, errors.Join(err, errors.New("connect your backup drive, so the code can be checked"))
+	if err != nil {
+		return nil, err
+	}
+	_, seed, err := unseal(data, password)
+	if err != nil {
+		return nil, err
+	}
+	if seed == nil {
+		return nil, errors.New("sign out and in again first")
+	}
+	return ed25519.NewKeyFromSeed(seed), nil
 }
 
-// HasReplacementKey reports whether the key is here, after a recovery with friends.
-func (h Home) HasReplacementKey() bool {
-	_, err := os.Stat(h.Path(seedFile))
-	return err == nil
+// CameBack reports whether friends helped this person back in, so that someone
+// else may have their old box.
+func (h Home) CameBack() bool {
+	for _, name := range []string{backFile, seedFile} {
+		if _, err := os.Stat(h.Path(name)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // RecoverWith brings back an identity that friends helped to unlock. Files are
@@ -208,19 +211,15 @@ func (h Home) RecoverWith(id *identity.Identity, seed []byte, storeDir string, f
 			}
 		}
 	}
-	key := ed25519.NewKeyFromSeed(seed)
-	if err := store.Replace(h.Path(publicFile), []byte(hex.EncodeToString(key.Public().(ed25519.PublicKey)))); err != nil {
+	if err := store.Replace(h.Path(backFile), nil); err != nil {
 		return err
 	}
-	if err := lock.Write(h.Path(seedFile), seedLabel, seed); err != nil {
-		return err
-	}
-	return h.save(id)
+	return h.save(id, seed)
 }
 
 // Become changes the identity of an unlocked section to next, which must be
-// made with identity.After. Code is the new printed code.
-func (h Home) Become(next *identity.Identity, password, public string) error {
+// made with identity.After. Seed is for its own replacement key.
+func (h Home) Become(next *identity.Identity, seed []byte, password string) error {
 	old, err := h.Identity()
 	if err != nil {
 		return err
@@ -233,7 +232,10 @@ func (h Home) Become(next *identity.Identity, password, public string) error {
 	if err != nil {
 		return err
 	}
-	data, err := seal(next, password)
+	if len(seed) != ed25519.SeedSize { // begun before version 0.1.6
+		seed = newSeed()
+	}
+	data, err := seal(next, seed, password)
 	if err != nil {
 		return err
 	}
@@ -244,7 +246,7 @@ func (h Home) Become(next *identity.Identity, password, public string) error {
 	if err := store.Replace(h.lockedFile(), data); err != nil {
 		return err
 	}
-	return h.AfterBecoming(public)
+	return h.AfterBecoming(publicOf(seed))
 }
 
 // AfterBecoming tidies up once the identity has changed.
@@ -252,8 +254,10 @@ func (h Home) AfterBecoming(public string) error {
 	if err := store.Replace(h.Path(publicFile), []byte(public)); err != nil {
 		return err
 	}
-	if err := os.Remove(h.Path(seedFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	for _, name := range []string{backFile, seedFile} {
+		if err := os.Remove(h.Path(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 	return nil
 }

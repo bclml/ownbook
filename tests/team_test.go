@@ -65,7 +65,7 @@ func TestJobsForHelpers(t *testing.T) {
 	// This box never reads by itself, as a light one.
 	h := must(house.Open(in("box"), box.Options{Listen: "127.0.0.1:0", Wait: func() bool { return true }}))
 	t.Cleanup(func() { h.Close() })
-	id, _, err := h.Add("Ana", in("store"), "ana's password", "")
+	id, err := h.Add("Ana", in("store"), "ana's password", "")
 	check(t, err)
 	check(t, h.SignIn(id, "ana's password"))
 	b := must(h.Box(id))

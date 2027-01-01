@@ -8,7 +8,18 @@ let places = null; // folders and drives on this computer
 // A phone's menu has space for a few rooms; the others are behind "More".
 // On a computer the menu is short too, but always shows Settings and where you are.
 const roomsOnPhone = 4;
-const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
+// Whoever runs the box can switch features off for someone. The box checks that;
+// here they are only left out of sight.
+const featuresOf = { backup: "Back up files", phone: "Phone", social: "Feed, friends and chats", watch: "Videos and music", smart: "Lights and smart home", radio: "Radio", shop: "Shop" };
+const featureOfRoom = { news: "social", groups: "social", letters: "social", friends: "social", safe: "backup", watch: "watch", music: "watch", radio: "radio", shop: "shop" };
+const may = (feature) => !page.people.find((p) => p.id === page.person)?.without?.includes(feature);
+const mayRoom = (name) => name === "chat" ? may("social") || may("phone") : !featureOfRoom[name] || may(featureOfRoom[name]);
+const roomNow = () => {
+  const name = location.hash.slice(1);
+  return name in rooms && mayRoom(name) ? name : Object.keys(rooms).find(mayRoom);
+};
+const featureBoxes = (without = []) => el("fieldset", { className: "can-use" }, el("legend", { textContent: "They can use" }), ...Object.entries(featuresOf).map(([id, name]) => checkbox(name, "can", id, !without.includes(id))));
+const switchedOff = (box) => [...box.querySelectorAll("input[name=can]:not(:checked)")].map((i) => i.value);
 
 // refresh asks the box for everything on the page and draws it again. It runs
 // after every change and every few seconds.
@@ -39,7 +50,6 @@ async function refresh() {
     return;
   }
   if (askedToLink) return; // someone is linking this phone
-  if (!$("#paper").hidden) return; // the code must be written down first
   const entering = $("#app").hidden;
   if (entering) {
     openChat = null;
@@ -69,6 +79,8 @@ async function refresh() {
   drawChats();
   drawGroups();
   drawCalls();
+  drawPleas();
+  drawJoiners();
   $("#drives-bad").hidden = !page.drives.length;
   $("#drives-bad").firstChild.textContent = `${page.drives.join(", ")}: this drive is wearing out. Copy what is on it while you can. `;
   drawPhoneBar();
@@ -109,14 +121,16 @@ function show(moved = true) {
   const { mood, text } = safety();
   mode("inside");
   const hello = room === "news" && page.status?.name; // a greeting, where people arrive
-  $("#title").replaceChildren(el("span", { className: "tile" }, icon(room)), hello ? `Hi, ${hello.split(" ")[0]}!` : rooms[room]);
+  $("#title").replaceChildren(el("span", { className: "tile" }, icon(room)), hello ? `Hi, ${hello.split(" ")[0]}!` : room === "chat" && !may("social") ? "Phone" : rooms[room]);
   $("#rooms").className = `t-${room} at-${room}`;
   document.title = rooms[room] + " - Ownbook";
+  for (const feature of Object.keys(featuresOf)) document.body.classList.toggle("no-" + feature, !may(feature));
+  if (!may("social")) $("#phone").open = true; // all there is in that room
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
-  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).filter(([name]) => name !== "radio" || page.radio || room === name).map(([name, title], n) => {
-    const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: title }));
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || room === name)).map(([name, title], n) => {
+    const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: name === "chat" && !may("social") ? "Phone" : title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
     const fresh = name === "shop" ? page.orders : name === "radio" ? page.radioNew : countNew(name);
@@ -137,13 +151,13 @@ function show(moved = true) {
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
   if (moved && room === "radio") attempt(null, loadRadio);
-  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); loadRadioSetup().catch(() => {}); loadThink().catch(() => {}); }
+  if (moved && room === "gear") { attempt(null, loadGear); if (may("smart")) attempt(null, loadSmart); loadRadioSetup().catch(() => {}); loadThink().catch(() => {}); }
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }
   if (moved && room === "safe") loadLive().catch(() => {});
   if (moved && (room === "safe" || room === "house")) loadSame().catch(() => {});
-  if (moved && room === "house") { loadUpdates().catch(() => {}); attempt(null, loadSafety); loadSpace().catch(() => {}); }
+  if (moved && room === "house") { loadUpdates().catch(() => {}); attempt(null, loadSafety); attempt(null, loadVisitors); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
   if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);
   if (moved && room === "safe" && !page.remote) attempt(null, drawOtherBackups);
@@ -380,15 +394,16 @@ const linkDevice = (mine) => (event) => attempt(event.target, async () => {
 });
 $("#home-mine").onclick = linkDevice(true);
 $("#home-code").onclick = linkDevice(false);
+$("#join-can").append(featureBoxes());
 $("#make-join").onclick = (event) => attempt(event.target, async () => {
-  $("#join-made").textContent = (await call("join-code", { young: $("#join-young").checked })).code;
+  $("#join-made").textContent = (await call("join-code", { young: $("#join-young").checked, without: switchedOff($("#join-can")) })).code;
   $("#join-made").hidden = $("#join-help").hidden = false;
 });
 $("#helper").onchange = (event) => attempt(null, async () => { await call("helper", { on: event.target.checked }); await refresh(); });
 onSubmit("#change-password", async (form, { old, password }) => {
-  await call("password", { old, password });
+  const { warning } = await call("password", { old, password });
   form.reset();
-  notice("Password changed.");
+  notice(warning || "Password changed. Your backup opens with it too.");
 });
 $("#move-drives").closest("details").ontoggle = (event) => {
   if (event.target.open) attempt(null, () => offerDrives($("#move-drives"), $("#move-into"), page.status.name + " moving"));

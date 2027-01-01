@@ -235,7 +235,9 @@ func TestRadioMessages(t *testing.T) {
 	_, here := onAir(t, one, "", "Ana", "Ben")
 	hub, there := onAir(t, two, "us", "Cleo")
 	ana, ben, cleo := here[0], here[1], there[0]
+	// Both radios are on now. A hello from before that may have been missed.
 	check(t, ana.SetName("Ana: [1]")) // letters that MeshCore can't have
+	check(t, ben.SetName("Ben"))
 	until(t, "everyone to meet", func() bool {
 		return chatOf(ana, "Cleo") != "" && chatOf(cleo, "Ana 1") != "" && chatOf(cleo, "Ben") != "" && chatOf(ana, "Ben") != ""
 	})

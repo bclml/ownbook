@@ -16,7 +16,7 @@ import (
 
 // Someone can move their section straight to another box in the same home. The
 // old box waits with the files for a day, and only for who has the code. The
-// files are locked with the person's recovery code besides.
+// files are locked with the person's password besides.
 
 const (
 	movePrefix = "ownbook-move:"

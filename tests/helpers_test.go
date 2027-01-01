@@ -23,7 +23,7 @@ func helperBox(t *testing.T, name string) (*box.Box, string) {
 	t.Helper()
 	dir := t.TempDir()
 	h := must(home.At(filepath.Join(dir, "home")))
-	must(h.Setup(name, filepath.Join(dir, "store")))
+	check(t, h.Setup(name, filepath.Join(dir, "store"), "a long password"))
 	address := freePort(t)
 	b := startBox(t, h, address)
 	check(t, b.SetHelper(true))

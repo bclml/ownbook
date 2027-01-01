@@ -50,7 +50,7 @@ type Heir struct {
 	Note   string `json:"note"`
 }
 
-// SetHeir changes that, without the printed code, as it gives nobody anything
+// SetHeir changes that, without the password, as it gives nobody anything
 // they don't have already.
 func (b *Box) SetHeir(h Heir) error {
 	h.Who, h.Note = strings.TrimSpace(h.Who), strings.TrimSpace(h.Note)
@@ -98,8 +98,8 @@ func sealWith(key []byte) (cipher.AEAD, error) {
 	return cipher.NewGCMWithRandomNonce(block)
 }
 
-// SetTrusted chooses three trusted friends, or none. It needs the printed code.
-func (b *Box) SetTrusted(typed string, friends []string) error {
+// SetTrusted chooses three trusted friends, or none. It needs the password.
+func (b *Box) SetTrusted(password string, friends []string) error {
 	slices.Sort(friends)
 	friends = slices.Compact(friends)
 	if len(friends) != 0 && len(friends) != trustedCount {
@@ -108,7 +108,7 @@ func (b *Box) SetTrusted(typed string, friends []string) error {
 	b.mu.Lock()
 	plan := b.settings.Backup
 	b.mu.Unlock()
-	replace, err := b.home.ReplacementKey(typed, plan.Store, plan.Second)
+	replace, err := b.home.ReplacementKey(password, plan.Store, plan.Second)
 	if err != nil {
 		return err
 	}

@@ -187,6 +187,18 @@ func TestFacebookInstagramAndXArchives(t *testing.T) {
 }
 
 // Zips come from the internet, so their names and contents can't be trusted.
+func TestRedditArchive(t *testing.T) {
+	t.Parallel()
+	s := newStore(t, "k")
+	zip := zipOf(t, filepath.Join(t.TempDir(), "export_someone_20261231.zip"), map[string]string{
+		"posts.csv": "id,title,body\n1,My garden,Tomatoes\n", "saved_posts.csv": "id,permalink\n2,https://www.reddit.com/r/x/2\n",
+	})
+	snap, report := read(t, s, zip)
+	if report.Site != "Reddit" || snap.Import != "Reddit" || report.Files != 2 {
+		t.Fatalf("%+v", report)
+	}
+}
+
 func TestHostileArchive(t *testing.T) {
 	t.Parallel()
 	dir, s := t.TempDir(), newStore(t, "k")

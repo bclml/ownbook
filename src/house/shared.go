@@ -63,7 +63,7 @@ func (h *House) AskToLeave(by, id string, on bool) error {
 }
 
 // Expel removes someone's section after their notice ran out. Their backup
-// folder is left alone, so with their recovery code they still have everything.
+// folder is left alone, so with their password they still have everything.
 func (h *House) Expel(by, id string) error {
 	h.changing.Lock()
 	defer h.changing.Unlock()

@@ -25,21 +25,23 @@ import java.nio.file.Files;
  */
 public class Installer extends BroadcastReceiver {
     private static final String TAG = "ownbook";
+    static final int ALLOW = 31;
 
     /** Must be the name in tools() in src/cmd/ownbook/run.go. */
     static File fresh(Context c) {
         return new File(App.home(c), "new-app.apk");
     }
 
-    /** Runs on a thread of its own, as it copies the whole app. */
-    static void start(Activity a) throws IOException {
+    /** Runs on a thread of its own, as it copies the whole app. False means that the person has to allow it first. */
+    static boolean start(Activity a) throws IOException {
         File app = fresh(a);
         if (!app.isFile()) {
             throw new IOException("nothing was downloaded");
         }
         if (!a.getPackageManager().canRequestPackageInstalls()) {
-            a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
-            throw new IOException("allow it first");
+            // MainActivity goes on from here once the person allowed it.
+            a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())), ALLOW);
+            return false;
         }
         PackageInstaller installer = a.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams how = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -57,6 +59,7 @@ public class Installer extends BroadcastReceiver {
             IntentSender tell = PendingIntent.getBroadcast(a, 0, new Intent(a, Installer.class), flags).getIntentSender();
             session.commit(tell);
         }
+        return true;
     }
 
     @Override

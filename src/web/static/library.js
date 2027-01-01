@@ -73,6 +73,8 @@ function tile(item) {
     image.onerror = plain;
     button.append(image);
     if (item.versions?.length) button.append(el("span", { className: "stack", textContent: `${item.versions.length + 1}`, ariaLabel: `${item.versions.length + 1} copies` }));
+  } else if (item.kind === "video" && item.id) {
+    filmTile(button, item.name, "/api/library/small?id=" + encodeURIComponent(item.id), fileAddress(item), item.id);
   } else {
     plain();
   }

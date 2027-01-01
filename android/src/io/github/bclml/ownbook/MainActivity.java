@@ -2,11 +2,8 @@ package io.github.bclml.ownbook;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
-import android.content.ContentValues;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -14,7 +11,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +20,6 @@ import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
-import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -32,11 +27,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -58,15 +52,27 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> choosing;
     private View fullScreen;
     private Remover remover;
+    private TextView starting;
     private final Place place = new Place();
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        startForegroundService(new Intent(this, BoxService.class));
+        if (saved == null && Opening.fromIcon(getIntent())) {
+            startActivity(new Intent(this, BrowserActivity.class));
+            finish();
+            return;
+        }
         root = new FrameLayout(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        starting = new TextView(this);
+        starting.setText("Ownbook is starting\u2026");
+        starting.setTextSize(18);
+        starting.setGravity(android.view.Gravity.CENTER);
+        root.addView(starting);
         setContentView(root);
         bars(getResources().getConfiguration());
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -91,10 +97,9 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "OwnbookApp");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
-        web.setDownloadListener((url, agent, disposition, kind, size) -> save(url, disposition, kind));
+        web.setDownloadListener((url, agent, disposition, kind, size) -> Sharing.save(this, url, disposition, kind, this::say));
         room(getIntent());
-        startForegroundService(new Intent(this, BoxService.class));
-        firstTime();
+        Opening.welcome(this, this::askForPhone);
         waitForPage();
     }
 
@@ -123,6 +128,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (Opening.fromIcon(intent)) {
+            toBrowser();
+            return;
+        }
         room(intent);
         if (opened != null && !room.isEmpty()) {
             web.evaluateJavascript("location.hash='" + room + "'", null);
@@ -132,6 +141,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (web == null) {
+            return; // the browser opens instead
+        }
         visible = true;
         waitForPage(); // it has a new address if it started again
         tellPhotos(); // perhaps allowed in the settings just now
@@ -147,8 +159,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        root.removeCallbacks(check);
-        web.destroy();
+        if (web != null) {
+            root.removeCallbacks(check);
+            web.destroy();
+        }
         super.onDestroy();
     }
 
@@ -164,17 +178,6 @@ public class MainActivity extends Activity {
         if (visible || opened == null) {
             root.postDelayed(check, opened == null ? 300 : 3000);
         }
-    }
-
-    /** Explains first, then lets Android ask. */
-    private void firstTime() {
-        SharedPreferences seen = getSharedPreferences("app", MODE_PRIVATE);
-        if (seen.getBoolean("asked", false)) {
-            return;
-        }
-        new AlertDialog.Builder(this).setTitle("Welcome to Ownbook")
-                .setMessage("Ownbook can back up this phone's photos and videos, and tell you about messages. Android now asks you to allow that. For photos, choose \"Allow all\", or the rest won't be backed up.\n\nNothing is sent to any company.")
-                .setPositiveButton("Next", (d, w) -> askForPhone()).setOnDismissListener(d -> seen.edit().putBoolean("asked", true).apply()).show();
     }
 
     private void askForPhone() {
@@ -252,7 +255,21 @@ public class MainActivity extends Activity {
         } else if (code == CHOOSE && choosing != null) {
             choosing.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             choosing = null;
+        } else if (code == Installer.ALLOW && getPackageManager().canRequestPackageInstalls()) {
+            installApp(); // the person has just allowed it
         }
+    }
+
+    private void installApp() {
+        new Thread(() -> {
+            try {
+                if (!Installer.start(this)) {
+                    say("Allow Ownbook here, then go back.");
+                }
+            } catch (Exception e) {
+                say("The new version could not be installed.");
+            }
+        }).start();
     }
 
     @Override
@@ -260,8 +277,14 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) {
             web.goBack();
         } else {
-            moveTaskToBack(true);
+            toBrowser();
         }
+    }
+
+    /** Ownbook goes behind everything, so that Back in the browser doesn't come here again. */
+    private void toBrowser() {
+        startActivity(new Intent(this, BrowserActivity.class));
+        moveTaskToBack(true);
     }
 
     static boolean ours(Uri u) {
@@ -269,6 +292,11 @@ public class MainActivity extends Activity {
     }
 
     private class Pages extends WebViewClient {
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            root.removeView(starting);
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
@@ -371,32 +399,6 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
     }
 
-    /** Saves something from the library in the phone's Downloads. */
-    private void save(String url, String disposition, String kind) {
-        say("Saving to Downloads.");
-        new Thread(() -> {
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.Downloads.DISPLAY_NAME, URLUtil.guessFileName(url, disposition, kind));
-            v.put(MediaStore.Downloads.IS_PENDING, 1);
-            Uri to = null;
-            try (InputStream in = Sharing.fetch(url).getInputStream()) {
-                to = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                try (OutputStream out = getContentResolver().openOutputStream(to)) {
-                    in.transferTo(out);
-                }
-                v.clear();
-                v.put(MediaStore.Downloads.IS_PENDING, 0);
-                getContentResolver().update(to, v, null, null);
-                say("Saved in Downloads.");
-            } catch (Exception e) {
-                if (to != null) {
-                    getContentResolver().delete(to, null, null);
-                }
-                say("That could not be saved.");
-            }
-        }).start();
-    }
-
     /** What the page may ask the app to do. Each of these asks the person. */
     private class Bridge {
         @JavascriptInterface
@@ -432,14 +434,7 @@ public class MainActivity extends Activity {
         /** Installs the new version that the page downloaded. */
         @JavascriptInterface
         public void install() {
-            new Thread(() -> {
-                try {
-                    Installer.start(MainActivity.this);
-                } catch (Exception e) {
-                    say(getPackageManager().canRequestPackageInstalls() ? "The new version could not be installed."
-                            : "Allow Ownbook here, go back, and tap Install again.");
-                }
-            }).start();
+            installApp();
         }
 
         @JavascriptInterface

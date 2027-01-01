@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.File;
 import java.util.List;
 
 /** What a new tab shows: favourites, and where someone was lately. */
@@ -22,6 +23,7 @@ final class BrowserStart {
         TextView title = look.label("Where to?", 28, look.text);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         all.addView(title);
+        mine(in, look, all);
         if (in.canBeDefault()) {
             TextView use = look.label("Use Ownbook instead of my other browser", 16, look.background);
             use.setGravity(Gravity.CENTER);
@@ -36,6 +38,35 @@ final class BrowserStart {
         ScrollView scroll = new ScrollView(in);
         scroll.addView(all);
         return scroll;
+    }
+
+    /** The person's own things, above the web. */
+    private static void mine(BrowserActivity in, BrowserBar look, LinearLayout all) {
+        if (!new File(App.home(in), "people.json").exists()) {
+            TextView set = look.label("Set up Ownbook: back up this phone", 16, look.background);
+            set.setGravity(Gravity.CENTER);
+            set.setBackground(look.round(look.tone, 24));
+            set.setOnClickListener(v -> in.home(""));
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, look.dp(48));
+            at.topMargin = look.dp(20);
+            all.addView(set, at);
+            return;
+        }
+        String[][] rooms = {{"Feed", "news"}, {"Library", "library"}, {"Chats", "chat"}, {"Backup", "safe"}};
+        for (int i = 0; i < rooms.length; i += 2) {
+            LinearLayout row = new LinearLayout(in);
+            for (int n = i; n < i + 2; n++) {
+                String room = rooms[n][1];
+                TextView one = look.label(rooms[n][0], 17, look.text);
+                one.setGravity(Gravity.CENTER);
+                one.setBackground(look.round(look.card, 16));
+                one.setOnClickListener(v -> in.home(room));
+                LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, look.dp(60), 1);
+                at.setMargins(n > i ? look.dp(8) : 0, look.dp(i == 0 ? 20 : 8), 0, 0);
+                row.addView(one, at);
+            }
+            all.addView(row);
+        }
     }
 
     private static void list(BrowserActivity in, BrowserBar look, LinearLayout all, String name, List<BrowserShelf.Page> pages) {

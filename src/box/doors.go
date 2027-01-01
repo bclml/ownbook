@@ -44,4 +44,6 @@ func (b *Box) doors(mux *http.ServeMux) {
 	door(b, mux, "/collect", 2<<20, func(friend string, in collect) (any, error) { return b.handOver(friend, in) })
 	door(b, mux, "/keep", maxKept, func(friend string, in kept) (any, error) { return struct{}{}, b.keep(friend, in) })
 	door(b, mux, "/replaced", 64<<10, func(friend string, in replacement) (any, error) { return struct{}{}, b.friendReplaced(friend, in) })
+	door(b, mux, "/rescue", 64<<10, func(friend string, in RescuePart) (any, error) { return struct{}{}, b.TakeRescue(friend, in) })
+	b.pleaDoor(mux)
 }

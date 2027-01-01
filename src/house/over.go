@@ -46,7 +46,7 @@ func (h *House) stopGiving(id string) {
 }
 
 // Bring fetches a section from the box that handed it over, into a new backup
-// folder. Import then opens it with the person's recovery code. Each is told
+// folder. Import then opens it with the person's password. Each is told
 // how far it is, and it can be repeated to carry on.
 func (h *House) Bring(ctx context.Context, code, join, dir string, each func(done, all int)) error {
 	if err := h.allowed(join); err != nil {

@@ -15,13 +15,11 @@ function drawSafety() {
     el("label", {}, el("input", { type: "checkbox", name: "friend", value: f.id, checked: chosen.has(f.id) }), faceOf(f.id), f.name)));
   $("#help-friend").hidden = !safeNow.keeping.length;
   $("#help-who").replaceChildren(...safeNow.keeping.map((id) => el("option", { value: id, textContent: nameOf(id) })));
+  drawRescue();
   const r = safeNow.replacing;
   $("#needs-new").hidden = !safeNow.needsNew || Boolean(r);
   $("#replace-begin").hidden = Boolean(r);
-  $("#replace-code-box").hidden = safeNow.needsNew;
-  $("#replace-code").required = !safeNow.needsNew;
   $("#replace-finish").hidden = !r;
-  $("#code-unsaved").hidden = !safeNow.unsaved;
   if (r) $("#replace-progress").textContent = `${r.told} of ${r.told + r.still.length} friends know.` + (r.still.length ? ` Not reached yet: ${r.still.map(nameOf).join(", ")}.` : " You can finish now.");
   const form = $("#carrying");
   if (!form.contains(document.activeElement)) {
@@ -39,10 +37,10 @@ function drawSafety() {
     w.silent >= w.months && w.note ? el("p", { className: "text", textContent: w.note }) : "")));
 }
 
-onSubmit("#trusted", async (form, { code }) => {
+onSubmit("#trusted", async (form, { password }) => {
   const friends = ticked($("#trusted-people"));
   if (friends.length !== 3) throw new Error("Choose three friends.");
-  await call("trusted", { code, friends });
+  await call("trusted", { password, friends });
   form.reset();
   await loadSafety();
   notice("Saved. Each friend gets their part the next time both boxes are on.");
@@ -54,17 +52,13 @@ onSubmit("#help-friend", async (form, { friend, ask }) => {
   $("#help-reply").value = (await call("help-answer", { friend, ask })).code;
   $("#help-reply-box").hidden = false;
 });
-onSubmit("#replace-begin", async (form, { code }) => {
+onSubmit("#replace-begin", async (form, { password }) => {
   if (!confirm("Your friends will stop trusting your old box. This can't be undone. Go on?")) return;
-  const made = await call("replace-begin", { code: code ?? "" });
+  await call("replace-begin", { password });
   form.reset();
-  $("#new-code").textContent = made.code;
-  $("#new-code-box").hidden = false;
   await loadSafety();
 });
-$("#new-code-done").onclick = () => { $("#new-code").textContent = ""; $("#new-code-box").hidden = true; };
 onSubmit("#replace-finish", async (form, { password }) => {
-  if (!$("#new-code-box").hidden) throw new Error("Write down your new recovery code first.");
   if (safeNow.replacing.still.length && !confirm("Friends who haven't been reached will need a new invite from you. Finish anyway?")) return;
   await call("replace-finish", { password });
   form.reset();
@@ -132,7 +126,7 @@ $("#bring").onclick = (event) => attempt(event.target, async () => {
     if (now.ready) break;
   }
   $("#recover-store").value = into;
-  $("#bring-state").textContent = "Everything is here. Now enter your recovery code and a new password, and choose Restore.";
+  $("#bring-state").textContent = "Everything is here. Now enter your password, and choose Restore.";
 });
 $("#lost-code").onclick = (event) => attempt(event.target, async () => {
   drawAsked(await call("ask-friends", { ask: "" }));

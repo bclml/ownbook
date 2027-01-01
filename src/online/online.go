@@ -74,6 +74,8 @@ type Site struct {
 	Ready bool `json:"ready,omitempty"`
 	// Photos is how many go in one post.
 	Photos int `json:"photos,omitempty"`
+	// ByHand means that programs can't connect. Help says what people can do.
+	ByHand bool `json:"byHand,omitempty"`
 }
 
 var sites = []Site{
@@ -84,6 +86,10 @@ var sites = []Site{
 	{ID: "mastodon", Name: "Mastodon", Posts: true, Needs: []string{"server"}, Help: "Enter your server, such as mastodon.social.", Limit: 500, Photos: 4},
 	{ID: "bluesky", Name: "Bluesky", Posts: true, Needs: []string{"user", "secret"}, Help: "In Bluesky's settings, make an app password. Don't use your normal password.", Limit: 300, Photos: 4},
 	{ID: "facebook", Name: "Facebook Page", Posts: true, Needs: []string{"user", "secret"}, Help: "Enter your Page's ID, and a Page access token from Facebook's developer tools. Facebook doesn't let programs post to personal profiles.", Limit: 5000, Photos: 1},
+	// Reddit lets no new programs in since October 2026, and ended its feeds in
+	// November. So people post on its own page, filled in by phone.js, and bring
+	// in the copy of their data that it gives them (package archive).
+	{ID: "reddit", Name: "Reddit", ByHand: true, Needs: []string{}, Help: "Reddit doesn't let programs like Ownbook in, so there is nothing to connect. To post there, write your post in your feed and choose Reddit under it. To get your posts, comments and saved posts, ask Reddit for your data, and bring in the zip file above."},
 	{ID: "x", Name: "X", Posts: true, Needs: []string{"app"}, Help: "Register an app in X's developer portal. X charges you for each post.", Limit: 280},
 }
 

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/ownbook/src/mesh"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -191,6 +192,10 @@ func (b *Box) clearHeld() {
 
 // tell makes one request to a friend's box.
 func (b *Box) tell(ctx context.Context, c identity.Contact, path string, in, out any) error {
+	return tell(ctx, b.node, c, path, in, out)
+}
+
+func tell(ctx context.Context, node *mesh.Node, c identity.Contact, path string, in, out any) error {
 	body, err := json.Marshal(in)
 	if err != nil {
 		return err
@@ -200,7 +205,7 @@ func (b *Box) tell(ctx context.Context, c identity.Contact, path string, in, out
 	client := http.Client{Transport: &http.Transport{
 		DisableKeepAlives: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return b.node.Dial(ctx, c.DeviceAddress(boxNumber), share.Hello)
+			return node.Dial(ctx, c.DeviceAddress(boxNumber), share.Hello)
 		},
 	}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://box"+path, bytes.NewReader(body))

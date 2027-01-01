@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"testing"
 	"time"
@@ -17,21 +16,21 @@ import (
 	"github.com/bclml/ownbook/src/talk"
 )
 
-// codedBox also gives the printed code, and has a backup drive.
-func codedBox(t *testing.T, name string) (*box.Box, home.Home, string) {
+// keptBox also gives the password, and has a backup drive.
+func keptBox(t *testing.T, name string) (*box.Box, home.Home, string) {
 	t.Helper()
 	dir := t.TempDir()
 	h := must(home.At(filepath.Join(dir, "home")))
-	code := must(h.Setup(name, filepath.Join(dir, "store")))
+	check(t, h.Setup(name, filepath.Join(dir, "store"), "a long password"))
 	b := startBox(t, h, freePort(t))
 	check(t, b.SetPlan(box.BackupPlan{Store: filepath.Join(dir, "store")}))
-	return b, h, code.String()
+	return b, h, "a long password"
 }
 
 // Two of three friends bring an identity back. One alone learns nothing.
 func TestTrustedFriendsBringBackAnIdentity(t *testing.T) {
 	t.Parallel()
-	ann, _, code := codedBox(t, "Ann")
+	ann, _, password := keptBox(t, "Ann")
 	me := boxID(ann)
 	friends := map[string]*box.Box{}
 	ids := []string{}
@@ -42,10 +41,10 @@ func TestTrustedFriendsBringBackAnIdentity(t *testing.T) {
 		friends[name] = f
 		ids = append(ids, string(boxID(f)))
 	}
-	if ann.SetTrusted(wrongCode(code), slices.Clone(ids)) == nil {
-		t.Error("a wrong printed code was accepted")
+	if ann.SetTrusted("a wrong password", slices.Clone(ids)) == nil {
+		t.Error("a wrong password was accepted")
 	}
-	check(t, ann.SetTrusted(code, slices.Clone(ids)))
+	check(t, ann.SetTrusted(password, slices.Clone(ids)))
 	until(t, "all three to have their share", func() bool {
 		s := ann.Safety().Trusted
 		return len(s) == 3 && !slices.ContainsFunc(s, func(f box.TrustedFriend) bool { return !f.Ready })
@@ -76,24 +75,19 @@ func TestTrustedFriendsBringBackAnIdentity(t *testing.T) {
 	}
 }
 
-func wrongCode(code string) string { return must(recovery.NewCode()).String()[:len(code)] }
-
 // After a theft, friends trust only the new identity, and the old one is out.
 func TestStolenIdentityIsReplaced(t *testing.T) {
 	t.Parallel()
-	ann, home1, code := codedBox(t, "Ann")
+	ann, home1, password := keptBox(t, "Ann")
 	bob, bobHome := newBox(t, "Bob")
 	defer func() { bob.Close() }()
 	makeFriends(t, ann, bob)
 	chat(t, ann, bob, "before the theft")
 	old := boxID(ann)
-	if _, err := ann.BeginReplacing(wrongCode(code)); err == nil {
-		t.Fatal("a wrong printed code was accepted")
+	if ann.BeginReplacing("a wrong password") == nil {
+		t.Fatal("a wrong password was accepted")
 	}
-	next := must(ann.BeginReplacing(code))
-	if next == code || !regexp.MustCompile(`^([0-9A-Z]{4}-)+[0-9A-Z]{4}$`).MatchString(next) {
-		t.Fatal("no new code:", next)
-	}
+	check(t, ann.BeginReplacing(password))
 	until(t, "the friend to know", func() bool { r := ann.Safety().Replacing; return r != nil && r.Told == 1 })
 	check(t, ann.Close())
 	check(t, box.FinishReplacing(home1, "a long password"))

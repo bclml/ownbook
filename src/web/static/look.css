@@ -81,3 +81,6 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 }
 @media(prefers-reduced-motion:reduce){.scene .way,.cards label,button{animation:none;transition:none}}
 .menu-key{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.menu-key select{width:auto}.menu-key input:not([type=checkbox]){flex:1;min-width:180px;width:auto}#line-about{margin:4px 0 10px}#line-through{margin-top:8px}
+.plea{display:block;padding:18px;margin-bottom:18px}.plea h2{margin-top:0}.pin{display:block;font:700 2.2rem/1.4 Consolas,ui-monospace,monospace;letter-spacing:.08em;margin:8px 0 14px}
+.can-use{border:0;padding:0;margin:12px 0}.can-use legend{font-weight:600;margin-bottom:4px}
+.no-phone #phone,.no-social #chats,.no-social #start-chat,.no-social #talk,.no-social #chat .waiting,.no-smart #smart-none,.no-smart #smart-scenes,.no-smart #smart-list,.no-smart #smart-setup{display:none}

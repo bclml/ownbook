@@ -184,6 +184,25 @@ func (n *Node) SetFriend(c identity.Contact, s share.Switches) error {
 	})
 }
 
+// SetAsker lets in a key that isn't a friend. Its holder is somebody who forgot
+// their password, and can only ask for help with that. None of the services see
+// them as a friend.
+func (n *Node) SetAsker(c identity.Contact, r Reach) error {
+	return n.change(c, func(key string) { n.friends[key] = friend{contact: c, reach: r, asker: true} })
+}
+
+// AskerAt returns whose key that is.
+func (n *Node) AskerAt(address netip.Addr) (identity.Contact, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, friend := range n.friends {
+		if friend.asker && friend.contact.Range().Contains(address) {
+			return friend.contact, true
+		}
+	}
+	return identity.Contact{}, false
+}
+
 // SetReach updates where a friend's box can be found. It does nothing for
 // someone who is not a friend.
 func (n *Node) SetReach(c identity.Contact, r Reach) error {
@@ -209,7 +228,7 @@ func (n *Node) FriendAt(address netip.Addr, f share.Feature) (identity.Contact, 
 	defer n.mu.Unlock()
 	for _, friend := range n.friends {
 		if friend.contact.Range().Contains(address) {
-			return friend.contact, friend.switches.Allows(f)
+			return friend.contact, !friend.asker && friend.switches.Allows(f)
 		}
 	}
 	return identity.Contact{}, false
@@ -221,7 +240,9 @@ func (n *Node) Friends() []identity.Contact {
 	defer n.mu.Unlock()
 	out := make([]identity.Contact, 0, len(n.friends))
 	for _, friend := range n.friends {
-		out = append(out, friend.contact)
+		if !friend.asker {
+			out = append(out, friend.contact)
+		}
 	}
 	return out
 }

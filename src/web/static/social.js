@@ -27,7 +27,12 @@ function drawNews() {
   // A card between every 13 posts, and never more often.
   if (!onlySaved) for (let at = 13, n = 0; at <= nodes.length && page.sponsors.length; at += 14, n++) nodes.splice(at, 0, sponsorCard("news", n, "li"));
   const list = $("#posts");
-  if (!nodes.length) return void list.replaceChildren(el("li", { textContent: onlySaved ? "You have not saved any posts." : "No posts yet." }));
+  if (!nodes.length) {
+    const add = el("a", { href: "#friends", className: "button go", textContent: "Add a friend" });
+    return void list.replaceChildren(onlySaved ? el("li", { textContent: "You have not saved any posts." })
+      : page.friends.length ? el("li", { textContent: "Your friends' posts show up here. Nobody has posted yet, so you can be the first." })
+      : el("li", {}, el("p", { textContent: "Your friends' posts show up here. Add a friend to get started." }), add));
+  }
   for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
   nodes.forEach((node, i) => { if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null); });
 }

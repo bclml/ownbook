@@ -129,10 +129,29 @@ func (b *Box) SmallPicture(id string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if i.Kind == media.Video { // see KeepFilmPicture
+		return store.Cached("small/"+id, func() ([]byte, error) { return nil, media.ErrCannotDraw })
+	}
 	if i.Kind != media.Photo {
 		return nil, media.ErrCannotDraw
 	}
 	return store.Cached("small/"+id, func() ([]byte, error) { return b.draw(i, store, media.Small) })
+}
+
+// KeepFilmPicture keeps a picture from a video. Ownbook can't read video itself,
+// but browsers can, so the first one that shows a video sends a picture of it
+// (film.js). After that every device gets it from here.
+func (b *Box) KeepFilmPicture(id string, in io.Reader) error {
+	i, store, err := b.item(id)
+	if err != nil {
+		return err
+	}
+	if i.Kind != media.Video {
+		return errors.New("that is not a video")
+	}
+	// Drawn again, so that only a real, small picture is kept.
+	_, err = store.Cached("small/"+id, func() ([]byte, error) { return media.Small(in) })
+	return err
 }
 
 func (b *Box) draw(i *library.Item, store *backup.Store, how func(io.Reader) ([]byte, error)) ([]byte, error) {

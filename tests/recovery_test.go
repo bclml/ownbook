@@ -2,12 +2,19 @@ package tests
 
 import (
 	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/recovery"
+	"golang.org/x/crypto/argon2"
 )
 
 func TestIdentitySurvivesRecovery(t *testing.T) {
@@ -85,6 +92,50 @@ func TestRecoveryRejectsWrongInput(t *testing.T) {
 			t.Errorf("code %q: %v", bad, err)
 		}
 	}
+}
+
+// Accounts from before version 0.1.6 had a recovery code on paper, and locked
+// only the identity with the password.
+func TestOlderRecoveryCodeStillWorks(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	in := func(name string) string { return filepath.Join(dir, name) }
+	first := openHouse(t, in("one"))
+	id := must(first.Add("Ann", in("store"), "ann's password", ""))
+	open := must(first.Unlock(id, "ann's password"))
+	secret := must(must(open.Identity()).ExportPrivate())
+	code := must(recovery.NewCode())
+	sealed := filepath.Join(in("store"), "recovery.sealed")
+	check(t, os.WriteFile(sealed, must(code.Seal(secret)), 0o600))
+
+	second := openHouse(t, in("two"))
+	if _, err := second.Import(in("store"), "a new password", "", ""); !errors.Is(err, home.ErrOldBackup) {
+		t.Fatal(err)
+	}
+	if _, err := second.Import(in("store"), "a new password", must(recovery.NewCode()).String(), ""); !errors.Is(err, recovery.ErrCannotOpen) {
+		t.Fatal(err)
+	}
+	now := must(second.Import(in("store"), "a new password", code.String(), ""))
+	check(t, second.SignIn(now, "a new password"))
+	b := must(second.Box(now))
+	check(t, b.SetPlan(box.BackupPlan{Store: in("store")}))
+	check(t, b.BackUp(t.Context())) // from here on, the password is enough
+	must(openHouse(t, in("three")).Import(in("store"), "a new password", "", ""))
+
+	// The old kind of locked identity becomes the new kind at the next sign-in.
+	salt := []byte("0123456789abcdef")
+	block := must(aes.NewCipher(argon2.IDKey([]byte("ann's password"), salt, 3, 64<<10, 4, 32)))
+	old := []byte("OWNBOOK-PASSWORD-1\n")
+	locked := must(cipher.NewGCMWithRandomNonce(block)).Seal(append(bytes.Clone(old), salt...), nil, secret, old)
+	check(t, os.WriteFile(open.Path("identity.locked"), locked, 0o600))
+	if first.SignIn(id, "a wrong password") == nil {
+		t.Fatal("a wrong password opened it")
+	}
+	check(t, first.SignIn(id, "ann's password"))
+	if data := must(os.ReadFile(open.Path("identity.locked"))); bytes.HasPrefix(data, old) {
+		t.Error("still the old kind")
+	}
+	must(open.ReplacementKey("ann's password"))
 }
 
 func TestIdentityRejectsMixedKey(t *testing.T) {

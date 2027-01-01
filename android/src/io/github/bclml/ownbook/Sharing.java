@@ -2,9 +2,12 @@ package io.github.bclml.ownbook;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.webkit.CookieManager;
+import android.webkit.URLUtil;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -13,6 +16,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -30,6 +34,32 @@ final class Sharing {
             throw new IOException("the box could not give that file");
         }
         return c;
+    }
+
+    /** Saves something from the library in the phone's Downloads. */
+    static void save(Activity in, String url, String disposition, String kind, Consumer<String> say) {
+        say.accept("Saving to Downloads.");
+        new Thread(() -> {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Downloads.DISPLAY_NAME, URLUtil.guessFileName(url, disposition, kind));
+            v.put(MediaStore.Downloads.IS_PENDING, 1);
+            Uri to = null;
+            try (InputStream from = fetch(url).getInputStream()) {
+                to = in.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream out = in.getContentResolver().openOutputStream(to)) {
+                    from.transferTo(out);
+                }
+                v.clear();
+                v.put(MediaStore.Downloads.IS_PENDING, 0);
+                in.getContentResolver().update(to, v, null, null);
+                say.accept("Saved in Downloads.");
+            } catch (Exception e) {
+                if (to != null) {
+                    in.getContentResolver().delete(to, null, null);
+                }
+                say.accept("That could not be saved.");
+            }
+        }).start();
     }
 
     static void send(Activity in, String text, JSONArray items) throws Exception {

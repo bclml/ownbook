@@ -89,12 +89,15 @@ func (h *House) FirstPassword(id, password string) error {
 		if err := section.Encrypt(); err != nil {
 			return err
 		}
-		if err := section.SetPassword(password); err != nil {
+		if err := section.SetPassword("", password); err != nil {
 			return err
 		}
 	}
 	return h.change(func(l *list) error { return l.set(id, func(p *Person) { p.NeedsLock = false }) })
 }
+
+// ErrNotSaved means that a new password works, but the backup drive is away.
+var ErrNotSaved = errors.New("your new password works. Your backup drive isn't connected, so the backup there opens with the old one until the next backup")
 
 // ChangePassword replaces a password.
 func (h *House) ChangePassword(id, old, password string) error {
@@ -104,26 +107,13 @@ func (h *House) ChangePassword(id, old, password string) error {
 	if err != nil {
 		return err
 	}
-	return open.SetPassword(password)
-}
-
-// ResetPassword replaces a forgotten password, using the person's own recovery
-// code. Whoever runs the box cannot do it for them.
-func (h *House) ResetPassword(id, storeDir, code, password string) error {
-	h.changing.Lock()
-	defer h.changing.Unlock()
-	p, err := h.person(id)
-	if err != nil {
+	if err := open.SetPassword(old, password); err != nil {
 		return err
 	}
-	section, err := h.section(id)
-	if err != nil {
-		return err
+	if b, err := h.Box(id); err == nil && b.SavePassword() != nil {
+		return ErrNotSaved
 	}
-	if p.NeedsLock {
-		return errors.New("choose a password first")
-	}
-	return section.ResetPassword(storeDir, code, password, p.Fingerprint)
+	return nil
 }
 
 // MoveBack wakes a section that moved out but never started elsewhere. Running

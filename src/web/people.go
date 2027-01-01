@@ -9,6 +9,7 @@ import (
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/house"
 )
 
 // personKey finds who is signed in from a request's context.
@@ -106,18 +107,17 @@ func (s *Server) people(mux *http.ServeMux) {
 		if err := full(in.Store); err != nil {
 			return entered{}, err
 		}
-		id, code, err := s.house.Add(in.Name, in.Store, in.Password, in.Join)
+		id, err := s.house.Add(in.Name, in.Store, in.Password, in.Join)
 		if err != nil {
 			return entered{}, err
 		}
-		// From here on the code must reach its owner, whatever else goes wrong.
 		warning := s.begin(w, r, id, in)
 		if in.Folder != "" && !homelink.Marked(r.Context()) {
 			if err := s.house.FirstFolder(in.Folder); err != nil && warning == "" {
 				warning = "The folder for backups was not remembered: " + err.Error()
 			}
 		}
-		return entered{Code: code.String(), Warning: warning}, nil
+		return entered{Warning: warning}, nil
 	})
 	// These all end with the person signed in.
 	for path, do := range map[string]func(entry) error{
@@ -127,13 +127,6 @@ func (s *Server) people(mux *http.ServeMux) {
 			if err := s.house.FirstPassword(in.ID, in.Password); err != nil {
 				return err
 			}
-			return s.house.SignIn(in.ID, in.Password)
-		},
-		"reset": func(in entry) error {
-			if err := s.house.ResetPassword(in.ID, in.Store, in.Code, in.Password); err != nil {
-				return err
-			}
-			s.forget(in.ID)
 			return s.house.SignIn(in.ID, in.Password)
 		},
 	} {
@@ -158,9 +151,10 @@ func (s *Server) people(mux *http.ServeMux) {
 	})
 
 	act(s, mux, "join-code", func(ctx context.Context, _ *box.Box, in struct {
-		Young bool `json:"young"`
+		Young   bool     `json:"young"`
+		Without []string `json:"without"`
 	}) (entered, error) {
-		code, err := s.house.JoinCode(signedIn(ctx), in.Young)
+		code, err := s.house.JoinCode(signedIn(ctx), in.Young, in.Without...)
 		return entered{Code: code}, err
 	})
 	act(s, mux, "young-answer", func(ctx context.Context, _ *box.Box, in struct {
@@ -173,8 +167,12 @@ func (s *Server) people(mux *http.ServeMux) {
 	act(s, mux, "grown-up", func(ctx context.Context, _ *box.Box, in named) (none, error) {
 		return none{}, s.house.GrownUp(signedIn(ctx), in.ID)
 	})
-	act(s, mux, "password", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
-		return none{}, s.house.ChangePassword(signedIn(ctx), in.Old, in.Password)
+	act(s, mux, "password", func(ctx context.Context, _ *box.Box, in entry) (entered, error) {
+		err := s.house.ChangePassword(signedIn(ctx), in.Old, in.Password)
+		if errors.Is(err, house.ErrNotSaved) {
+			return entered{Warning: err.Error()}, nil
+		}
+		return entered{}, err
 	})
 	act(s, mux, "move-over", func(ctx context.Context, _ *box.Box, in entry) (entered, error) {
 		id := signedIn(ctx)
@@ -207,7 +205,7 @@ func (s *Server) begin(w http.ResponseWriter, r *http.Request, id string, in ent
 	}
 	b, err := s.house.Box(id)
 	if err == nil {
-		err = b.SetPlan(box.BackupPlan{Store: in.Store, Hours: 24})
+		err = errors.Join(b.SetPlan(box.BackupPlan{Store: in.Store, Hours: 24}), b.SavePassword())
 	}
 	if err != nil {
 		return "Your section is running, but the backup folder was not saved: " + err.Error()

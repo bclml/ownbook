@@ -19,6 +19,7 @@ type friend struct {
 	contact  identity.Contact
 	switches share.Switches
 	reach    Reach
+	asker    bool // see SetAsker
 }
 
 // peerRule matches one person: the address must be in their range AND the
@@ -76,7 +77,7 @@ func (n *Node) render() (string, error) {
 		}
 		outbound = append(outbound, out)
 		for _, feature := range append(share.All(), share.Hello, share.GroupVoice, share.Keep) {
-			if !f.switches.Allows(feature) {
+			if !f.switches.Allows(feature) || f.asker && feature != share.Hello {
 				continue
 			}
 			port, err := feature.Port()

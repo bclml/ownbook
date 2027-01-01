@@ -39,9 +39,10 @@ type settings struct {
 	Care       Care                  `json:"care"`
 	NoHolding  bool                  `json:"noHolding,omitempty"`
 	Trusted    trusted               `json:"trusted"`
+	Rescue     rescue                `json:"rescue,omitzero"`   // who helps with a forgotten password
+	Rescues    map[string]rescueFor  `json:"rescues,omitempty"` // whom this person helps, see rescue.go
 	Replacing  *replacing            `json:"replacing,omitempty"`
-	Recovery   []byte                `json:"recovery,omitempty"` // for the new printed code, until it is on the backup drive
-	Asking     map[string]*friend    `json:"asking,omitempty"`   // wait for an adult, by fingerprint
+	Asking     map[string]*friend    `json:"asking,omitempty"` // wait for an adult, by fingerprint
 }
 
 // BackupPlan says what to back up, where to, and how often.

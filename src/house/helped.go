@@ -11,6 +11,7 @@ import (
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 )
@@ -99,6 +100,9 @@ func (h *House) ImportWithFriends(storeDir, password, join string) (string, erro
 	if got == nil {
 		return "", errors.New("two friends need to answer first")
 	}
+	if id, err := h.letBackIn(got.Identity, got.Seed, password); id != "" || err != nil {
+		return id, errors.Join(err, h.doneAsking(err))
+	}
 	id, err := h.enter(join, password, func(s home.Home) error {
 		return s.RecoverWith(got.Identity, got.Seed, storeDir, got.Lists)
 	})
@@ -106,6 +110,45 @@ func (h *House) ImportWithFriends(storeDir, password, join string) (string, erro
 		return "", err
 	}
 	return id, os.Remove(h.askingFile())
+}
+
+func (h *House) doneAsking(err error) error {
+	if err != nil {
+		return nil
+	}
+	return os.Remove(h.askingFile())
+}
+
+// letBackIn gives someone who still has their section here a new password. It
+// returns nothing if they have none here.
+func (h *House) letBackIn(who *identity.Identity, seed []byte, password string) (string, error) {
+	h.changing.Lock()
+	defer h.changing.Unlock()
+	print, err := who.Contact().Fingerprint()
+	if err != nil {
+		return "", err
+	}
+	for _, p := range h.People() {
+		if p.Fingerprint != print || p.NeedsLock {
+			continue
+		}
+		section, err := h.section(p.ID)
+		if err != nil {
+			return "", err
+		}
+		if err := section.ResetPassword(who, seed, password); err != nil {
+			return "", err
+		}
+		h.mu.Lock()
+		delete(h.tries, p.ID)
+		delete(h.nextTry, p.ID)
+		h.mu.Unlock()
+		if b, err := h.Box(p.ID); err == nil {
+			_ = b.SavePassword() // else the next backup does
+		}
+		return p.ID, nil
+	}
+	return "", nil
 }
 
 // FinishReplacing switches a section to its new identity.

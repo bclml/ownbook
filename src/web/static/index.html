@@ -12,6 +12,7 @@
 <script src="start.js" defer></script>
 <script src="replies.js" defer></script>
 <script src="social.js" defer></script>
+<script src="film.js" defer></script>
 <script src="library.js" defer></script>
 <script src="albums.js" defer></script>
 <script src="care.js" defer></script>
@@ -42,6 +43,8 @@
 <script src="radio.js" defer></script>
 <script src="watch.js" defer></script>
 <script src="recovery.js" defer></script>
+<script src="rescue.js" defer></script>
+<script src="visitors.js" defer></script>
 <script src="online.js" defer></script>
 <script src="scan.js" defer></script>
 <script src="phone.js" defer></script>
@@ -105,20 +108,8 @@
     <label for="signin-password">Password</label>
     <input id="signin-password" name="password" type="password" required autocomplete="current-password">
     <button class="go">Sign in</button>
-    <button type="button" class="quiet box-only" id="forgot">Forgot password?</button>
+    <button type="button" class="quiet" id="forgot">Forgot password?</button>
     <button type="button" class="quiet back">Switch person</button>
-  </form>
-  <form id="reset" hidden>
-    <h1>Reset your password</h1>
-    <p>You need the recovery code you wrote down.</p>
-    <label for="reset-code">Recovery code</label>
-    <input id="reset-code" name="code" required autocomplete="off" spellcheck="false">
-    <label for="reset-store">Folder with your backup</label>
-    <input id="reset-store" name="store" required spellcheck="false">
-    <label for="reset-password">New password</label>
-    <input id="reset-password" name="password" type="password" required minlength="10" autocomplete="new-password">
-    <button class="go">Reset password</button>
-    <button type="button" class="quiet back">Go back</button>
   </form>
   <form id="moved" hidden>
     <h1>You moved to another box</h1>
@@ -145,8 +136,10 @@
       <p>Ownbook keeps your photos, files and chats safe at home, on your own computer. No company gets to see them.</p>
       <input id="setup-name" name="name" required maxlength="60" autocomplete="name" aria-label="Your name">
       <div id="join-box" hidden>
-        <label for="setup-join">Join code, from the person who runs this box</label>
-        <input id="setup-join" name="join" autocomplete="off" spellcheck="false">
+        <p>The person who runs this box has to let you in. Press Next to ask them.</p>
+        <p id="join-wait" role="status"></p>
+        <details><summary>They gave me a code</summary><label for="setup-join">Join code</label>
+        <input id="setup-join" name="join" autocomplete="off" spellcheck="false"></details>
         <p class="small">Only join a box run by someone you trust. Ownbook won't show them your things, but someone who controls this computer could change Ownbook.</p>
       </div>
     </div>
@@ -154,6 +147,8 @@
       <h1>Choose a password</h1>
       <p>At least 10 characters. A few random words are strong and easy to remember.</p>
       <input id="setup-password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-label="Password">
+      <label for="setup-again">Type it again</label><input id="setup-again" type="password" required autocomplete="new-password">
+      <p class="small">It also brings everything back if this device breaks. Nobody can look it up for you, so keep it somewhere safe.</p>
       <label class="check"><input type="checkbox" id="show-password"> Show password</label>
     </div>
     <div data-step hidden>
@@ -196,10 +191,11 @@
     <div id="recover-found" class="cards"></div>
     <label for="recover-store">Folder with your backup, or the one you moved out with</label>
     <input id="recover-store" name="store" required spellcheck="false">
-    <label for="recover-code">Recovery code</label>
-    <input id="recover-code" name="code" required spellcheck="false" autocomplete="off">
-    <label for="recover-password">New password for this box</label>
-    <input id="recover-password" name="password" type="password" required minlength="10" autocomplete="new-password">
+    <label for="recover-password">Your password</label>
+    <input id="recover-password" name="password" type="password" required minlength="10" autocomplete="current-password">
+    <p class="small">If you changed it after your last backup, use the one from before.</p>
+    <details><summary>My backup is older</summary><p>Before version 0.1.6, a backup opened with a recovery code on paper. Type it here. The password above is then your new one.</p>
+      <label for="recover-code">Recovery code</label><input id="recover-code" name="code" spellcheck="false" autocomplete="off"></details>
     <div id="recover-join-box" hidden>
       <label for="recover-join">Join code, from the person who runs this box</label>
       <input id="recover-join" name="join" autocomplete="off" spellcheck="false">
@@ -212,7 +208,22 @@
     </details>
     <p class="small">Make sure your old box is off, or has moved out. Two at once would lose messages.</p>
     <button class="go">Restore</button>
-    <button type="button" class="quiet" id="lost-code">I lost my code</button>
+    <button type="button" class="quiet" id="lost-code">I forgot my password</button>
+    <button type="button" class="quiet back">Go back</button>
+  </form>
+  <form id="rescue" hidden>
+    <h1>Forgot your password?</h1>
+    <div id="rescue-pick"><p>Choose someone to help. Their Ownbook then shows them a PIN with six numbers.</p><div id="rescue-who" class="people"></div></div>
+    <p id="rescue-busy" role="status"></p>
+    <div id="rescue-pin" hidden>
+      <p><b id="rescue-name"></b> can see a PIN now. Meet or call them, and ask for it. It is good for half an hour.</p>
+      <label for="rescue-code">PIN</label><input id="rescue-code" name="pin" inputmode="numeric" maxlength="7" autocomplete="one-time-code">
+      <label for="rescue-password">New password</label><input id="rescue-password" name="password" type="password" minlength="10" autocomplete="new-password">
+      <label for="rescue-again">Type it again</label><input id="rescue-again" type="password" autocomplete="new-password">
+      <button class="go">Let me in</button>
+    </div>
+    <p id="rescue-none" hidden>You haven't chosen anyone who can help. Without your password, nobody can open your account, and neither can we.</p>
+    <button type="button" class="quiet box-only" id="rescue-three">Ask my three trusted friends instead</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <form id="friends-help" hidden>
@@ -233,13 +244,6 @@
     </div>
     <button type="button" class="quiet back">Go back</button>
   </form>
-  <section id="paper" hidden>
-    <h1>Save your recovery code</h1>
-    <p>Write it on paper. It gets everything back if this device breaks, and it won't be shown again.</p>
-    <output id="code"></output>
-    <label class="check"><input type="checkbox" id="code-done"> I've written it down</label>
-    <button id="code-next" class="go" disabled>Done</button>
-  </section>
 </main>
 
 <div id="app" hidden>
@@ -247,6 +251,8 @@
   <div id="rooms">
   <button type="button" id="ask-open">Ask</button>
   <p id="update-bar" hidden><span></span><a href="#house" class="button">Update</a></p>
+  <div id="pleas"></div>
+  <div id="joiners"></div>
   <p id="drives-bad" class="warning" hidden><span></span><a href="#gear">See Hardware</a></p>
   <h1 id="title"></h1>
   <section id="safe">
@@ -372,6 +378,7 @@
           <li><a href="https://takeout.google.com" target="_blank" rel="noreferrer">Google</a>: photos, Drive and YouTube. Choose zip files.</li>
           <li><a href="https://accountscenter.facebook.com/info_and_permissions/dyi" target="_blank" rel="noreferrer">Facebook and Instagram</a>: choose the JSON format and high quality, or dates and albums are lost.</li>
           <li>TikTok: in the app, open Settings, Account, then Download your data. Choose JSON.</li>
+          <li><a href="https://www.reddit.com/settings/data-request" target="_blank" rel="noreferrer noopener">Reddit</a>: your posts, comments, messages and saved posts. Reddit sends you a message when the zip file is ready.</li>
           <li>X: open Settings, Your account, then Download an archive of your data.</li>
         </ul>
       </details>
@@ -402,6 +409,7 @@
         <div id="online-app"><p class="small">This site only lets registered programs in, and Ownbook is not registered there yet. You can use your own registration, or the easier way above. When you register, give this as the redirect address: <b id="online-back"></b></p>
           <label for="online-app-id">Client ID</label><input id="online-app-id" name="appId" autocomplete="off" spellcheck="false">
           <label for="online-app-key">Client secret, if you got one</label><input id="online-app-key" name="appKey" type="password" autocomplete="off"></div>
+        <p id="online-reddit" hidden><a href="https://www.reddit.com/settings/data-request" target="_blank" rel="noreferrer noopener">Ask Reddit for your data</a></p>
         <button>Connect</button></form>
       <form id="online-finish" class="wizard" hidden><p><a id="online-page" target="_blank" rel="noopener noreferrer">Open the site and allow Ownbook</a>. You then come to a page that says "Almost done".</p>
         <label for="online-code">Paste that page's address here</label><input id="online-code" name="code" required autocomplete="off" spellcheck="false"><button class="go">Finish</button></form>
@@ -802,7 +810,18 @@
     <ul id="housemates" class="faces"></ul>
     <p id="asked-to-leave" class="warning" hidden></p>
     <p id="space" class="small"></p>
-    <div id="runner-only"><button type="button" id="make-join">Add a person</button><label class="check"><input type="checkbox" id="join-young"> This is a young person, and I approve their new friends</label><output id="join-made" hidden></output><p class="small" id="join-help" hidden>Give them this code. On this computer, they choose "Join this box". It works once, for one day.</p></div>
+    <div id="runner-only"><button type="button" id="make-join">Add a person</button><label class="check"><input type="checkbox" id="join-young"> This is a young person, and I approve their new friends</label><div id="join-can"></div><output id="join-made" hidden></output><p class="small" id="join-help" hidden>Give them this code. On this computer, they choose "Join this box". It works once, for one day.</p></div>
+    <details id="visitors" hidden><summary>Guests at home</summary>
+      <p>Visitors on your Wi-Fi can use what you tick here. They need no account, and you don't have to allow them one by one. Nothing else on the box can be reached from there.</p>
+      <form id="visitors-form">
+        <label class="check"><input type="checkbox" name="music"> Listen to my music</label>
+        <label class="check"><input type="checkbox" name="leave"> Leave photos and videos for me</label>
+        <div id="visitors-things"></div>
+        <details><summary>Show photos and videos</summary><div id="visitors-albums"></div></details>
+        <button class="go" id="visitors-save"></button> <button type="button" class="quiet" id="visitors-off" hidden>Switch off</button>
+      </form>
+      <div id="visitors-on" hidden><p>Guests scan this, or type <b id="visitors-address"></b> in any browser.</p><canvas id="visitors-qr" class="qr"></canvas><p class="small">This page isn't encrypted, so others on your Wi-Fi could see what guests do there. It doesn't work from the internet.</p></div>
+    </details>
     <div id="running" class="box-only" hidden><h2>People you run this box for</h2><p class="small">You can't see anything of theirs.</p><div id="running-people"></div></div>
     <div id="machine" hidden>
       <h2>This machine</h2>
@@ -847,14 +866,18 @@
       <label class="check"><input type="checkbox" id="same-help"> Let this computer help my box</label>
       <p class="small">It reads files so that search finds more, turns speech into text, makes smaller videos, and keeps a locked copy of your backup. Your box picks what it is good at.</p></div>
     <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
+    <h2>If you forget your password</h2>
+    <p>Choose friends or family who can let you back in. One of them is enough. They see a PIN, and give it to you once they are sure it's you. They can't open your account or see your things.</p>
+    <p id="rescue-now"></p>
+    <form id="rescue-set"><div id="rescue-people" class="people faces"></div>
+      <label for="rescue-sure">Your password</label><input id="rescue-sure" name="password" type="password" required autocomplete="current-password"><button>Save</button></form>
     <h2>If you lose your box</h2>
-    <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>
     <p id="needs-new" class="lead" hidden>You came back with your friends' help. Make a new identity now, in case someone has your old box.</p>
     <details><summary>Friends who can help you back in</summary>
-      <p>Choose three friends you really trust. If you lose your box and your code, any two of them can get your account back together. One alone can't, and none of them can see your things.</p>
+      <p>Choose three friends you really trust. If you lose your box and forget your password, any two of them can get your account back together. One alone can't, and none of them can see your things.</p>
       <p id="trusted-now"></p>
       <form id="trusted"><div id="trusted-people" class="people faces"></div>
-        <label for="trusted-code">Your recovery code</label><input id="trusted-code" name="code" required autocomplete="off" spellcheck="false"><button>Save</button></form>
+        <label for="trusted-password">Your password</label><input id="trusted-password" name="password" type="password" required autocomplete="current-password"><button>Save</button></form>
     </details>
     <form id="heir" class="wizard" hidden><h2>When I'm gone</h2><p>Two of your trusted friends can open your section together. Tell them for whom. Nothing opens by itself.</p>
       <label>Who may have it<input name="who" maxlength="100" placeholder="My sister Ana"></label><label>After how long without a sign of me<select name="months"><option value="3">3 months</option><option value="6">6 months</option><option value="12">a year</option><option value="24">2 years</option></select></label>
@@ -905,23 +928,20 @@
     <h2>Your box</h2>
     <details id="stolen"><summary>My box was stolen</summary>
       <p>Whoever has it could pretend to be you. This gives you a new identity, and tells your friends' boxes to stop trusting the old one. Your friends, messages and files stay. Do this on your new box.</p>
-      <form id="replace-begin"><div id="replace-code-box"><label for="replace-code">Your recovery code</label><input id="replace-code" name="code" autocomplete="off" spellcheck="false"></div><button class="danger">Make a new identity</button></form>
-      <div id="new-code-box" hidden><h2>Your new recovery code</h2><p>Write it on paper. It won't be shown again, and the old one stops working.</p><output id="new-code"></output><button type="button" id="new-code-done">I've written it down</button></div>
+      <form id="replace-begin"><label for="replace-first">Your password</label><input id="replace-first" name="password" type="password" required autocomplete="current-password"><button class="danger">Make a new identity</button></form>
       <form id="replace-finish" hidden><p id="replace-progress"></p><label for="replace-password">Password</label><input id="replace-password" name="password" type="password" required autocomplete="current-password"><button class="go">Finish</button></form>
     </details>
     <details><summary>Move to another box</summary>
       <form id="move-over"><p><b>Send it to a box in this home.</b> You get a code to enter there, where you choose <b>I already have an account</b>. Your account stops here while it moves. Nothing is deleted.</p>
         <label for="over-password">Password</label><input id="over-password" name="password" type="password" required autocomplete="current-password">
-        <label class="check"><input type="checkbox" required> I have my recovery code</label>
         <button class="go">Send my account</button></form>
       <div id="over-code" hidden><label for="over-text">Code for the new box, good for one day. Keep this box on.</label><textarea id="over-text" rows="4" readonly></textarea><button type="button" data-copy="over-text">Copy</button> <button type="button" id="over-done">Done</button></div>
       <form id="move-out" class="box-only">
-        <p><b>Or put it on a drive.</b> This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your recovery code. Your friends don't have to add you again.</p>
+        <p><b>Or put it on a drive.</b> This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your password. Your friends don't have to add you again.</p>
         <p>Your account then stops on this box. Nothing is deleted.</p>
         <label>Which drive?</label><div id="move-drives" class="cards"></div>
         <label for="move-into">Folder</label><input id="move-into" name="into" required spellcheck="false">
         <label for="move-password">Password</label><input id="move-password" name="password" type="password" required autocomplete="current-password">
-        <label class="check"><input type="checkbox" required> I have my recovery code</label>
         <button class="go">Move my account</button>
       </form>
     </details>

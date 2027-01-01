@@ -39,6 +39,8 @@ function drawOnlineForm() {
   if (!site) return;
   $("#online-help").textContent = site.ready ? "You sign in on the site's own page. Ownbook never sees your password." : site.help;
   for (const need of ["server", "user", "secret", "app"]) $("#online-" + need).hidden = !site.needs.includes(need) || need === "app" && site.ready;
+  $("#online-connect button").hidden = Boolean(site.byHand);
+  $("#online-reddit").hidden = site.id !== "reddit";
   $("#online-back").textContent = online.back;
 }
 $("#online-site").onchange = drawOnlineForm;

@@ -74,7 +74,7 @@ func behindRouter(t *testing.T, name, service string) *starlinkHome {
 	t.Helper()
 	dir := t.TempDir()
 	h := &starlinkHome{home: must(home.At(filepath.Join(dir, "home")))}
-	must(h.home.Setup(name, filepath.Join(dir, "store")))
+	check(t, h.home.Setup(name, filepath.Join(dir, "store"), "a long password"))
 	h.options = box.Options{STUN: service, Every: 300 * time.Millisecond}
 	h.restart(t)
 	t.Cleanup(func() { h.Close() })

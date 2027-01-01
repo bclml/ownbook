@@ -14,15 +14,24 @@ const postPages = [
   ["Facebook", null], // takes no text from elsewhere
   ["Bluesky", (text) => "https://bsky.app/intent/compose?text=" + text],
   ["Threads", (text) => "https://www.threads.net/intent/post?text=" + text],
-  ["Reddit", (text) => "https://www.reddit.com/submit?type=TEXT&title=" + text],
+  ["Reddit", null, redditPage],
   ["WhatsApp", (text) => "https://wa.me/?text=" + text],
 ];
+// redditPage fills in a new post on Reddit, which wants a title and then the text.
+function redditPage(text) {
+  const [first, ...rest] = text.split("\n"), link = text.match(/https:\/\/\S+/)?.[0];
+  const title = [...first.replace(link ?? "", "").trim()], body = rest.join("\n").trim();
+  // A short post with a link becomes a link post.
+  const q = link && !body && title.length <= 300 ? { type: "LINK", title: title.join(""), url: link }
+    : title.length <= 300 && !link ? { type: "TEXT", title: title.join(""), text: body } : { type: "TEXT", text };
+  return "https://www.reddit.com/submit?" + new URLSearchParams(q);
+}
 function copyText(text) { return navigator.clipboard.writeText(text).then(() => true, () => false); }
-for (const [name, address] of postPages) {
+for (const [name, address, page] of postPages) {
   const button = el("button", { type: "button", textContent: name });
   button.onclick = () => {
     const text = $("#post-body").value.trim();
-    window.open(address ? address(encodeURIComponent(text)) : "https://www.facebook.com/", "_blank", "noopener,noreferrer");
+    window.open(page ? page(text) : address ? address(encodeURIComponent(text)) : "https://www.facebook.com/", "_blank", "noopener,noreferrer");
     attempt(null, async () => {
       const copied = text && await copyText(text);
       notice(`${name} is open. ${copied ? "Your text is copied too. " : ""}${attached.length ? "Add your photos there, and press Post." : "Check it, and press Post there."}`);

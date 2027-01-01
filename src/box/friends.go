@@ -193,7 +193,7 @@ func (b *Box) Remove(id string) error {
 	if err := b.node.RemoveFriend(c); err != nil {
 		return err
 	}
-	return b.change(func(st *settings) error { delete(st.Friends, id); return nil })
+	return errors.Join(b.forgetRescue(id), b.change(func(st *settings) error { delete(st.Friends, id); return nil }))
 }
 
 func (b *Box) find(id string) (identity.Contact, error) {
@@ -329,7 +329,7 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 	}); err != nil || !moved {
 		return card, err
 	}
-	return card, b.node.SetReach(c, mesh.Reach{Endpoints: endpoints, Helper: card.Helper})
+	return card, errors.Join(b.node.SetReach(c, mesh.Reach{Endpoints: endpoints, Helper: card.Helper}), b.letAskersIn())
 }
 
 // heardFrom stops older notes from undoing what a friend just said directly.
@@ -386,6 +386,7 @@ func (b *Box) helloLoop(ctx context.Context) {
 				}
 			})
 		}
+		b.lookForAskers(ctx, &calls)
 		select {
 		case <-ctx.Done():
 			return

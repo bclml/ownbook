@@ -24,7 +24,7 @@ import (
 // A paused server is left alone, and its files still show.
 func TestPauseAServer(t *testing.T) {
 	t.Parallel()
-	b, _, _ := codedBox(t, "Ann")
+	b, _, _ := keptBox(t, "Ann")
 	defer b.Close()
 	folder := t.TempDir()
 	write(t, folder, "one.txt", "1")

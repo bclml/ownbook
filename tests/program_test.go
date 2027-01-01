@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -38,11 +37,7 @@ func TestStartAgainFromSecondCopyAndPaper(t *testing.T) {
 	write(t, at("photos"), "cat.jpg", "fur")
 	want := tree(t, at("photos"))
 
-	printed := ownbook("pc", "", "setup", "-name", "Alice", "-store", at("main"))
-	code := regexp.MustCompile(`([0-9A-Z]{4}-){8}[0-9A-Z]{4}`).FindString(printed)
-	if code == "" {
-		t.Fatalf("no recovery code printed:\n%s", printed)
-	}
+	ownbook("pc", "a long password\n", "setup", "-name", "Alice", "-store", at("main"))
 	ownbook("pc", "", "backup", "-store", at("main"), at("photos"))
 	ownbook("pc", "", "copy", "-store", at("main"), "-to", at("second"))
 	ownbook("pc", "", "check", "-store", at("second"))
@@ -50,7 +45,7 @@ func TestStartAgainFromSecondCopyAndPaper(t *testing.T) {
 	for _, lost := range []string{"pc", "main", "photos"} {
 		ok(t, os.RemoveAll(at(lost)))
 	}
-	ownbook("new-pc", strings.ToLower(code)+"\n", "recover", "-store", at("second"))
+	ownbook("new-pc", "a long password\n", "recover", "-store", at("second"))
 	ownbook("new-pc", "", "restore", "-store", at("second"), "-to", at("back"))
 	same(t, tree(t, at("back")), want)
 }

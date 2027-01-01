@@ -37,7 +37,7 @@ func TestFriendKeepsACopy(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	in := func(name string) string { return filepath.Join(dir, name) }
-	ann, annHome, code := codedBox(t, "Ann")
+	ann, annHome, password := keptBox(t, "Ann")
 	bob, _ := newBox(t, "Bob")
 	cat, _ := newBox(t, "Cat")
 	defer func() { ann.Close() }()
@@ -83,15 +83,15 @@ func TestFriendKeepsACopy(t *testing.T) {
 		return err
 	}))
 
-	// It comes back, also after stopping half way, and opens with the code.
+	// It comes back, also after stopping half way, and opens with the password.
 	check(t, os.MkdirAll(in("back"), 0o700))
 	check(t, ann.BringBack(t.Context(), bobID, in("back")))
 	check(t, ann.Close())
 	_ = annHome
 	h := openHouse(t, in("new"))
-	id, err := h.Import(in("back"), code, "ann's new password", "")
+	id, err := h.Import(in("back"), password, "", "")
 	check(t, err)
-	check(t, h.SignIn(id, "ann's new password"))
+	check(t, h.SignIn(id, password))
 	again := must(h.Box(id))
 	snaps := must(again.Versions())
 	if len(snaps) == 0 {
@@ -194,7 +194,7 @@ func TestMoveStraightToAnotherBox(t *testing.T) {
 	dir := t.TempDir()
 	in := func(name string) string { return filepath.Join(dir, name) }
 	old, fresh := openHouse(t, in("old")), openHouse(t, in("new"))
-	id, code, err := old.Add("Ann", in("store"), "ann's password", "")
+	id, err := old.Add("Ann", in("store"), "ann's password", "")
 	check(t, err)
 	check(t, old.SignIn(id, "ann's password"))
 	check(t, must(old.Box(id)).SetPlan(box.BackupPlan{Store: in("store")}))
@@ -215,9 +215,9 @@ func TestMoveStraightToAnotherBox(t *testing.T) {
 		t.Error("a guess opened it")
 	}
 	check(t, fresh.Bring(t.Context(), over, "", in("moved"), none))
-	now, err := fresh.Import(in("moved"), code.String(), "another password", "")
+	now, err := fresh.Import(in("moved"), "ann's password", "", "")
 	check(t, err)
-	check(t, fresh.SignIn(now, "another password"))
+	check(t, fresh.SignIn(now, "ann's password"))
 	if feed := must(fresh.Box(now)).Talk().Feed(); len(feed) != 1 || feed[0].Body != "before the move" {
 		t.Errorf("%+v", feed)
 	}

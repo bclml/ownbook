@@ -67,6 +67,17 @@ func (s *Server) uploads(mux *http.ServeMux) {
 		}
 		answer(w, http.StatusOK, named{id})
 	})
+	mux.HandleFunc("POST /api/library/picture", func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.house.Box(signedIn(r.Context()))
+		if err == nil {
+			err = b.KeepFilmPicture(r.URL.Query().Get("id"), r.Body)
+		}
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		answer(w, http.StatusOK, none{})
+	})
 	mux.HandleFunc("GET /api/whoami", func(w http.ResponseWriter, r *http.Request) {
 		id := signedIn(r.Context())
 		if _, err := s.house.Box(id); err != nil {

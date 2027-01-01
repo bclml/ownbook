@@ -137,6 +137,9 @@ func (b *Box) SetPlan(p BackupPlan) error {
 	})
 }
 
+// BackupFeature is what whoever runs the box can switch off for a person.
+const BackupFeature = "backup"
+
 func (b *Box) backupLoop(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
@@ -191,13 +194,13 @@ func (b *Box) BackUp(ctx context.Context, once ...string) error {
 		if store, err := b.mainStore(); err != nil {
 			note("Backup drive: %v", err)
 		} else {
-			if err := b.saveRecovery(); err != nil {
-				note("Your new recovery code: %v", err)
-			}
 			if err := b.home.Pack(store); err != nil {
 				note("Friends and messages: %v", err)
 			}
 			folders, meter := slices.Concat(plan.Folders, once), &backup.Meter{}
+			if b.opts.May != nil && !b.opts.May(BackupFeature) {
+				folders = nil // the account itself is still kept safe
+			}
 			b.mu.Lock()
 			b.meter = meter
 			b.mu.Unlock()
@@ -331,6 +334,9 @@ func PackUp(h home.Home) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("open your backup: %w", err)
 	}
+	if err := h.SaveLocked(to); err != nil {
+		return "", err
+	}
 	if _, err := backup.LoadRecovery(s.Backup.Store); err != nil {
 		return "", fmt.Errorf("your backup has no recovery file: %w", err)
 	}
@@ -338,7 +344,7 @@ func PackUp(h home.Home) (string, error) {
 }
 
 // Export puts a stopped box's whole section into an empty folder: every backup
-// version, friends, messages and the code-locked identity. It then reads all of
+// version, friends, messages and the locked identity. It then reads all of
 // it back to check it.
 func Export(ctx context.Context, h home.Home, dir string) error {
 	if !filepath.IsAbs(dir) {
@@ -358,6 +364,9 @@ func Export(ctx context.Context, h home.Home, dir string) error {
 	}
 	if _, err := backup.LoadRecovery(s.Backup.Store); err != nil {
 		return fmt.Errorf("your backup has no recovery file: %w", err)
+	}
+	if err := h.SaveLocked(from); err != nil {
+		return err
 	}
 	to, err := h.OpenOrCreate(dir) // an unfinished copy can be continued
 	if err != nil {

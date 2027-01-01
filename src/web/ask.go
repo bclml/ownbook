@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"path/filepath"
 
 	"github.com/bclml/ownbook/src/ask"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/hardware"
+	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/smart"
 	"github.com/bclml/ownbook/src/speech"
 )
@@ -53,8 +53,8 @@ func (s *Server) hear(ctx context.Context, b *box.Box, wav []byte) (string, erro
 }
 
 // asking adds requests in plain words, and the lights and plugs at home.
-func (s *Server) asking(mux *http.ServeMux) {
-	things, ear := smart.Open(filepath.Join(s.house.Root(), "smart.json")), s.ear
+func (s *Server) asking(mux *http.ServeMux, things *smart.Home) {
+	ear := s.ear
 	act(s, mux, "ask", func(ctx context.Context, b *box.Box, in askRequest) (out asked, err error) {
 		if len(in.Sound) > 0 {
 			if in.Words, err = s.hear(ctx, b, in.Sound); err != nil {
@@ -65,7 +65,9 @@ func (s *Server) asking(mux *http.ServeMux) {
 			}
 		}
 		w := ask.World{}
-		w.Things, w.Scenes = things.List()
+		if s.house.May(signedIn(ctx), house.Smart) {
+			w.Things, w.Scenes = things.List()
+		}
 		friends, err := b.Friends()
 		if err != nil {
 			return out, err

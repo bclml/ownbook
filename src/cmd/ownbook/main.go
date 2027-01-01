@@ -17,6 +17,7 @@ import (
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/identity"
 )
 
 const defaultListen = "[::]:4747"
@@ -34,7 +35,7 @@ Or use the backup by itself:
   ownbook check    -store DIR                  read everything and look for damage
   ownbook repair   -store DIR -from DIR        fix damage using the other copy
   ownbook restore  -store DIR -to DIR [-snapshot ID] [-path PATH]
-  ownbook recover  -store DIR                  get your identity back with the printed code
+  ownbook recover  -store DIR                  get your identity back with your password
 
 For creators, on a server with its own web address:
   ownbook channel -domain DOMAIN               run a public video channel
@@ -197,12 +198,15 @@ func (o *options) signIn() error {
 func (o options) open(dir string) (*backup.Store, error) { return o.home.Open(dir) }
 
 func setup(_ context.Context, o options) error {
-	code, err := o.home.Setup(o.name, o.store)
-	if err != nil {
+	fmt.Fprint(o.out, "Choose a password, with at least 10 characters: ")
+	typed, err := bufio.NewReader(o.in).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}
-	fmt.Fprintf(o.out, "Write this recovery code on paper. It is shown only once:\n\n    %s\n\n", code)
-	fmt.Fprintln(o.out, "With this code and any copy of the store, you can get everything back.")
+	if err := o.home.Setup(o.name, o.store, strings.TrimRight(typed, "\r\n")); err != nil {
+		return err
+	}
+	fmt.Fprintln(o.out, "\nWith this password and any copy of the store, you can get everything back.")
 	fmt.Fprintln(o.out, "Without it, losing this computer means losing your backups.")
 	return nil
 }
@@ -362,12 +366,20 @@ func onlySource(store *backup.Store) (backup.Snapshot, error) {
 }
 
 func recoverIdentity(_ context.Context, o options) error {
-	fmt.Fprint(o.out, "Recovery code: ")
-	typed, err := bufio.NewReader(o.in).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return err
+	in, lines := bufio.NewReader(o.in), [2]string{}
+	id, err := (*identity.Identity)(nil), home.ErrOldBackup
+	for i, question := range []string{"Password: ", "Recovery code, as this backup is from an older Ownbook: "} {
+		if !errors.Is(err, home.ErrOldBackup) {
+			break
+		}
+		fmt.Fprint(o.out, question)
+		typed, problem := in.ReadString('\n')
+		if problem != nil && !errors.Is(problem, io.EOF) {
+			return problem
+		}
+		lines[i] = strings.TrimRight(typed, "\r\n")
+		id, err = o.home.Recover(o.store, lines[0], lines[1])
 	}
-	id, err := o.home.Recover(o.store, typed)
 	if err != nil {
 		return err
 	}

@@ -40,7 +40,7 @@ func newBox(t *testing.T, name string) (*box.Box, home.Home) {
 	t.Helper()
 	dir := t.TempDir()
 	h := must(home.At(filepath.Join(dir, "home")))
-	must(h.Setup(name, filepath.Join(dir, "store")))
+	check(t, h.Setup(name, filepath.Join(dir, "store"), "a long password"))
 	return startBox(t, h, freePort(t)), h
 }
 
@@ -215,9 +215,9 @@ func TestOwnersPage(t *testing.T) {
 		}
 	}
 
-	var made struct{ Code, Warning string }
+	var made struct{ Warning string }
 	check(t, b.do("setup", map[string]string{"name": "Alice", "store": filepath.Join(dir, "store"), "password": "correct horse"}, &made))
-	if len(made.Code) != 44 || made.Warning != "" {
+	if made.Warning != "" {
 		t.Fatalf("%+v", made)
 	}
 	// The page's script expects lists, even when they are empty.

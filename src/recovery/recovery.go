@@ -1,4 +1,7 @@
-// Package recovery locks a backup of an identity with a code printed on paper.
+// Package recovery lets friends bring an identity back together.
+//
+// It also opens backups from before version 0.1.6, which were locked with a
+// code printed on paper. The password does that now, see package home.
 package recovery
 
 import (
@@ -87,6 +90,9 @@ func (c Code) Seal(plain []byte) ([]byte, error) {
 	}
 	return aead.Seal(append([]byte(header), salt...), nil, plain, []byte(header)), nil
 }
+
+// Coded reports whether a backup was locked with a printed code.
+func Coded(sealed []byte) bool { return bytes.HasPrefix(sealed, []byte(header)) }
 
 // Open decrypts a backup made by Seal.
 func (c Code) Open(sealed []byte) ([]byte, error) {

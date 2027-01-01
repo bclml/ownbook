@@ -1,6 +1,6 @@
 "use strict";
 // Everything before someone is inside: who are you, secret words, moving in.
-const startScreens = ["who", "signin", "reset", "moved", "welcome", "setup", "link", "away", "recover", "friends-help", "paper"];
+const startScreens = ["who", "signin", "moved", "welcome", "setup", "link", "away", "recover", "rescue", "friends-help"];
 let chosen = null; // the person who was tapped
 let step = 0;
 
@@ -87,36 +87,46 @@ onSubmit("#setup", async (form, { name, password, folder, join }) => {
     wrong.reportValidity();
     return;
   }
-  if (step === 0 && page.people.length && !join.trim()) throw new Error("Ask the person who runs this box for a join code.");
+  if (step === 0 && page.people.length && !join.trim()) {
+    join = $("#setup-join").value = await askToJoin(name);
+    if (!join) return; // they went somewhere else meanwhile
+  }
   if (step === 1 && !page.remote) {
     const where = [...parts[2].children].filter((part) => !part.matches(".check,h1")); // chosen already on a shared box
     where.forEach((part) => { part.hidden = Boolean(page.placed); });
     $("h1", parts[2]).textContent = page.placed ? "Back up your files?" : "Where should backups go?";
     if (!page.placed) await offerDrives($("#setup-drives"), $("#setup-folder"), name);
   }
+  if (step === 1 && password !== $("#setup-again").value) throw new Error("The two passwords are not the same.");
   if (step < parts.length - 1) return showStep(step + 1);
   const result = await call("setup", { name: name.trim(), password, folder, join: join.trim().toUpperCase() });
   backUpAll = !page.remote && !inApp && $("#setup-all").checked;
   form.reset();
-  $("#code").textContent = result.code;
-  screen("paper");
-  if (result.warning) notice(result.warning);
-});
-$("#show-password").onchange = (event) => { $("#setup-password").type = event.target.checked ? "text" : "password"; };
-$("#code-done").onchange = (event) => { $("#code-next").disabled = !event.target.checked; };
-$("#code-next").onclick = () => attempt(null, async () => {
-  $("#code").textContent = "";
-  $("#code-done").checked = false;
-  $("#code-next").disabled = true;
-  screen("who");
   await comeIn("safe");
+  if (result.warning) notice(result.warning);
   if (!backUpAll) return;
   backUpAll = false;
   const folders = places.folders.map((f) => f.path);
   if (folders.length) await changePlan({ folders });
   $("#safe-now").click();
 });
-
+// askToJoin waits until whoever runs the box lets this person in.
+async function askToJoin(name) {
+  const { code: secret } = await call("join-ask", { name });
+  const runs = page.people.find((p) => p.runner)?.name ?? "the person who runs this box";
+  $("#join-wait").textContent = `Waiting for ${runs} to let you in. They see your question in their Ownbook.`;
+  try {
+    while (shownScreen() === "setup" && step === 0) {
+      const { code } = await call("join-wait", { code: secret });
+      if (code) return code;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+    return "";
+  } finally {
+    $("#join-wait").textContent = "";
+  }
+}
+$("#show-password").onchange = (event) => { $("#setup-password").type = $("#setup-again").type = event.target.checked ? "text" : "password"; };
 // comeIn opens the app, or goes back to the start if that isn't possible yet.
 async function comeIn(view = "news") {
   location.hash = view;
@@ -127,11 +137,6 @@ async function comeIn(view = "news") {
 
 onSubmit("#signin", async (form, { password }) => {
   await call(chosen.needsLock ? "first" : "signin", { id: chosen.id, password });
-  form.reset();
-  await comeIn();
-});
-onSubmit("#reset", async (form, { code, store, password }) => {
-  await call("reset", { id: chosen.id, code, store: store.trim(), password });
   form.reset();
   await comeIn();
 });
@@ -198,7 +203,6 @@ for (const button of document.querySelectorAll(".unlink")) {
     attempt(button, async () => { await call("unlink", {}); location.replace(location.pathname); });
   };
 }
-$("#forgot").onclick = () => screen("reset");
 for (const button of document.querySelectorAll("#start .back")) {
   button.onclick = () => {
     if (shownScreen() === "setup" && step > 0) return showStep(step - 1);

@@ -10,7 +10,6 @@ import (
 
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 )
 
@@ -64,20 +63,20 @@ func (h Home) Identity() (*identity.Identity, error) {
 }
 
 // save never replaces an identity that is already there.
-func (h Home) save(id *identity.Identity) error {
+func (h Home) save(id *identity.Identity, seed []byte) error {
 	if h.Ready() {
 		return fmt.Errorf("an identity already exists in %s", h.dir)
 	}
 	data, err := id.ExportPrivate()
 	path := h.keyFile()
 	if h.password != "" {
-		data, err = seal(id, h.password)
+		data, err = seal(id, seed, h.password)
 		path = h.lockedFile()
 	}
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(h.dir, 0o700); err != nil {
+	if err := errors.Join(os.MkdirAll(h.dir, 0o700), h.notePublic(seed)); err != nil {
 		return err
 	}
 	// In one step: half an identity would be worse than none.
@@ -87,52 +86,46 @@ func (h Home) save(id *identity.Identity) error {
 	return nil
 }
 
-// Setup creates an identity and a backup store, and returns the code to print.
-func (h Home) Setup(name, storeDir string) (recovery.Code, error) {
-	fail := func(err error) (recovery.Code, error) { return recovery.Code{}, err }
+// Setup creates an identity and a backup store that the password opens. The
+// identity on this computer is only locked too with WithPassword.
+func (h Home) Setup(name, storeDir, password string) error {
+	if err := CheckPassword(password); err != nil {
+		return err
+	}
 	if h.Ready() {
-		return fail(fmt.Errorf("an identity already exists in %s", h.dir))
+		return fmt.Errorf("an identity already exists in %s", h.dir)
 	}
 	id, err := identity.New(name)
 	if err != nil {
-		return fail(err)
+		return err
 	}
 	key, err := id.BackupKey()
 	if err != nil {
-		return fail(err)
+		return err
 	}
-	store, err := backup.Create(storeDir, key)
+	to, err := backup.Create(storeDir, key)
 	if err != nil {
-		return fail(err)
+		return err
 	}
-	secret, err := id.ExportPrivate()
+	seed := newSeed()
+	sealed, err := seal(id, seed, password)
 	if err != nil {
-		return fail(err)
+		return err
 	}
-	code, err := recovery.NewCode()
-	if err != nil {
-		return fail(err)
+	if err := to.SaveRecovery(sealed); err != nil {
+		return err
 	}
-	sealed, err := code.Seal(secret)
-	if err != nil {
-		return fail(err)
-	}
-	if err := store.SaveRecovery(sealed); err != nil {
-		return fail(err)
-	}
-	if err := errors.Join(os.MkdirAll(h.dir, 0o700), h.noteCode(code)); err != nil {
-		return fail(err)
-	}
-	return code, h.save(id)
+	return h.save(id, seed)
 }
 
-// Recover brings an identity back using a store and the printed code, along
-// with the friends and messages saved there.
-func (h Home) Recover(storeDir, typed string) (*identity.Identity, error) {
+// Recover brings an identity back using a store and the password, along with
+// the friends and messages saved there. Code is for backups from before the
+// password opened them.
+func (h Home) Recover(storeDir, password, code string) (*identity.Identity, error) {
 	if h.Ready() {
 		return nil, fmt.Errorf("an identity already exists in %s", h.dir)
 	}
-	id, err := openRecovery(storeDir, typed)
+	id, seed, err := openRecovery(storeDir, password, code)
 	if err != nil {
 		return nil, err
 	}
@@ -148,10 +141,7 @@ func (h Home) Recover(storeDir, typed string) (*identity.Identity, error) {
 	if err := h.unpack(from); err != nil {
 		return nil, fmt.Errorf("bring back friends and messages: %w", err)
 	}
-	if code, err := recovery.ParseCode(typed); err != nil || h.noteCode(code) != nil {
-		return nil, errors.Join(err, errors.New("could not save the code's public key"))
-	}
-	return id, h.save(id)
+	return id, h.save(id, seed)
 }
 
 // Open opens one of this person's stores.

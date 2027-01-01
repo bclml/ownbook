@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/bclml/ownbook/src/backup"
@@ -19,8 +22,9 @@ import (
 )
 
 const (
-	lockHeader = "OWNBOOK-PASSWORD-1\n"
-	saltSize   = 16
+	lockHeader    = "OWNBOOK-PASSWORD-2\n"
+	oldLockHeader = "OWNBOOK-PASSWORD-1\n" // only the identity
+	saltSize      = 16
 	// Argon2id settings: about a tenth of a second, and 64 MB for every guess.
 	lockTime, lockMemory, lockThreads = 3, 64 << 10, 4
 
@@ -64,8 +68,19 @@ func (h Home) WithPassword(password string) Home {
 	return h
 }
 
-func seal(id *identity.Identity, password string) ([]byte, error) {
+// secrets is what the password locks. The same locked file goes along with every
+// backup, so a backup folder and the password bring everything back.
+type secrets struct {
+	Identity []byte `json:"identity"`
+	Seed     []byte `json:"seed"` // of the key that may replace the identity, see replace.go
+}
+
+func seal(id *identity.Identity, seed []byte, password string) ([]byte, error) {
 	secret, err := id.ExportPrivate()
+	if err != nil {
+		return nil, err
+	}
+	plain, err := json.Marshal(secrets{secret, seed})
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +90,40 @@ func seal(id *identity.Identity, password string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return lock.Seal(append([]byte(lockHeader), salt...), nil, secret, []byte(lockHeader)), nil
+	return lock.Seal(append([]byte(lockHeader), salt...), nil, plain, []byte(lockHeader)), nil
+}
+
+// unseal opens what seal made. Files from before version 0.1.6 have no seed.
+func unseal(data []byte, password string) (*identity.Identity, []byte, error) {
+	header := lockHeader
+	rest, ok := bytes.CutPrefix(data, []byte(header))
+	if !ok {
+		header = oldLockHeader
+		rest, ok = bytes.CutPrefix(data, []byte(header))
+	}
+	if !ok || len(rest) < saltSize {
+		return nil, nil, errors.New("the locked identity is damaged")
+	}
+	if len(password) > maxPassword {
+		return nil, nil, ErrPassword
+	}
+	lock, err := passwordCipher(password, rest[:saltSize])
+	if err != nil {
+		return nil, nil, err
+	}
+	plain, err := lock.Open(nil, nil, rest[saltSize:], []byte(header))
+	if err != nil {
+		return nil, nil, ErrPassword
+	}
+	s := secrets{Identity: plain}
+	if header == lockHeader {
+		s = secrets{}
+		if err := json.Unmarshal(plain, &s); err != nil || len(s.Seed) != ed25519.SeedSize {
+			return nil, nil, errors.New("the locked identity is damaged")
+		}
+	}
+	id, err := identity.ImportPrivate(s.Identity)
+	return id, s.Seed, err
 }
 
 // Unlock returns a home that can use its identity.
@@ -84,35 +132,64 @@ func (h Home) Unlock(password string) (Home, error) {
 	if err != nil {
 		return h, err
 	}
-	rest, ok := bytes.CutPrefix(data, []byte(lockHeader))
-	if !ok || len(rest) < saltSize {
-		return h, errors.New("the locked identity is damaged")
-	}
-	if len(password) > maxPassword {
-		return h, ErrPassword
-	}
-	lock, err := passwordCipher(password, rest[:saltSize])
+	id, seed, err := unseal(data, password)
 	if err != nil {
 		return h, err
 	}
-	secret, err := lock.Open(nil, nil, rest[saltSize:], []byte(lockHeader))
-	if err != nil {
-		return h, ErrPassword
+	h.id = id
+	if seed == nil {
+		// From before the password replaced the printed recovery code.
+		err = h.lockAgain(nil, password)
 	}
-	h.id, err = identity.ImportPrivate(secret)
 	return h, err
 }
 
-// SetPassword locks the identity with a new password. The home must be unlocked.
-func (h Home) SetPassword(password string) error {
+// SetPassword locks the identity with a new password. The home must be
+// unlocked. Old is the password until now, or empty if there was none.
+func (h Home) SetPassword(old, password string) error {
 	if err := CheckPassword(password); err != nil {
 		return err
 	}
+	var seed []byte
+	if data, err := os.ReadFile(h.lockedFile()); err == nil {
+		if _, seed, err = unseal(data, old); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return h.lockAgain(seed, password)
+}
+
+// ResetPassword is for someone whose friends or family helped: they bring what
+// the forgotten password kept locked.
+func (h Home) ResetPassword(id *identity.Identity, seed []byte, password string) error {
+	if err := CheckPassword(password); err != nil {
+		return err
+	}
+	if !h.Protected() || len(seed) != ed25519.SeedSize {
+		return errors.New("this can't be reset here")
+	}
+	h.id = id
+	return h.lockAgain(seed, password)
+}
+
+// lockAgain writes the locked file. Without a seed it makes one.
+func (h Home) lockAgain(seed []byte, password string) error {
 	id, err := h.Identity()
 	if err != nil {
 		return err
 	}
-	data, err := seal(id, password)
+	if seed == nil {
+		if seed, err = h.oldSeed(); err != nil {
+			return err
+		}
+	}
+	// The public half goes first. If this is interrupted, it all happens again.
+	if err := h.notePublic(seed); err != nil {
+		return err
+	}
+	data, err := seal(id, seed, password)
 	if err != nil {
 		return err
 	}
@@ -125,36 +202,39 @@ func (h Home) SetPassword(password string) error {
 	return nil
 }
 
-// ResetPassword sets a new password using the printed code and a backup store.
-func (h Home) ResetPassword(storeDir, typed, password, fingerprint string) error {
-	id, err := openRecovery(storeDir, typed)
-	if err != nil {
-		return err
-	}
-	if got, err := id.Contact().Fingerprint(); err != nil || got != fingerprint {
-		return errors.Join(err, errors.New("that backup belongs to someone else"))
-	}
-	h.id = id
-	return h.SetPassword(password)
-}
+// ErrOldBackup is for a backup from before the password opened it.
+var ErrOldBackup = errors.New("this backup is from an older Ownbook: open \"My backup is older\" and type its recovery code too")
 
-func openRecovery(storeDir, typed string) (*identity.Identity, error) {
+// openRecovery opens the identity in a backup folder. Code is only for backups
+// made before version 0.1.6.
+func openRecovery(storeDir, password, code string) (*identity.Identity, []byte, error) {
 	sealed, err := backup.LoadRecovery(storeDir)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s is not an Ownbook backup store", storeDir)
+		return nil, nil, fmt.Errorf("%s is not an Ownbook backup store", storeDir)
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	code, err := recovery.ParseCode(typed)
+	if !recovery.Coded(sealed) {
+		return unseal(sealed, password)
+	}
+	if strings.TrimSpace(code) == "" {
+		return nil, nil, ErrOldBackup
+	}
+	old, err := recovery.ParseCode(code)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	secret, err := code.Open(sealed)
+	secret, err := old.Open(sealed)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return identity.ImportPrivate(secret)
+	seed, err := old.ReplacementSeed()
+	if err != nil {
+		return nil, nil, err
+	}
+	id, err := identity.ImportPrivate(secret)
+	return id, seed, err
 }
 
 // The files that, with the identity, make up a person's whole section.
@@ -205,7 +285,23 @@ func (h Home) Pack(to *backup.Store) error {
 		}
 		files[name] = data
 	}
-	return to.SaveSection(files)
+	return errors.Join(to.SaveSection(files), h.SaveLocked(to))
+}
+
+// SaveLocked puts the locked identity into a backup store. That way the newest
+// password opens it.
+func (h Home) SaveLocked(to *backup.Store) error {
+	data, err := os.ReadFile(h.lockedFile())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // used from the command line, without a password of its own
+	}
+	if err != nil {
+		return err
+	}
+	if have, err := backup.LoadRecovery(to.Dir()); err == nil && bytes.Equal(have, data) {
+		return nil
+	}
+	return to.SaveRecovery(data)
 }
 
 // unpack never replaces files that are already here.

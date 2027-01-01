@@ -18,7 +18,7 @@ Ownbook is one program that turns an ordinary Windows, Mac or Linux computer int
 
 **Your library**
 - Photos, videos, music and documents from everywhere in one place, sorted by date, with search inside documents
-- Archives from Google, Facebook, Instagram, TikTok and X, and online storage such as Google Drive, OneDrive, Dropbox and Nextcloud
+- Archives from Google, Facebook, Instagram, TikTok, Reddit and X, and online storage such as Google Drive, OneDrive, Dropbox and Nextcloud
 - Files on other servers at home can show there and stay where they are
 
 **Friends and family**
@@ -108,7 +108,7 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `phone`, `guest`, `dos` | Real phone numbers, links for people without Ownbook, and DOS computers |
 | `hardware`, `tools`, `awake`, `update`, `sponsor` | What a computer can do, helper programs, staying awake, new versions, and sponsor cards |
 | `between` | How one friend's box asks another for something |
-| `identity`, `recovery`, `store`, `home` | Keys, the printed code, and the encrypted files on disk |
+| `identity`, `recovery`, `store`, `home` | Keys, what a password or friends open, and the encrypted files on disk |
 
 Outside `src`: `android` is the phone app, a thin shell around the same program (`scripts/android.sh` builds it), `scripts/system` makes the system for a NAS, PC or Raspberry Pi, and `scripts/dos` starts it from DOS.
 

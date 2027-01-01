@@ -31,6 +31,8 @@ function drawAlbums() {
       const image = el("img", { loading: "lazy", alt: i.name, src: "/api/album/small?" + new URLSearchParams({ album: album.id, id: i.id }) });
       image.onerror = plain;
       t.append(image);
+    } else if (i.kind === "video") {
+      filmTile(t, i.name, "", "/api/album/file?" + new URLSearchParams({ album: album.id, id: i.id }), "");
     } else plain();
     t.onclick = () => openShared(album, i, named);
     return t;
@@ -114,13 +116,17 @@ function drawRunning() {
       event.preventDefault();
       attempt($("button", limit), async () => { await call("person-limit", { id: p.id, gb: Number($("input", limit).value) }); await refresh(); notice("Saved."); });
     };
+    const can = featureBoxes(p.without);
+    can.onchange = () => attempt(null, async () => {
+      try { await call("person-features", { id: p.id, without: switchedOff(can) }); notice("Saved."); } finally { document.activeElement?.blur(); shown = ""; await refresh(); }
+    });
     const act = (text, question, path, body) => {
       const button = el("button", { type: "button", className: "quiet danger", textContent: text });
       button.onclick = () => { if (!question || confirm(question)) attempt(button, async () => { await call(path, { id: p.id, ...body }); await refresh(); }); };
       return button;
     };
     const due = p.moved || p.leaveBy && Date.parse(p.leaveBy) < Date.now();
-    const box = el("details", { open: open.has(p.id) }, el("summary", { textContent: p.name }), limit,
+    const box = el("details", { open: open.has(p.id) }, el("summary", { textContent: p.name }), p.moved ? "" : can, limit,
       p.leaveBy ? el("p", { className: "small", textContent: `Asked to move out by ${new Date(p.leaveBy).toLocaleDateString()}.` }) : "",
       p.leaveBy ? act("They can stay", "", "person-leave", { on: false }) : p.moved ? "" : act("Ask them to move out", `${p.name} gets 30 days to take their account, messages and files to another box. Ask them?`, "person-leave", { on: true }),
       due ? act("Remove their account", `This deletes ${p.name}'s account on this box: friends, messages and settings. Their backup folder stays. This can't be undone. Remove it?`, "person-remove", {}) : "");

@@ -1,6 +1,9 @@
 package box
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"path"
@@ -44,6 +47,21 @@ func (b *Box) forGuests(id string) (io.ReadSeekCloser, error) {
 		return b.forFriends(id)
 	}
 	return b.justAsItIs(id)
+}
+
+// ForGuests opens something for someone without an account.
+func (b *Box) ForGuests(id string) (io.ReadSeekCloser, error) { return b.forGuests(id) }
+
+// FromGuests keeps a photo or video that a guest brought.
+func (b *Box) FromGuests(ctx context.Context, name string, in io.Reader) error {
+	if name = strings.TrimSpace(name); name == "" || len(name) > 250 {
+		return errors.New("the file needs a name of up to 250 letters")
+	}
+	if k := media.KindOf(name); k != media.Photo && k != media.Video {
+		return fmt.Errorf("%s is not a photo or video", name)
+	}
+	_, err := b.keepFile(ctx, name, ByGuests, in)
+	return err
 }
 
 // LinkFor makes a link to some of the library, for hours.

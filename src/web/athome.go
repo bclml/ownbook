@@ -16,8 +16,8 @@ import (
 var fromHome = map[string]bool{}
 
 func init() {
-	for _, name := range strings.Fields(`page setup signin first back signout join-code password
-		whoami greet news versions library library/file library/small library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
+	for _, name := range strings.Fields(`page setup signin first back signout join-code join-ask join-wait join-answer person-features password
+		whoami greet news versions library library/file library/small library/picture library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
 		together upload/folder-news upload/folder-put upload/folder-piece upload/job-next upload/job-piece upload/job-done
 		upload/job-listen upload/copy-list upload/copy-file upload/copy-done upload/progress live
 		upload/ready upload/latest upload/piece upload/finish upload/same
@@ -27,7 +27,7 @@ func init() {
 		router call call-decline voice-enter voice-leave voice-say voice-show voice-inside voice-hear group-helper
 		watch-list watch-video watch-thumb watch-ad watch-seen watch-follow watch-open watch-page watch-code watch-report watch-share
 		watch-settings watch-unfollow watch-refresh watch-keep channel-start channel-add
-		safety trusted heir help-number help-answer replace-begin replace-finish carrying holding qr
+		visitors visitors-set safety forgot forgot-ask forgot-pin rescue-set rescue-refuse trusted heir help-number help-answer replace-begin replace-finish carrying holding qr
 		online-list online-connect online-finish online-remove online-copy
 		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back
 		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file

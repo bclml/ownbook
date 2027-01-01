@@ -22,7 +22,7 @@ The first goal is a trial with two families, then about 10 households that use i
 - A second, encrypted copy on another drive or a friend's box
 - Restore, for one file or everything
 - Messages that wait, encrypted, when a friend's box is off
-- Recovery by printed code, then by trusted friends
+- Recovery by password, then by trusted friends
 - Moving to a new box without re-adding anyone
 
 **Everything else in this plan is built too:** documents, records, maps, offline books, web search, music, podcasts, a shop, smart home control by voice, calls to real phone numbers, a browser window, a drive maker and systems for a NAS, a Raspberry Pi and DOS computers. See section 9.
@@ -38,7 +38,7 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 - **Sleeping sections:** after Ownbook restarts, a section stays locked, and its backups and messages wait, until its owner signs in once. That is the price of nobody else being able to open it.
 - **Using it from any device:** each person signs in from their own phone or computer on the home network, over an encrypted connection.
 - **The person who runs the box** can add people, set storage limits and remove a section, but the app gives them no way to read anyone else's. Each section is locked with its owner's password. Someone who controls the computer could still tamper with Ownbook itself, so people should only join a box run by someone they trust. The app says this when they join.
-- **Forgotten passwords** are reset with that person's own recovery code, not by whoever runs the box.
+- **Forgotten passwords** are reset with the help of friends or family that person chose. One of them sees a six-number PIN and passes it on once they are sure who is asking. Whoever runs the box can't do it alone.
 - **Children's sections** can have a parent who manages friends and switches. The child can see that this is on.
 
 **Several computers in one house**
@@ -52,7 +52,7 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 
 **Moving out**
 - Anyone can take their whole section at any time, without asking: identity, friends, messages, posts, photos, settings and every backup version.
-- They can move it straight to another box in the same home with a one-time code, or save it to a drive and load it later. It is encrypted with their own recovery code.
+- They can move it straight to another box in the same home with a one-time code, or save it to a drive and load it later. It is encrypted with their own password.
 - Friends notice nothing and add nobody again, because the identity stays the same.
 - The old section stops before the move starts, so that no message arrives in between. Messages wait on friends' boxes meanwhile. The move can be undone as long as the new box never started, and the old copy is deleted only when its owner says so. Two boxes must never run the same identity at once.
 - Shared albums stay with the household, and the person leaving can take a copy of any they belong to.
@@ -121,7 +121,7 @@ If a friend's box is off, the message waits on the sender's box. It can also wai
 
 ## 5. Recovery
 
-1. **Printed code.** Setup shows a random code to print. It unlocks an encrypted backup of the identity and friend list. The backup must be stored somewhere other than the box.
+1. **Password.** The identity and its replacement key are sealed with the password, on the box and in every backup store. A backup folder and the password bring everything back. The backup must be stored somewhere other than the box. Anyone who gets a copy of the store can try to guess the password, so it must be a strong one.
 2. **Trusted friends.** Any 2 of 3 chosen friends can restore it together. One friend alone learns nothing.
 
 Recovery restores identity and friends. Files come back from the second copy.

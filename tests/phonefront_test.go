@@ -66,7 +66,7 @@ func newOffice(t *testing.T) *office {
 		if name != "Ann" {
 			join = must(h.JoinCode(o.id["Ann"], false))
 		}
-		id, _, err := h.Add(name, filepath.Join(t.TempDir(), name), "a long password", join)
+		id, err := h.Add(name, filepath.Join(t.TempDir(), name), "a long password", join)
 		check(t, err)
 		check(t, h.SignIn(id, "a long password"))
 		o.id[name], lines[name] = id, must(h.Box(id)).Phone()

@@ -17,6 +17,15 @@ import (
 	"github.com/bclml/ownbook/src/talk"
 )
 
+// openHouseAt starts a house again, at the address it had.
+func openHouseAt(t *testing.T, root string, was *house.House) *house.House {
+	t.Helper()
+	h, err := house.Open(root, box.Options{Listen: fmt.Sprintf("127.0.0.1:%d", was.People()[0].Port), Every: 300e6})
+	check(t, err)
+	t.Cleanup(func() { h.Close() })
+	return h
+}
+
 func openHouse(t *testing.T, root string) *house.House {
 	t.Helper()
 	// Everyone in the house takes the next port up, so reserve ten in one go.
@@ -34,15 +43,15 @@ func TestRoommateMovesOut(t *testing.T) {
 	shared := openHouse(t, filepath.Join(dir, "shared"))
 	in := func(name string) string { return filepath.Join(dir, name) }
 
-	runner, _, err := shared.Add("Ana", in("ana-store"), "ana's password", "")
+	runner, err := shared.Add("Ana", in("ana-store"), "ana's password", "")
 	check(t, err)
-	if _, _, err := shared.Add("Ben", in("ben-store"), "ben's password", "guess"); err == nil {
+	if _, err := shared.Add("Ben", in("ben-store"), "ben's password", "guess"); err == nil {
 		t.Fatal("joined without a code")
 	}
 	join := must(shared.JoinCode(runner, false))
-	ben, paper, err := shared.Add("Ben", in("ben-store"), "ben's password", join)
+	ben, err := shared.Add("Ben", in("ben-store"), "ben's password", join)
 	check(t, err)
-	if _, _, err := shared.Add("Eve", in("eve-store"), "eve's password", join); err == nil {
+	if _, err := shared.Add("Eve", in("eve-store"), "eve's password", join); err == nil {
 		t.Fatal("a join code worked twice")
 	}
 	if _, err := shared.JoinCode(ben, false); err == nil {
@@ -87,11 +96,14 @@ func TestRoommateMovesOut(t *testing.T) {
 		t.Fatal("still running in the old place:", err)
 	}
 
-	// His own computer, with a new password.
+	// His own computer. Only his password opens the drive.
 	own := openHouse(t, in("own"))
-	moved, err := own.Import(in("usb"), paper.String(), "a new password", "")
+	if _, err := own.Import(in("usb"), "ana's password", "", ""); !errors.Is(err, home.ErrPassword) {
+		t.Fatal("someone else's password:", err)
+	}
+	moved, err := own.Import(in("usb"), "ben's password", "", "")
 	check(t, err)
-	check(t, own.SignIn(moved, "a new password"))
+	check(t, own.SignIn(moved, "ben's password"))
 	b = must(own.Box(moved))
 	if !slices.ContainsFunc(b.Talk().Messages(talk.Chat), func(m talk.Message) bool { return m.Body == "a private message" }) {
 		t.Fatal("messages were left behind")
@@ -116,7 +128,7 @@ func TestFailedMoveChangesNothing(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	h := openHouse(t, filepath.Join(dir, "home"))
-	id, paper, err := h.Add("Ana", filepath.Join(dir, "store"), "ana's password", "")
+	id, err := h.Add("Ana", filepath.Join(dir, "store"), "ana's password", "")
 	check(t, err)
 	check(t, h.SignIn(id, "ana's password"))
 	check(t, must(h.Box(id)).SetPlan(box.BackupPlan{Store: filepath.Join(dir, "store")}))
@@ -126,14 +138,17 @@ func TestFailedMoveChangesNothing(t *testing.T) {
 	}
 	must(h.Box(id)) // still running
 
-	// A forgotten password needs her own code, and somebody else's will not do.
-	_, other, err := openHouse(t, filepath.Join(dir, "other")).Add("Eve", filepath.Join(dir, "eve"), "eve's password", "")
-	check(t, err)
-	if h.ResetPassword(id, filepath.Join(dir, "eve"), other.String(), "taken over!") == nil {
-		t.Fatal("another person's code reset the password")
+	// A new password opens the backup as well, and the old one doesn't any more.
+	if h.ChangePassword(id, "a wrong guess", "taken over!") == nil {
+		t.Fatal("changed without the old password")
 	}
-	check(t, h.ResetPassword(id, filepath.Join(dir, "store"), paper.String(), "a fresh start"))
+	check(t, h.ChangePassword(id, "ana's password", "a fresh start"))
 	check(t, h.SignIn(id, "a fresh start"))
+	other := openHouse(t, filepath.Join(dir, "other"))
+	if _, err := other.Import(filepath.Join(dir, "store"), "ana's password", "", ""); !errors.Is(err, home.ErrPassword) {
+		t.Fatal("the old password still opens the backup:", err)
+	}
+	must(other.Import(filepath.Join(dir, "store"), "a fresh start", "", ""))
 	for range 5 {
 		h.SignIn(id, "a wrong guess")
 	}
@@ -147,7 +162,7 @@ func TestOlderBoxGetsAPassword(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	old := must(home.At(filepath.Join(dir, "home")))
-	must(old.Setup("Ana", filepath.Join(dir, "store")))
+	check(t, old.Setup("Ana", filepath.Join(dir, "store"), "a long password"))
 	b := startBox(t, old, freePort(t))
 	must(b.Talk().Publish("an old post", nil, nil))
 	check(t, b.Close())

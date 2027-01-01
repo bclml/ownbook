@@ -28,7 +28,9 @@ import (
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/places"
 	"github.com/bclml/ownbook/src/same"
+	"github.com/bclml/ownbook/src/smart"
 	"github.com/bclml/ownbook/src/speech"
+	"github.com/bclml/ownbook/src/visitors"
 )
 
 //go:embed static
@@ -65,6 +67,7 @@ type Server struct {
 	ear         *speech.Ear
 	copyIn      string // for tests, see Options
 	books       *books.Shelf
+	guests      *visitors.Service
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -113,7 +116,8 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.music(mux)
 	s.pages(mux)
 	s.shelf(mux)
-	s.asking(mux)
+	things := smart.Open(filepath.Join(h.Root(), "smart.json"))
+	s.asking(mux, things)
 	s.phone(mux)
 	s.radio(mux)
 	s.made(mux)
@@ -133,9 +137,11 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.hardware(mux, "gear", running)
 	s.hardware(mux, "gear-here", running)
 	s.recovery(mux)
+	s.rescues(mux)
+	s.features(mux)
 	s.whereRoutes(mux)
 	s.online(mux)
-	s.routes = http.NewCrossOriginProtection().Handler(mux)
+	s.routes = http.NewCrossOriginProtection().Handler(s.gate(mux))
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {
 			if drives := places.Drives(person); len(drives) > 0 {
@@ -158,6 +164,9 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 		o.HomeListen = homelink.DefaultListen
 	}
 	s.homeListen = o.HomeListen
+	if err := s.visiting(mux, things); err != nil {
+		return nil, err
+	}
 	s.door, err = homelink.NewDoor(h.Root(), o.HomeListen, http.HandlerFunc(s.device))
 	if s.door == nil {
 		return nil, err
@@ -173,7 +182,7 @@ func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key 
 // Close stops every section.
 func (s *Server) Close() error {
 	s.stop()
-	err := s.door.Close()
+	err := errors.Join(s.door.Close(), s.guests.Close())
 	if u := s.usingNow(); u != nil {
 		u.agent.Close()
 		err = errors.Join(err, u.away.Close())

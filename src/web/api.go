@@ -54,6 +54,8 @@ type page struct {
 	Browser   bool            `json:"browser"` // a device that has nothing but a browser
 	Machine   bool            `json:"machine"` // can change this machine
 	Placed    bool            `json:"placed"`  // there is a folder for everyone's backups
+	Pleas     []box.Plea      `json:"pleas"`   // friends who forgot their password
+	Joiners   []house.Joiner  `json:"joiners"` // want to join this box, for whoever runs it
 	Asking    []box.Asking    `json:"asking"`  // my new friends who wait for an adult
 	Orders    int             `json:"orders"`  // in my shop, waiting for me
 	Approve   []house.Waiting `json:"approve"` // young people's new friends, for me to approve
@@ -302,7 +304,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 		}
 	}
 	t := b.Talk()
-	return page{
+	return s.without(page{
 		Placed:   s.house.Folder() != "",
 		Browser:  homelink.Browser(ctx),
 		Sponsors: sponsors, Drives: drives,
@@ -310,6 +312,6 @@ func (s *Server) page(ctx context.Context) (page, error) {
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
 		Radio: s.house.Air().State().Port != "", RadioNew: b.Radio().News(),
-		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Line: b.Phone().Live(), Asking: asking, Approve: approve,
-	}, nil
+		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Line: b.Phone().Live(), Asking: asking, Approve: approve, Pleas: b.Pleas(), Joiners: s.house.Joiners(person),
+	}), nil
 }

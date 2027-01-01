@@ -205,9 +205,9 @@ public class BrowserActivity extends Activity {
         }
     }
 
-    /** The house opens Ownbook itself. */
-    void home() {
-        startActivity(new Intent(this, MainActivity.class));
+    /** Opens Ownbook itself, in one of the rooms in app.js, or where it was. */
+    void home(String room) {
+        startActivity(new Intent(this, MainActivity.class).putExtra("room", room));
     }
 
     void menu(View at) {
@@ -276,7 +276,7 @@ public class BrowserActivity extends Activity {
     private void keep(String address) {
         try {
             Files.write(new File(getFilesDir(), KEEP).toPath(), address.getBytes(StandardCharsets.UTF_8));
-            home();
+            home("");
         } catch (IOException e) {
             say("That could not be saved.");
         }

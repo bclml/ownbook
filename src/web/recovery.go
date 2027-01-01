@@ -19,7 +19,6 @@ import (
 )
 
 type recoveryRequest struct {
-	Code     string   `json:"code"`
 	Friends  []string `json:"friends"`
 	Friend   string   `json:"friend"`
 	Ask      string   `json:"ask"`
@@ -31,8 +30,16 @@ type recoveryRequest struct {
 // and starting with the computer.
 func (s *Server) recovery(mux *http.ServeMux) {
 	act(s, mux, "safety", func(_ context.Context, b *box.Box, _ none) (box.Safety, error) { return b.Safety(), nil })
-	act(s, mux, "trusted", func(_ context.Context, b *box.Box, in recoveryRequest) (none, error) {
-		return none{}, b.SetTrusted(in.Code, in.Friends)
+	// Checked by the house first, which slows down guessing.
+	sure := func(ctx context.Context, in recoveryRequest) error {
+		_, err := s.house.Unlock(signedIn(ctx), in.Password)
+		return err
+	}
+	act(s, mux, "trusted", func(ctx context.Context, b *box.Box, in recoveryRequest) (none, error) {
+		if err := sure(ctx, in); err != nil {
+			return none{}, err
+		}
+		return none{}, b.SetTrusted(in.Password, in.Friends)
 	})
 	act(s, mux, "heir", func(_ context.Context, b *box.Box, in box.Heir) (none, error) { return none{}, b.SetHeir(in) })
 	act(s, mux, "help-number", func(_ context.Context, _ *box.Box, in recoveryRequest) (codeText, error) {
@@ -43,9 +50,11 @@ func (s *Server) recovery(mux *http.ServeMux) {
 		text, err := b.HelpRecover(in.Friend, in.Ask)
 		return codeText{Code: text}, err
 	})
-	act(s, mux, "replace-begin", func(_ context.Context, b *box.Box, in recoveryRequest) (codeText, error) {
-		code, err := b.BeginReplacing(in.Code)
-		return codeText{Code: code}, err
+	act(s, mux, "replace-begin", func(ctx context.Context, b *box.Box, in recoveryRequest) (none, error) {
+		if err := sure(ctx, in); err != nil {
+			return none{}, err
+		}
+		return none{}, b.BeginReplacing(in.Password)
 	})
 	act(s, mux, "replace-finish", func(ctx context.Context, _ *box.Box, in recoveryRequest) (none, error) {
 		return none{}, s.house.FinishReplacing(signedIn(ctx), in.Password)
@@ -106,7 +115,7 @@ func (s *Server) recovery(mux *http.ServeMux) {
 		if err := allowed(r, in.Store); err != nil && !fetched {
 			return entered{}, err
 		}
-		id, err := s.house.Import(in.Store, in.Code, in.Password, in.Join)
+		id, err := s.house.Import(in.Store, in.Password, in.Code, in.Join)
 		if err != nil {
 			return entered{}, err
 		}
@@ -144,6 +153,7 @@ func (s *Server) recovery(mux *http.ServeMux) {
 		if err != nil {
 			return entered{}, err
 		}
+		s.forget(id) // whoever was signed in as them
 		return entered{Warning: s.begin(w, r, id, in)}, nil
 	})
 	mux.HandleFunc("GET /api/startup", func(w http.ResponseWriter, _ *http.Request) {

@@ -230,13 +230,7 @@ func (s *Service) shown(k kept) Link {
 	if s.server != nil {
 		host := s.host
 		if ip := net.ParseIP(host); ip == nil || ip.IsUnspecified() {
-			host = ""
-			for _, p := range netinfo.Addresses() {
-				if a := p.Addr().Unmap(); a.Is4() && a.IsPrivate() {
-					host = a.String()
-					break
-				}
-			}
+			host = netinfo.AtHome()
 		}
 		if host != "" {
 			l.Home = "http://" + net.JoinHostPort(host, strconv.Itoa(s.saved.Port)) + "/" + l.ID + "/"
