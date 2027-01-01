@@ -84,5 +84,13 @@
         <receiver android:name=".Installer" android:exported="false" />
         <provider android:name=".ShareProvider" android:authorities="io.github.bclml.ownbook.share"
             android:exported="false" android:grantUriPermissions="true" />
+        <!-- The library, for other apps that ask for a picture or a file. The
+             permission means that only Android's own chooser can open it. -->
+        <provider android:name=".BoxFiles" android:authorities="io.github.bclml.ownbook.files" android:exported="true"
+            android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
     </application>
 </manifest>
