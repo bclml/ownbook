@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -72,7 +72,7 @@ async function refresh() {
 // What's new is counted from when each room was last opened in this browser.
 const seenKey = (room) => `ownbook-seen-${page.person}-${room}`;
 const itemsIn = {
-  news: () => [...page.feed.map((p) => [p.author, p.time]), ...page.reactions.filter((r) => r.author === page.me && r.id !== "like").map((r) => [r.from, r.time])],
+  news: () => [...page.feed.map((p) => [p.author, p.time]), ...page.reactions.filter((r) => r.author === page.me && r.id !== "like" && r.id !== "vote").map((r) => [r.from, r.time])],
   chat: () => page.chat.map((m) => [m.from, m.sent]),
   groups: () => page.groups.flatMap((g) => g.lines.map((l) => [l.author, l.sent])),
   letters: () => page.mail.map((m) => [m.from, m.sent]),
@@ -108,6 +108,7 @@ function show(moved = true) {
   if (moved && room === "watch") attempt(null, loadWatch);
   if (moved && room === "desk" && !openPaper) attempt(null, loadDesk);
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
+  if (moved && room === "music") attempt(null, loadMusic);
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") attempt(null, loadAlbums);
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }

@@ -5,11 +5,11 @@
 // changed, so a half-written reply isn't lost.
 function drawUnder(p, root) {
   const all = page.reactions.filter((r) => r.author === p.author && r.post === p.id);
-  const now = JSON.stringify(all);
+  const now = JSON.stringify([all, isSaved(p)]);
   if (root.dataset.shown === now) return;
   root.dataset.shown = now;
   const likes = all.filter((r) => r.id === "like");
-  const replies = all.filter((r) => r.id !== "like");
+  const replies = all.filter((r) => r.id !== "like" && r.id !== "vote");
   const mine = likes.some((r) => r.from === page.me);
   const who = (r) => r.from === page.me ? "You" : page.friends.find((f) => f.id === r.from)?.name ?? r.name;
   const send = (button, extra) => attempt(button, async () => { await call("react", { author: p.author, post: p.id, ...extra }); await refresh(); });
@@ -34,7 +34,7 @@ function drawUnder(p, root) {
       await refresh();
     });
   };
-  root.replaceChildren(el("div", { className: "under" }, like, answer),
+  root.replaceChildren(el("div", { className: "under" }, like, answer, bookmark(p)),
     el("ol", { className: "plain replies" }, ...replies.map((r) => {
       const line = el("li", {}, face(r.from, r.name), el("div", { className: "grow" }, el("span", { className: "name", textContent: who(r) }), " ",
         r.waiting ? el("span", { className: "small", textContent: "Not delivered yet" }) : when(r.time), el("p", { className: "text", textContent: r.body })));

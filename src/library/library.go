@@ -35,6 +35,8 @@ type Item struct {
 	Linked bool `json:"linked,omitempty"`
 	// Versions are other copies of a photo that only look the same.
 	Versions []Version `json:"versions,omitempty"`
+	// Song is what a music file says about itself.
+	Song *media.Song `json:"song,omitempty"`
 
 	file  backup.File
 	on    string // the server's folder, if linked
@@ -94,6 +96,9 @@ func Build(snaps []backup.Snapshot, linked []Server, known map[string]Fact) *Lib
 		words := append([]string{i.Name, i.Description, i.Date.Format("2006-01-02 January 2006")}, i.Albums...)
 		for _, v := range i.Versions {
 			words = append(words, v.Name)
+		}
+		if i.Song = known[i.ID].Song; i.Song != nil {
+			words = append(words, i.Song.Title, i.Song.Artist, i.Song.Album)
 		}
 		i.find = strings.ToLower(strings.Join(append(words, i.From...), "\n")) + "\n" + known[i.ID].Words
 	}

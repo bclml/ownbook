@@ -18,6 +18,8 @@
 <script src="sheet.js" defer></script>
 <script src="records.js" defer></script>
 <script src="shop.js" defer></script>
+<script src="music.js" defer></script>
+<script src="stories.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -360,16 +362,20 @@
   </section>
 
   <section id="news">
+    <ul id="stories" class="faces small-faces" hidden></ul>
     <form id="post"><textarea id="post-body" aria-label="New post" placeholder="What's going on?" name="body" rows="2" maxlength="500" required></textarea>
       <button type="button" id="post-add">Add photos or videos</button><button class="go">Post</button>
       <div id="post-media" class="tiles"></div>
       <div id="post-also"></div>
+      <details id="post-poll-box"><summary>Ask a question with choices</summary><div id="post-poll"></div></details>
+      <label class="check"><input type="checkbox" id="post-story">As a story: it disappears after a day</label>
       <details><summary>Share on another site or app</summary>
         <p class="small">This opens the site with your text in it. You use your own account there, and press Post yourself. It costs nothing, also on X.</p>
         <div id="share-sites"></div><button type="button" id="share-app">Another app</button></details>
       <label id="post-allow-box" hidden>Your friends can <select id="post-allow"><option value="">only look at these</option><option value="save">look, and save a copy</option><option value="share">look, save, and share with their own friends</option></select></label>
       <p id="post-note" class="small" hidden>The place where they were taken is left out. Someone could still take a screenshot.</p>
     </form>
+    <button type="button" id="news-saved" class="quiet" aria-pressed="false">Show what I saved</button>
     <ol id="posts" class="plain"></ol>
   </section>
 
@@ -499,6 +505,14 @@
         <button>Save</button>
       </form>
     </details>
+  </section>
+
+  <section id="music">
+    <p id="music-none">No music yet. Back up your music folder, and it shows here.</p>
+    <button type="button" id="music-mix" class="go">Play something</button>
+    <h2>Playlists</h2><div id="music-lists"></div>
+    <div id="music-theirs" hidden><h2>From my friends</h2><div id="music-friends"></div></div>
+    <h2>All my music</h2><input id="music-find" type="search" placeholder="Find a title, artist or album" aria-label="Find music"><div id="music-all"></div>
   </section>
 
   <section id="letters">
@@ -650,6 +664,7 @@
     <button type="button" id="signout" class="quiet">Sign out</button>
   </section>
   </div>
+  <div id="player" hidden role="region" aria-label="Player"><p><b id="player-title"></b><br><span id="player-artist" class="small"></span></p><button type="button" id="player-back">Back</button><audio id="sound" controls></audio><button type="button" id="player-next">Next</button><button type="button" id="player-mix" aria-pressed="false">Mix</button><button type="button" id="player-stop" class="quiet">Close</button></div>
 </div>
 <dialog id="picker" aria-labelledby="picker-title">
   <h2 id="picker-title">Choose from your library</h2>
@@ -680,6 +695,7 @@
   <div class="fields"><label>Price each, empty for free<input name="price" type="number" min="0" step="0.01"></label><label>Currency<input name="currency" required pattern="[A-Za-z]{3}" maxlength="3"></label><label>How many, empty for no limit<input name="left" type="number" min="0"></label></div>
   <div id="listing-photos" class="tiles"></div><button type="button" id="listing-photo">Add a photo</button> <button type="button" id="listing-file"></button>
   <label class="check"><input type="checkbox" name="hidden">Hide it for now</label><button class="go">Save</button></form><button type="button" id="listing-drop" class="quiet danger">Take it out</button> <button type="button" id="listing-close" class="quiet">Close</button></dialog>
+<dialog id="story" aria-label="Story"><p id="story-who" class="name"></p><div id="story-stage"></div><form id="story-say"><input required maxlength="1000" placeholder="Answer privately" aria-label="Answer privately"><button>Send</button></form><div><button type="button" id="story-back">Back</button> <button type="button" id="story-next">Next</button> <button type="button" id="story-delete">Delete</button> <button type="button" id="story-close">Close</button></div></dialog>
 <dialog id="stage" aria-label="Slides" tabindex="-1"></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>

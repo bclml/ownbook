@@ -12,6 +12,7 @@ import (
 type Fact struct {
 	Words string      `json:"words,omitempty"`
 	Look  *media.Look `json:"look,omitempty"`
+	Song  *media.Song `json:"song,omitempty"`
 }
 
 // Version is another copy of the same photo, such as a smaller one that came
@@ -107,7 +108,7 @@ func (i *Item) learnFrom(o *Item) {
 func (l *Library) Unknown(known map[string]Fact) []*Item {
 	out := []*Item{}
 	for _, i := range l.items {
-		if _, ok := known[i.ID]; !ok && (i.Kind == media.Photo || i.Kind == media.Document) {
+		if _, ok := known[i.ID]; !ok && (i.Kind == media.Photo || i.Kind == media.Document || i.Kind == media.Music) {
 			out = append(out, i)
 		}
 	}

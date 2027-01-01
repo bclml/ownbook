@@ -23,6 +23,14 @@ type event struct {
 	Delivered *delivery `json:"delivered,omitempty"`
 	Post      *Post     `json:"post,omitempty"`
 	Reaction  *Reaction `json:"reaction,omitempty"`
+	Saved     *saved    `json:"saved,omitempty"`
+}
+
+// saved is a bookmark on a post. Only this person knows of it.
+type saved struct {
+	Author PersonID `json:"author"`
+	Post   string   `json:"post"`
+	On     bool     `json:"on"`
 }
 
 type delivery struct {
@@ -54,6 +62,7 @@ type Service struct {
 	waiting   map[delivery]bool
 	posts     map[messageKey]Post // with those taken back, so they stay away
 	reactions map[messageKey]map[reactionKey]Reaction
+	saved     map[messageKey]bool
 }
 
 // Library opens one of the owner's photos or videos as friends may see it.
@@ -68,6 +77,7 @@ func Open(node *mesh.Node, path string, lock store.Lock, library Library, origin
 	s := &Service{
 		node: node, me: me, library: library, original: original,
 		reactions: map[messageKey]map[reactionKey]Reaction{},
+		saved:     map[messageKey]bool{},
 		known:     map[messageKey]bool{}, waiting: map[delivery]bool{}, posts: map[messageKey]Post{},
 	}
 	s.log, err = store.Open(path, lock, func(raw json.RawMessage) error {
@@ -118,6 +128,12 @@ func (s *Service) apply(e event) {
 		s.posts[messageKey{e.Post.Author, e.Post.ID}] = *e.Post
 		if e.Post.Removed {
 			delete(s.reactions, messageKey{e.Post.Author, e.Post.ID})
+		}
+	case e.Saved != nil:
+		if key := (messageKey{e.Saved.Author, e.Saved.Post}); e.Saved.On {
+			s.saved[key] = true
+		} else {
+			delete(s.saved, key)
 		}
 	case e.Reaction != nil:
 		s.applyReaction(*e.Reaction)
@@ -173,15 +189,19 @@ func (s *Service) MissedCall(from PersonID) error {
 // Publish adds a post to this person's feed. Items are their own photos and
 // videos, which media describes in the same order.
 func (s *Service) Publish(body string, media []Medium, items []string) (Post, error) {
-	return s.PublishAllowed(body, media, items, OnlyLook)
+	return s.PublishAllowed(body, media, items, OnlyLook, Extra{})
 }
 
 // PublishAllowed is Publish with a say in what friends may do.
-func (s *Service) PublishAllowed(body string, media []Medium, items []string, allow Allow) (Post, error) {
+func (s *Service) PublishAllowed(body string, media []Medium, items []string, allow Allow, more Extra) (Post, error) {
 	if len(media) != len(items) {
 		return Post{}, errors.New("each photo or video needs a kind")
 	}
-	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Media: media, Items: items, Allow: allow}
+	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Media: media, Items: items, Allow: allow, Poll: more.Poll}
+	if more.Story {
+		until := p.Time.Add(storyTime)
+		p.Until = &until
+	}
 	if err := p.validate(); err != nil {
 		return Post{}, err
 	}
@@ -199,6 +219,27 @@ func (s *Service) PublishLink(body string, link Link) (Post, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return p, s.record(event{Post: &p})
+}
+
+// Save puts a bookmark on a post, or takes it off.
+func (s *Service) Save(author PersonID, post string, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.posts[messageKey{author, post}]; !ok || p.Removed {
+		return errors.New("that post is gone")
+	}
+	return s.record(event{Saved: &saved{author, post, on}})
+}
+
+// Saved lists the posts with a bookmark, as author and ID.
+func (s *Service) Saved() [][2]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := [][2]string{}
+	for k := range s.saved {
+		out = append(out, [2]string{string(k.from), k.id})
+	}
+	return out
 }
 
 // Retract takes a post back. Its photos and videos are gone for everyone at once, and
@@ -240,7 +281,7 @@ func (s *Service) Messages(kind Kind) []Message {
 func (s *Service) Feed() []Post {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return newestFirst(slices.DeleteFunc(slices.Collect(maps.Values(s.posts)), func(p Post) bool { return p.Removed }))
+	return newestFirst(slices.DeleteFunc(slices.Collect(maps.Values(s.posts)), func(p Post) bool { return p.Removed || p.over() }))
 }
 
 func newestFirst(posts []Post) []Post {

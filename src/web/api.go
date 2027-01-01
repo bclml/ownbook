@@ -27,6 +27,7 @@ type page struct {
 	Features  []share.Feature `json:"features"`
 	Feed      []talk.Post     `json:"feed"`
 	Reactions []talk.Reaction `json:"reactions"`
+	Saved     [][2]string     `json:"saved"` // posts with a bookmark
 	Chat      []talk.Message  `json:"chat"`
 	Mail      []talk.Message  `json:"mail"`
 	Waiting   int             `json:"waiting"`
@@ -72,6 +73,7 @@ type reaction struct {
 	Body   string        `json:"body"`
 	From   talk.PersonID `json:"from"`
 	ID     string        `json:"id"`
+	Vote   *int          `json:"vote"`
 }
 
 type restoreRequest struct {
@@ -163,18 +165,24 @@ func (s *Server) api(mux *http.ServeMux) {
 		Items []string   `json:"items"` // photos and videos from the library
 		Also  []string   `json:"also"`  // accounts on other sites
 		Allow talk.Allow `json:"allow"`
+		talk.Extra
 	}) (posted, error) {
-		p, sent, err := b.PublishAlso(ctx, in.Body, in.Items, in.Also, in.Allow)
+		p, sent, err := b.PublishAlso(ctx, in.Body, in.Items, in.Also, in.Allow, in.Extra)
 		return posted{p, sent}, err
 	})
 	act(s, mux, "unpost", func(_ context.Context, b *box.Box, in named) (none, error) {
 		return none{}, b.Talk().Retract(in.ID)
+	})
+	act(s, mux, "post-save", func(_ context.Context, b *box.Box, in reaction) (none, error) {
+		return none{}, b.Talk().Save(in.Author, in.Post, in.Like)
 	})
 	act(s, mux, "react", func(_ context.Context, b *box.Box, in reaction) (none, error) {
 		defer b.Wake()
 		switch {
 		case in.ID != "":
 			return none{}, b.Talk().Unreply(in.Author, in.Post, in.From, in.ID)
+		case in.Vote != nil:
+			return none{}, b.Talk().Vote(in.Author, in.Post, *in.Vote)
 		case in.Body != "":
 			return none{}, b.Talk().Reply(in.Author, in.Post, in.Body)
 		}
@@ -238,7 +246,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	}
 	t := b.Talk()
 	return page{
-		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(),
+		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(), Saved: b.Talk().Saved(),
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
 		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Asking: asking, Approve: approve,

@@ -18,7 +18,7 @@ func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
 		whoami news versions library library/file library/small library/shared snapshot piece computer-pass away-card
 		upload/ready upload/latest upload/piece upload/finish upload/same
-		helper invite join accept switches remove post unpost react media mail-file voice-message send send-voice young-answer grown-up
+		helper invite join accept switches remove post unpost post-save react media mail-file voice-message send send-voice young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say
 		keep-at check-backup move-over keep-shared elsewhere elsewhere-look elsewhere-change elsewhere-delete albums album/small album/file album-new album-people album-leave album-add album-drop album-say album-close album-keep space
 		router call call-decline voice-enter voice-leave voice-say voice-show voice-inside voice-hear group-helper
@@ -27,7 +27,8 @@ func init() {
 		safety trusted help-number help-answer replace-begin replace-finish carrying holding qr
 		online-list online-connect online-finish online-remove online-copy
 		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back
-		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file`) {
+		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file
+		music music-put music-drop music-friends music-play`) {
 		fromHome["/api/"+name] = true
 	}
 }

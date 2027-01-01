@@ -34,7 +34,7 @@ func (s *Service) serveOwn(w http.ResponseWriter, r *http.Request, post string, 
 	s.mu.Lock()
 	p := s.posts[messageKey{s.me, post}]
 	s.mu.Unlock()
-	if p.Removed {
+	if p.Removed || p.over() {
 		return errors.New("no such photo or video")
 	}
 	return s.show(w, r, p.Media, p.Items, n)

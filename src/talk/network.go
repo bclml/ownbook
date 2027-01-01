@@ -147,7 +147,7 @@ func (s *Service) sendFeed(w http.ResponseWriter, _ *http.Request, _ PersonID) {
 	s.mu.Lock()
 	var mine, gone []Post
 	for _, p := range s.posts {
-		if p.Author != s.me {
+		if p.Author != s.me || p.over() {
 			continue
 		}
 		p.Items = nil
@@ -274,7 +274,7 @@ func (s *Service) keepPosts(id PersonID, posts []Post) error {
 				continue
 			}
 			p = Post{ID: p.ID, Author: id, Time: known.Time, Removed: true}
-		} else if have || p.validate() != nil {
+		} else if have || p.validate() != nil || p.over() || p.Until != nil && time.Until(*p.Until) > storyTime+time.Hour {
 			continue
 		}
 		if err := s.record(event{Post: &p}); err != nil {

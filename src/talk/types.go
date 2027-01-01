@@ -118,8 +118,38 @@ type Post struct {
 	Allow Allow    `json:"allow,omitempty"`
 	// Watch is a creator's video that the author recommends.
 	Watch *Link `json:"watch,omitempty"`
+	// Poll lists what people can choose from. See voteID in reactions.go.
+	Poll []string `json:"poll,omitempty"`
+	// Until is when a story disappears. Other posts have none.
+	Until *time.Time `json:"until,omitempty"`
 	// Removed means the author took the post back. Nothing else is left.
 	Removed bool `json:"removed,omitempty"`
+}
+
+// Extra is what makes a post more than words and pictures.
+type Extra struct {
+	Poll  []string `json:"poll"`
+	Story bool     `json:"story"` // gone after a day
+}
+
+const storyTime = 24 * time.Hour
+
+// over reports that a story's time has passed.
+func (p Post) over() bool { return p.Until != nil && time.Now().After(*p.Until) }
+
+func checkPoll(choices []string) error {
+	if len(choices) == 0 {
+		return nil
+	}
+	if len(choices) < 2 || len(choices) > 8 {
+		return errors.New("a poll needs 2 to 8 choices")
+	}
+	for _, c := range choices {
+		if err := checkText("a choice", c, 100); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func checkText(what, s string, limit int) error {
@@ -152,7 +182,7 @@ func checkMedia(media []Medium) error {
 }
 
 func (p Post) validate() error {
-	if err := errors.Join(checkMedia(p.Media), p.Allow.validate()); err != nil {
+	if err := errors.Join(checkMedia(p.Media), p.Allow.validate(), checkPoll(p.Poll)); err != nil {
 		return err
 	}
 	if p.Watch != nil {

@@ -1,6 +1,6 @@
 "use strict";
 // News, chat, letters and friends.
-const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share", papers: "Work on documents with me", shop: "See my shop, and order from it" };
+const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share", papers: "Work on documents with me", shop: "See my shop, and order from it", music: "Listen to playlists I share" };
 let openChat = null; // participants of the chat on screen
 
 const nameOf = (id) => id === page.me ? "You" : page.friends.find((f) => f.id === id)?.name ?? "Former friend";
@@ -14,15 +14,17 @@ const everything = () => Object.fromEntries(page.features.map((f) => [f, true]))
 // not fetched again and a video keeps playing.
 const postNodes = new Map();
 function drawNews() {
-  const nodes = page.feed.map((p) => {
+  drawStories();
+  const nodes = page.feed.filter((p) => !isStory(p) && (!onlySaved || isSaved(p))).map((p) => {
     const key = p.author + p.id;
     if (!postNodes.has(key)) postNodes.set(key, drawPost(p));
     drawUnder(p, $(".under-post", postNodes.get(key)));
+    if (p.poll) drawPoll(p, $(".poll", postNodes.get(key)));
     drawElsewherePost(p, $(".elsewhere", postNodes.get(key)));
     return postNodes.get(key);
   });
   const list = $("#posts");
-  if (!nodes.length) return void list.replaceChildren(el("li", { textContent: "No posts yet." }));
+  if (!nodes.length) return void list.replaceChildren(el("li", { textContent: onlySaved ? "You have not saved any posts." : "No posts yet." }));
   for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
   nodes.forEach((node, i) => { if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null); });
 }
@@ -32,6 +34,7 @@ function drawPost(p) {
   const body = el("div", { className: "grow" }, el("span", { className: "name" }, nameOf(p.author)), " ", when(p.time));
   if (p.body) body.append(el("p", { className: "text", textContent: p.body }));
   if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))), mayKeep(p));
+  if (p.poll) body.append(el("div", { className: "poll" }));
   if (p.watch) body.append(sharedFilm(p.watch));
   if (!mine && !p.removed) {
     const ask = el("button", { type: "button", className: "quiet", textContent: "I'm in this, take it down" });
@@ -257,7 +260,7 @@ function drawFriends() {
 onSubmit("#post", async (form, { body }) => {
   attachTo("post");
   const also = ticked($("#post-also"));
-  const made = await call("post", { body, items: attached.map((i) => i.id), also, allow: $("#post-allow").value });
+  const made = await call("post", { body, items: attached.map((i) => i.id), also, allow: $("#post-allow").value, poll: pollLines(), story: $("#post-story").checked });
   if (also.length) attempt(null, loadElsewhere);
   for (const box of document.querySelectorAll("#post-also input")) box.checked = false;
   form.reset();

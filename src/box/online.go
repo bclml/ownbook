@@ -113,9 +113,12 @@ func (b *Box) onlineLoop(ctx context.Context) {
 
 // PublishAlso posts to friends, and to other sites the person chose for this
 // post. Nothing is posted anywhere if one of the sites would refuse it.
-func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []string, allow talk.Allow) (talk.Post, []online.Sent, error) {
+func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []string, allow talk.Allow, more talk.Extra) (talk.Post, []online.Sent, error) {
 	body = strings.TrimSpace(body)
 	out := online.Outgoing{Body: body}
+	if len(accounts) > 0 && (more.Story || len(more.Poll) > 0) {
+		return talk.Post{}, nil, errors.New("stories and polls are only for friends here; leave the other sites out")
+	}
 	if len(accounts) > 0 {
 		if b.isYoung() {
 			return talk.Post{}, nil, errYoung
@@ -142,7 +145,7 @@ func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []st
 			return talk.Post{}, nil, err
 		}
 	}
-	p, err := b.publish(body, items, allow)
+	p, err := b.publish(body, items, allow, more)
 	if err != nil || len(accounts) == 0 {
 		return p, nil, err
 	}

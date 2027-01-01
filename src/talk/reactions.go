@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 
 const (
 	likeID        = "like" // everyone has at most one like per post
+	voteID        = "vote" // and one vote in a poll; the body is the number of the choice
 	maxReplies    = 300    // per post
 	maxEach       = 30     // replies by one person to one post
 	maxName       = 100
@@ -58,6 +60,9 @@ func (r Reaction) validate() error {
 	if r.Removed || r.ID == likeID {
 		return checkID(r.ID)
 	}
+	if r.ID == voteID && (len(r.Body) != 1 || r.Body < "0" || r.Body > "7") {
+		return errors.New("bad vote")
+	}
 	return errors.Join(checkID(r.ID), checkText("reply", r.Body, maxPost))
 }
 
@@ -77,6 +82,11 @@ func (s *Service) applyReaction(r Reaction) {
 // Like likes a post, or takes the like back.
 func (s *Service) Like(author PersonID, post string, on bool) error {
 	return s.react(Reaction{Author: author, Post: post, ID: likeID, Removed: !on})
+}
+
+// Vote chooses in a poll. Voting again changes it.
+func (s *Service) Vote(author PersonID, post string, choice int) error {
+	return s.react(Reaction{Author: author, Post: post, ID: voteID, Body: strconv.Itoa(choice)})
 }
 
 // Reply answers a post.
@@ -124,12 +134,12 @@ func (s *Service) react(r Reaction) error {
 // room checks that a post can take another reply. The caller holds mu.
 func (s *Service) room(r Reaction) error {
 	all := s.reactions[messageKey{r.Author, r.Post}]
-	if _, known := all[r.key()]; known || r.Removed || r.ID == likeID {
+	if _, known := all[r.key()]; known || r.Removed || r.ID == likeID || r.ID == voteID {
 		return nil
 	}
 	total, theirs := 0, 0
 	for _, o := range all {
-		if o.ID != likeID {
+		if o.ID != likeID && o.ID != voteID {
 			total++
 			if o.From == r.From {
 				theirs++
@@ -236,7 +246,8 @@ func (s *Service) hearReaction(from PersonID, r Reaction) error {
 		return errors.New("no such post")
 	}
 	old, known := s.reactions[messageKey{s.me, r.Post}][r.key()]
-	if known && !r.Removed || !known && r.Removed {
+	changed := known && r.ID == voteID && r.Body != old.Body && !r.Time.Before(old.Time)
+	if known && !r.Removed && !changed || !known && r.Removed {
 		return nil // it came twice
 	}
 	if known {

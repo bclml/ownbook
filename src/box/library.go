@@ -169,10 +169,10 @@ type readCloser struct {
 
 // Publish posts to friends, with photos and videos from this person's library.
 func (b *Box) Publish(body string, items []string) (talk.Post, error) {
-	return b.publish(body, items, talk.OnlyLook)
+	return b.publish(body, items, talk.OnlyLook, talk.Extra{})
 }
 
-func (b *Box) publish(body string, items []string, allow talk.Allow) (talk.Post, error) {
+func (b *Box) publish(body string, items []string, allow talk.Allow, more talk.Extra) (talk.Post, error) {
 	if allow != talk.OnlyLook && b.isYoung() {
 		return talk.Post{}, errYoung
 	}
@@ -180,7 +180,7 @@ func (b *Box) publish(body string, items []string, allow talk.Allow) (talk.Post,
 	if err != nil {
 		return talk.Post{}, err
 	}
-	return b.talk.PublishAllowed(strings.TrimSpace(body), kinds, items, allow)
+	return b.talk.PublishAllowed(strings.TrimSpace(body), kinds, items, allow, more)
 }
 
 // SendMedia sends a chat message with photos and videos from the library.

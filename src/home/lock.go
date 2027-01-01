@@ -164,6 +164,7 @@ const (
 	GroupsFile   = "groups.log"
 	DeskFile     = "desk.log"
 	ShopFile     = "shop.log"
+	MusicFile    = "music.log"
 )
 
 // Lock protects the files kept beside the identity.

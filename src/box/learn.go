@@ -124,6 +124,10 @@ func (b *Box) factOf(i *library.Item) (library.Fact, error) {
 		return library.Fact{}, err
 	}
 	defer in.Close()
+	if i.Kind == media.Music {
+		song, err := media.SongOf(in)
+		return library.Fact{Song: &song}, err
+	}
 	words, err := media.Words(i.Path(), in)
 	if errors.Is(err, media.ErrNoText) {
 		err = nil
