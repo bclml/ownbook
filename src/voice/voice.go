@@ -1,5 +1,5 @@
-// Package voice carries sound between boxes, for calls and for groups' voice
-// rooms.
+// Package voice carries sound and pictures between boxes, for calls and for
+// groups' voice rooms.
 //
 // Every room is on one box, its host: the caller's box for a call, and the
 // group owner's box for a group. The others send their sound there, and the
@@ -33,7 +33,7 @@ import (
 
 const (
 	boxNumber = 1
-	maxSeats  = 12
+	maxSeats  = 25
 	maxSound  = 1500 // one piece of sound
 	maxNote   = 16 << 10
 	queue     = 25 // pieces waiting for a slow listener, about a second
@@ -104,7 +104,10 @@ type room struct{ seats []*seat }
 
 type seat struct {
 	Person
-	out chan []byte
+	out     chan []byte
+	see     chan []byte // pictures
+	gate    gate
+	showing bool
 }
 
 // Open starts answering friends' boxes.
@@ -203,26 +206,7 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 		return
 	}
 	defer s.stand(h, seat)
-	s.tasks.Go(func() {
-		defer c.Close()
-		alive := time.NewTicker(silence / 3)
-		defer alive.Stop()
-		for {
-			piece := []byte{kindAlive}
-			select {
-			case got, ok := <-seat.out:
-				if !ok {
-					return
-				}
-				piece = got
-			case <-alive.C:
-			}
-			c.SetWriteDeadline(time.Now().Add(silence))
-			if writePiece(c, piece) != nil {
-				return
-			}
-		}
-	})
+	s.tasks.Go(func() { pump(c, seat.out, seat.see, s.ctx.Done()) })
 	for {
 		c.SetReadDeadline(time.Now().Add(silence))
 		piece, err := readPiece(c)
@@ -231,6 +215,9 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 		}
 		if len(piece) > 1 && piece[0] == kindSound && len(piece) <= maxSound {
 			s.spread(h, seat, piece[1:])
+		}
+		if len(piece) > 2 && piece[0] == kindPicture {
+			s.pictures(h, seat, piece[2:]) // the seat in it is ours to say
 		}
 	}
 }
@@ -263,7 +250,10 @@ func (s *Service) sit(h hello, who talk.PersonID, name string) (*seat, error) {
 	for slices.ContainsFunc(r.seats, func(o *seat) bool { return o.Seat == n }) {
 		n++
 	}
-	mine := &seat{Person{n, who, name}, make(chan []byte, queue)}
+	mine := &seat{Person: Person{n, who, name}, out: make(chan []byte, queue), see: make(chan []byte, pictureQueue), gate: gate{}}
+	for _, o := range r.seats {
+		delete(o.gate, byte(n))
+	}
 	r.seats = append(r.seats, mine)
 	s.tell(r)
 	return mine, nil

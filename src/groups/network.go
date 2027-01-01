@@ -32,6 +32,7 @@ func (s *Service) serve() error {
 	receive(s, mux, "/group", s.heardGroup)
 	receive(s, mux, "/line", s.heardLine)
 	receive(s, mux, "/leave", s.heardLeave)
+	receive(s, mux, "/ask", s.heardAsk)
 	s.server = &http.Server{Handler: mux, ReadTimeout: patience, WriteTimeout: patience, IdleTimeout: time.Minute, MaxHeaderBytes: 8 << 10}
 	go s.server.Serve(l)
 	return nil

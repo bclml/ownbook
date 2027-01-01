@@ -12,6 +12,7 @@
 <script src="library.js" defer></script>
 <script src="albums.js" defer></script>
 <script src="machine.js" defer></script>
+<script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
 <script src="groups.js" defer></script>
 <script src="watch.js" defer></script>
@@ -325,7 +326,7 @@
     <ul id="chats" class="faces small-faces"></ul>
     <form id="start-chat" hidden><h2>New chat</h2><p class="small">Pick more than one person for a group.</p><div class="people faces"></div><button class="go">Start chat</button></form>
     <div id="talk" hidden>
-      <h2 id="talk-title"></h2><button type="button" id="talk-call" hidden>Call</button>
+      <h2 id="talk-title"></h2><button type="button" id="talk-call" hidden>Call</button> <button type="button" id="talk-video" hidden>Video call</button>
       <ol id="lines" class="plain"></ol>
       <div id="say-media" class="tiles"></div>
       <p id="say-note" class="small" hidden>They can look at these, but not save or share them from Ownbook. Someone could still take a screenshot.</p>
@@ -548,7 +549,8 @@
   <button type="button" id="picker-done" class="go">Done</button>
 </dialog>
 <div id="ringing" role="alert" hidden><b id="ringing-name"></b><button type="button" class="go" id="ringing-answer">Answer</button><button type="button" class="quiet danger" id="ringing-decline">Decline</button></div>
-<div id="voice-bar" hidden><b id="voice-title"></b><ul id="voice-people" class="plain"></ul><button type="button" id="voice-mute">Mute</button><button type="button" class="danger" id="voice-leave">Leave</button></div>
+<div id="voice-bar" hidden><b id="voice-title"></b><ul id="voice-people" class="plain"></ul><div id="voice-pictures"></div><div class="row"><button type="button" id="voice-mute">Mute</button><button type="button" id="voice-deaf">Deafen</button><button type="button" id="voice-camera">Camera</button><button type="button" id="voice-screen">Share screen</button></div>
+  <details><summary>Push to talk</summary><label for="talk-key">Only send my voice while I hold</label><select id="talk-key"></select><p class="small" id="talk-key-note"></p></details><button type="button" class="danger" id="voice-leave">Leave</button></div>
 <dialog id="viewer" aria-labelledby="viewer-name">
   <div id="viewer-stage"></div>
   <p id="viewer-name" class="name"></p>

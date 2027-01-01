@@ -47,6 +47,8 @@ type Channel struct {
 type Member struct {
 	ID   talk.PersonID `json:"id"`
 	Name string        `json:"name"`
+	// Helper may change the group too, see manage.go.
+	Helper bool `json:"helper,omitempty"`
 }
 
 // Group is described by its owner's box, and only by that box.
@@ -219,7 +221,7 @@ func (s *Service) Create(name string) (Group, error) {
 		return Group{}, err
 	}
 	g := Group{
-		ID: rand.Text(), Name: name, Owner: s.me, Version: 1, Members: []Member{{s.me, s.name}},
+		ID: rand.Text(), Name: name, Owner: s.me, Version: 1, Members: []Member{{ID: s.me, Name: s.name}},
 		Channels: []Channel{{ID: rand.Text(), Name: "general"}, {ID: rand.Text(), Name: "Voice", Voice: true}},
 	}
 	s.mu.Lock()
@@ -283,7 +285,7 @@ func (s *Service) Invite(id string, people []talk.PersonID) error {
 				return errors.New("you can only add your friends")
 			}
 			if !g.member(p) {
-				g.Members = append(g.Members, Member{p, name})
+				g.Members = append(g.Members, Member{ID: p, Name: name})
 			}
 		}
 		return nil
@@ -292,13 +294,7 @@ func (s *Service) Invite(id string, people []talk.PersonID) error {
 
 // Expel removes someone.
 func (s *Service) Expel(id string, who talk.PersonID) error {
-	return s.edit(id, func(g *Group) error {
-		if who == s.me {
-			return errors.New("close the group instead")
-		}
-		g.Members = slices.DeleteFunc(g.Members, func(m Member) bool { return m.ID == who })
-		return nil
-	})
+	return s.change(ask{Group: id, Expel: who})
 }
 
 // AddChannel makes a text channel or a voice room.
@@ -307,18 +303,12 @@ func (s *Service) AddChannel(id, name string, voice bool) error {
 	if err != nil {
 		return err
 	}
-	return s.edit(id, func(g *Group) error {
-		g.Channels = append(g.Channels, Channel{ID: rand.Text(), Name: name, Voice: voice})
-		return nil
-	})
+	return s.change(ask{Group: id, Channel: &Channel{ID: rand.Text(), Name: name, Voice: voice}})
 }
 
 // RemoveChannel takes a channel away. What was written stays on members' boxes.
 func (s *Service) RemoveChannel(id, channel string) error {
-	return s.edit(id, func(g *Group) error {
-		g.Channels = slices.DeleteFunc(g.Channels, func(c Channel) bool { return c.ID == channel })
-		return nil
-	})
+	return s.change(ask{Group: id, DropChannel: channel})
 }
 
 // Shut closes the group for everyone.

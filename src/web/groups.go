@@ -16,6 +16,7 @@ type groupRequest struct {
 	Channel string          `json:"channel"`
 	Name    string          `json:"name"`
 	Voice   bool            `json:"voice"`
+	On      bool            `json:"on"`
 	Body    string          `json:"body"`
 	People  []talk.PersonID `json:"people"`
 	Who     talk.PersonID   `json:"who"`
@@ -31,12 +32,15 @@ func (s *Server) groups(mux *http.ServeMux) {
 		"group-expel":       func(g *groups.Service, in groupRequest) error { return g.Expel(in.Group, in.Who) },
 		"group-channel":     func(g *groups.Service, in groupRequest) error { return g.AddChannel(in.Group, in.Name, in.Voice) },
 		"group-channel-del": func(g *groups.Service, in groupRequest) error { return g.RemoveChannel(in.Group, in.Channel) },
+		"group-helper":      func(g *groups.Service, in groupRequest) error { return g.SetHelper(in.Group, in.Who, in.On) },
 		"group-close":       func(g *groups.Service, in groupRequest) error { return g.Shut(in.Group) },
 		"group-leave":       func(g *groups.Service, in groupRequest) error { return g.Leave(in.Group) },
 		"group-say":         func(g *groups.Service, in groupRequest) error { return g.Say(in.Group, in.Channel, in.Body) },
 	} {
 		act(s, mux, path, func(_ context.Context, b *box.Box, in groupRequest) (none, error) { return none{}, do(b.Groups(), in) })
 	}
+
+	mux.HandleFunc("GET /api/talk-key", s.talkKey)
 
 	type roomName struct {
 		Room string `json:"room"`
@@ -73,6 +77,24 @@ func (s *Server) groups(mux *http.ServeMux) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// A picture starts with a byte that says whether it is a whole one.
+	mux.HandleFunc("POST /api/voice-show", func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.house.Box(signedIn(r.Context()))
+		if err == nil {
+			visit, visitErr := b.Visit()
+			if err = visitErr; err == nil {
+				var picture []byte
+				if picture, err = io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20)); err == nil && len(picture) > 0 {
+					visit.Show(picture[0] == 1, picture[1:])
+				}
+			}
+		}
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("GET /api/voice-hear", func(w http.ResponseWriter, r *http.Request) {
 		b, err := s.house.Box(signedIn(r.Context()))
 		if err != nil {
@@ -92,8 +114,27 @@ func (s *Server) groups(mux *http.ServeMux) {
 		control.Flush()
 		alive := time.NewTicker(5 * time.Second)
 		defer alive.Stop()
+		pass := func(piece []byte) bool {
+			_, err := w.Write(append([]byte{byte(len(piece) >> 8), byte(len(piece))}, piece...))
+			return err == nil && control.Flush() == nil
+		}
 		for {
-			piece := []byte{2}
+			var piece []byte
+			select { // sound goes first
+			case got, ok := <-visit.Hear():
+				if !ok {
+					return
+				}
+				piece = got
+			default:
+			}
+			if piece != nil {
+				if !pass(piece) {
+					return
+				}
+				continue
+			}
+			piece = []byte{2}
 			select {
 			case <-r.Context().Done():
 				return
@@ -104,9 +145,10 @@ func (s *Server) groups(mux *http.ServeMux) {
 					return
 				}
 				piece = got
+			case piece = <-visit.See():
 			case <-alive.C: // finds out whether the page is still there
 			}
-			if _, err := w.Write(append([]byte{byte(len(piece) >> 8), byte(len(piece))}, piece...)); err != nil || control.Flush() != nil {
+			if !pass(piece) {
 				return
 			}
 		}

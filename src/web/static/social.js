@@ -162,6 +162,8 @@ function drawChats() {
   $("#talk-title").textContent = openChat ? titleOf(openChat) : "";
   $("#talk-call").hidden = openChat?.length !== 2;
   $("#talk-call").onclick = (event) => attempt(event.target, () => callFriend(others(openChat)[0]));
+  $("#talk-video").hidden = openChat?.length !== 2;
+  $("#talk-video").onclick = (event) => attempt(event.target, () => callFriend(others(openChat)[0], true));
   const list = $("#lines");
   // Lines stay in place, like posts, so photos are not fetched again.
   const nodes = (openChat ? page.chat.filter((m) => participants(m).join() === openChat.join()) : []).map((m) => {

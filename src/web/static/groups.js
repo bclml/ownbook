@@ -17,6 +17,7 @@ function drawGroups() {
   $("#group-none").hidden = Boolean(group);
   if (!group) return;
   const mine = group.owner === page.me;
+  const helps = mine || group.members.some((m) => m.id === page.me && m.helper);
   if (!group.channels.some((c) => c.id === openChannel)) openChannel = group.channels.find((c) => !c.voice)?.id ?? "";
   $("#group-title").textContent = group.name;
   $("#group-channels").replaceChildren(...group.channels.map((c) => {
@@ -39,13 +40,19 @@ function drawGroups() {
 
   $("#group-members").replaceChildren(...group.members.map((m) => {
     const row = el("li", {}, face(m.id, m.name), el("span", { className: "grow", textContent: m.id === page.me ? `${m.name} (you)` : m.name }));
-    if (mine && m.id !== page.me) row.append(groupButton("Remove", `Remove ${m.name} from ${group.name}?`, "group-expel", { group: group.id, who: m.id }));
+    if (m.id === group.owner) row.append(el("span", { className: "small", textContent: "Made this group" }));
+    else if (mine) {
+      const box = el("input", { type: "checkbox", checked: Boolean(m.helper) });
+      box.onchange = () => attempt(box, async () => { await call("group-helper", { group: group.id, who: m.id, on: box.checked }); await refresh(); });
+      row.append(el("label", { className: "check small" }, box, " Helps run it"));
+    } else if (m.helper) row.append(el("span", { className: "small", textContent: "Helps run it" }));
+    if (m.id !== page.me && m.id !== group.owner && (mine || helps && !m.helper)) row.append(groupButton("Remove", `Remove ${m.name} from ${group.name}?`, "group-expel", { group: group.id, who: m.id }));
     return row;
   }));
-  $("#group-owner").hidden = !mine;
+  $("#group-owner").hidden = !helps;
   const addable = page.friends.filter((f) => !names[f.id]);
   const picked = ticked($("#group-add-people"));
-  $("#group-add").hidden = !addable.length;
+  $("#group-add").hidden = !mine || !addable.length;
   $("#group-add-people").replaceChildren(...addable.map((f) =>
     el("label", {}, el("input", { type: "checkbox", name: "to", value: f.id, checked: picked.includes(f.id) }), faceOf(f.id), f.name)));
   $("#group-channel-list").replaceChildren(...group.channels.map((c) =>

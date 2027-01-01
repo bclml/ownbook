@@ -1,7 +1,7 @@
 package voice
 
 import (
-	"net"
+	"context"
 	"sync"
 	"time"
 
@@ -11,9 +11,14 @@ import (
 // Visit is this person's place in a room, on this box or on a friend's.
 type Visit struct {
 	hear  chan []byte
+	see   chan []byte
 	say   func([]byte)
+	show  func([]byte)
 	leave func()
 	once  sync.Once
+
+	showing sync.Mutex
+	part    uint16 // number of the next part of a picture
 }
 
 // Hear gives what arrives: see the kinds above. It closes when the room ends.
@@ -52,7 +57,7 @@ func (s *Service) enter(host talk.PersonID, h hello) (*Visit, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &Visit{hear: seat.out, say: func(b []byte) { s.spread(h, seat, b) }, leave: func() {
+		return &Visit{hear: seat.out, see: seat.see, say: func(b []byte) { s.spread(h, seat, b) }, show: func(b []byte) { s.pictures(h, seat, b) }, leave: func() {
 			s.stopRinging(h)
 			s.stand(h, seat)
 		}}, nil
@@ -61,46 +66,37 @@ func (s *Service) enter(host talk.PersonID, h hello) (*Visit, error) {
 	if err != nil {
 		return nil, err
 	}
-	v := &Visit{hear: make(chan []byte, queue), leave: func() { conn.Close() }}
+	v := &Visit{hear: make(chan []byte, queue), see: make(chan []byte, pictureQueue), leave: func() { conn.Close() }}
 	out := make(chan []byte, queue)
 	v.say = func(b []byte) { offer(out, append([]byte{kindSound}, b...), false) }
+	pictures, sending := make(chan []byte, pictureQueue), gate{}
+	v.show = func(b []byte) { sending.pass(pictures, append([]byte{kindPicture, 0}, b...)) }
 	done := make(chan struct{})
-	s.tasks.Go(func() { s.sendTo(conn, out, done) })
+	s.tasks.Go(func() {
+		defer context.AfterFunc(s.ctx, func() { conn.Close() })()
+		pump(conn, out, pictures, done)
+	})
 	s.tasks.Go(func() {
 		defer close(v.hear)
 		defer close(done)
 		defer conn.Close()
+		arriving := gate{}
 		for {
 			conn.SetReadDeadline(time.Now().Add(silence))
 			piece, err := readPiece(conn)
 			if err != nil {
 				return
 			}
+			if piece[0] == kindPicture {
+				if len(piece) > 2 && goodPart(piece[2:]) {
+					arriving.pass(v.see, piece)
+				}
+				continue
+			}
 			offer(v.hear, piece, piece[0] == kindPeople)
 		}
 	})
 	return v, nil
-}
-
-func (s *Service) sendTo(conn net.Conn, out <-chan []byte, done <-chan struct{}) {
-	defer conn.Close()
-	alive := time.NewTicker(silence / 3)
-	defer alive.Stop()
-	for {
-		piece := []byte{kindAlive}
-		select {
-		case <-done:
-			return
-		case <-s.ctx.Done():
-			return
-		case piece = <-out:
-		case <-alive.C:
-		}
-		conn.SetWriteDeadline(time.Now().Add(silence))
-		if writePiece(conn, piece) != nil {
-			return
-		}
-	}
 }
 
 // stopRinging tells the others when the caller hangs up before they came.

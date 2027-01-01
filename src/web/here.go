@@ -75,6 +75,7 @@ func (s *Server) here(u *using) {
 		answer(w, http.StatusOK, hereStatus{u.agent.Status(id), u.away.Status(id)})
 	})
 	u.local.HandleFunc("GET /api/places", s.places)
+	u.local.HandleFunc("GET /api/talk-key", s.talkKey)
 	handle(u.local, "qr-read", readCode)
 	u.local.HandleFunc("GET /api/startup", func(w http.ResponseWriter, _ *http.Request) {
 		answer(w, http.StatusOK, map[string]bool{"on": startup.On()})
