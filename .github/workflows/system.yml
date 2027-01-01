@@ -3,10 +3,13 @@ on:
   push:
     paths: [scripts/system/**, tests/system/**, src/machine/**, src/olddisks/**, src/homelink/**, src/slots/**, src/flash/**, src/dos/**, .github/workflows/system.yml]
   workflow_dispatch:
+    inputs:
+      only: { description: "One job only: nas, dos or from-dos", default: "" }
 permissions:
   contents: read
 jobs:
   nas:
+    if: ${{ !inputs.only || inputs.only == 'nas' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -38,6 +41,7 @@ jobs:
 
   # The program for old DOS computers, on FreeDOS with an old network card.
   dos:
+    if: ${{ !inputs.only || inputs.only == 'dos' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,6 +71,7 @@ jobs:
 
   # The whole system, started from a folder on a DOS disk.
   from-dos:
+    if: ${{ !inputs.only || inputs.only == 'from-dos' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

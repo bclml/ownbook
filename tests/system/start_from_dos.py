@@ -43,11 +43,12 @@ def start():
                "-nic", f"user,model=e1000,hostfwd=tcp:127.0.0.1:{PORT}-:4751"]
     if os.access("/dev/kvm", os.W_OK):
         command.append("-enable-kvm")
-    pc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=log, text=True)
-    for n in range(15):  # "Press Ctrl+C to stay in DOS, or any key"
-        time.sleep(2)
-        pc.stdin.write(f"screendump {os.getcwd()}/screen-{n}.ppm\nsendkey ret\n")
-        pc.stdin.flush()
+    pc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+    for n in range(20):  # "Press Ctrl+C to stay in DOS, or any key"
+        for order in ("sendkey spc", f"screendump {os.getcwd()}/screen-{n}.ppm"):
+            time.sleep(1)
+            pc.stdin.write(order + "\n")
+            pc.stdin.flush()
     return pc
 
 
