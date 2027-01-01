@@ -62,7 +62,7 @@ jobs:
         working-directory: src/dos/agent
         run: |
           export INCLUDE=$WATCOM/h # the files for DOS, not those for Linux
-          wasm -q pkt.asm
+          wasm -q -fo=pkt.obj pkt.asm
           wcl -q -ms -0 -os -wx -we -bt=dos -fe=OBSYNC.EXE sync.c pkt.obj
           mkdir "$GITHUB_WORKSPACE/out"
           gzip -9 <OBSYNC.EXE >"$GITHUB_WORKSPACE/out/dos-sync.gz"

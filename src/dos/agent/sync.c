@@ -11,7 +11,7 @@
  * the description of the packets.
  *
  * Build with Open Watcom:
- *   wasm pkt.asm
+ *   wasm -fo=pkt.obj pkt.asm
  *   wcl -ms -0 -os -bt=dos -fe=OBSYNC.EXE sync.c pkt.obj
  */
 #include <conio.h>

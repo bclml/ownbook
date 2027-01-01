@@ -177,5 +177,6 @@ done
 e2fsck -fp "${loop}p2" || [ $? -le 1 ]
 # It is called ownbook-new until it is in its place and was checked.
 cp --sparse=always "${loop}p2" "$image.slot"
+chmod 644 "$image.slot" # not only for root
 e2label "${loop}p2" ownbook-a
 sync
