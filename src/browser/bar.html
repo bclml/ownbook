@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Ownbook</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https:">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--side:#e9ebed;--line:#dfe2e5;--field:#f1f2f4;--ink:#15181a;--soft:#596168;--accent:#d93a1c}
+@media(prefers-color-scheme:dark){:root{--bg:#1c2023;--side:#111315;--line:#2c3236;--field:#111315;--ink:#eef1f3;--soft:#9ba5ad;--accent:#ff6a4d}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--side);color:var(--ink);font:13px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none;cursor:default}
+button{all:unset;box-sizing:border-box;display:grid;place-items:center;border-radius:8px;color:var(--soft)}
+button:hover{background:var(--line);color:var(--ink)}
+button:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+button:disabled{opacity:.35;background:none}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#strip{display:flex;align-items:end;height:40px;padding:6px 8px 0;gap:2px}
+#tabs{display:flex;gap:2px;height:100%}
+[role=tab]{display:flex;align-items:center;gap:8px;flex:0 1 auto;width:220px;min-width:44px;height:100%;padding:0 6px 0 12px;border-radius:10px 10px 0 0;color:var(--soft)}
+[role=tab]:hover{background:var(--line)}
+[role=tab][aria-selected=true]{background:var(--bg);color:var(--ink)}
+[role=tab].own{flex:none;width:auto;padding:0 16px;font-weight:800;font-size:15px;letter-spacing:-.02em;color:var(--accent)}
+[role=tab] span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[role=tab] img{width:16px;height:16px;flex:none}
+[role=tab] button{width:24px;height:24px;flex:none}
+[role=tab] button svg{width:13px;height:13px}
+.busy span{opacity:.6}
+#new{width:32px;height:30px;margin-bottom:2px;flex:none}
+#tools{display:flex;align-items:center;gap:4px;height:44px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+#tools button{width:34px;height:34px;flex:none}
+form{flex:1;margin:0 4px}
+input{width:100%;height:32px;padding:0 14px;border:1px solid transparent;border-radius:16px;background:var(--field);color:var(--ink);font:14px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;outline:none;user-select:text;cursor:text}
+input:focus{border-color:var(--accent)}
+.on svg{fill:currentColor;color:var(--accent)}
+</style>
+<div id="strip"><div id="tabs" role="tablist" aria-label="Tabs"></div><button id="new" title="New tab (Ctrl+T)" aria-label="New tab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<div id="tools">
+<button id="back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+<button id="forward" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+<button id="reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg></button>
+<form><input id="address" aria-label="Address or search" placeholder="Search the web or type an address" autocomplete="off" spellcheck="false"></form>
+<button id="save" title="Save this page in Ownbook" aria-label="Save this page in Ownbook"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
+</div>
+<script>
+"use strict";
+// The bar only shows what the program tells it, and tells it what was clicked.
+const $ = (id) => document.getElementById(id);
+const tell = (what, tab = "", text = "") => chrome.webview.postMessage(JSON.stringify({ what, tab, text }));
+let active = "", shown = "";
+function draw(s) {
+  const focus = document.activeElement?.dataset?.id;
+  $("tabs").replaceChildren(...s.tabs.map((t) => {
+    const tab = document.createElement("div");
+    tab.role = "tab"; tab.tabIndex = t.id === s.active ? 0 : -1; tab.dataset.id = t.id;
+    tab.ariaSelected = String(t.id === s.active);
+    tab.className = [t.own && "own", t.busy && "busy"].filter(Boolean).join(" ");
+    tab.title = t.title;
+    if (/^https:/.test(t.url)) {
+      const icon = new Image();
+      icon.onerror = () => icon.remove();
+      icon.alt = ""; icon.src = new URL("/favicon.ico", t.url).href;
+      tab.append(icon);
+    }
+    const name = document.createElement("span");
+    name.textContent = t.title;
+    tab.append(name);
+    tab.onmousedown = (e) => { if (e.button === 0 && !e.target.closest("button")) tell("show", t.id); };
+    tab.onkeydown = (e) => {
+      if (e.target !== tab) return;
+      if (e.key === "Enter" || e.key === " ") tell("show", t.id);
+      const next = e.key === "ArrowRight" ? tab.nextSibling : e.key === "ArrowLeft" ? tab.previousSibling : null;
+      next?.focus();
+    };
+    if (!t.own) {
+      const x = document.createElement("button");
+      x.ariaLabel = "Close " + t.title; x.title = "Close (Ctrl+W)";
+      x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+      x.onclick = () => tell("close", t.id);
+      tab.onauxclick = (e) => { if (e.button === 1) tell("close", t.id); };
+      tab.append(x);
+    }
+    return tab;
+  }));
+  if (focus) document.querySelector(`[data-id="${focus}"]`)?.focus();
+  const now = s.tabs.find((t) => t.id === s.active);
+  if (!now) return;
+  $("back").disabled = !now.back; $("forward").disabled = !now.forward;
+  $("save").hidden = now.own || !/^https?:/.test(now.url);
+  $("save").className = now.saved ? "on" : "";
+  // What someone is typing stays, unless they went to another tab.
+  if (active !== s.active || shown !== now.url) {
+    if (active !== s.active || document.activeElement !== $("address")) $("address").value = now.url;
+    shown = now.url;
+  }
+  active = s.active;
+}
+chrome.webview.addEventListener("message", ({ data }) => {
+  if (data.tabs) draw(data);
+  if (data.type) { $("address").focus(); $("address").select(); }
+});
+for (const id of ["new", "back", "forward", "reload", "save"]) $(id).onclick = () => tell(id, active);
+$("address").onfocus = () => $("address").select();
+$("address").onkeydown = (e) => { if (e.key === "Escape") { $("address").value = shown; $("address").select(); } };
+document.forms[0].onsubmit = (e) => { e.preventDefault(); const text = $("address").value; $("address").blur(); tell("go", active, text); };
+// Bigger text in the settings of Windows makes the bar higher too.
+const size = () => tell("size", "", String(Math.round(84 * devicePixelRatio)));
+addEventListener("resize", size);
+size();
+tell("ready");
+</script></html>

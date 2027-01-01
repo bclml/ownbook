@@ -8,7 +8,7 @@
 
 ## What it does
 
-Ownbook is one program that turns an ordinary Windows, Mac or Linux computer into your box. No special device is needed. You use it through a private page in your browser, or the Android app.
+Ownbook is one program that turns an ordinary Windows, Mac or Linux computer into your box. No special device is needed. On Windows it is also your web browser: Ownbook is the first tab, and websites open in tabs next to it. On a Mac or Linux it opens in a window of a browser that is there already. Phones use the Android app.
 
 **Backup**
 - Encrypted and scheduled, with every earlier version kept, a second copy on another drive, and another at a friend's home if you like
@@ -61,7 +61,7 @@ On Mac and Linux, use `-o ownbook` and run `./ownbook`. Then, in PowerShell:
 .\ownbook.exe run
 ```
 
-Your page opens in the browser. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
+Ownbook opens in its own window. When you close that, it keeps running; on Windows its icon is next to the clock. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
 
 - [Getting started](https://github.com/bclml/ownbook/wiki/Getting-started): setup, friends and messages
 - [Backup guide](https://github.com/bclml/ownbook/wiki/Backup-guide): using the backup from the command line
@@ -100,7 +100,7 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `router`, `startup`, `qr` | Opening a router port, starting with the computer, and QR codes |
 | `machine`, `olddisks`, `slots`, `flash` | The Ownbook system for a NAS, exact copies of its old disks, its updates, and making sticks |
 | `desk`, `pdf`, `convert` | Documents and records, PDF files, and changing files into other kinds |
-| `pages`, `webpage`, `browser` | Web pages someone read, and Ownbook's own window |
+| `pages`, `webpage`, `browser`, `tray`, `icon` | Web pages someone read, Ownbook's own browser, and its icon next to the clock |
 | `maps`, `books`, `music`, `podcast`, `shop` | One folder for each of these |
 | `ask`, `speech`, `smart` | Understanding requests, hearing them, and switching things at home |
 | `phone`, `guest`, `dos` | Real phone numbers, links for people without Ownbook, and DOS computers |

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/bclml/ownbook/src/browser"
 	"github.com/bclml/ownbook/src/homelink"
@@ -17,7 +18,7 @@ import (
 	"github.com/bclml/ownbook/src/webpage"
 )
 
-const windowFile = "window" // exists if Ownbook should open in its own window
+const windowFile = "no-window" // exists if Ownbook should open in the usual browser
 
 // window is Ownbook's own browser window on this computer. What is read in it
 // belongs to whoever is signed in there.
@@ -31,6 +32,7 @@ type window struct {
 type reader struct {
 	seen   func(context.Context, pages.Visit) (seen, error)
 	keep   func(context.Context, pageRequest) error
+	save   func(ctx context.Context, address string) error
 	backup func(path string)
 }
 
@@ -54,7 +56,7 @@ func (v *window) set(r *reader) {
 // PrefersWindow reports whether Ownbook should open in its own window.
 func (s *Server) PrefersWindow() bool {
 	_, err := os.Stat(filepath.Join(s.house.Root(), windowFile))
-	return err == nil && browser.Found()
+	return errors.Is(err, os.ErrNotExist) && browser.Found()
 }
 
 // OpenWindow opens it, or a tab in it. An empty address is Ownbook itself.
@@ -94,6 +96,15 @@ func (s *Server) OpenWindow(ctx context.Context, address string) error {
 				return err
 			}
 			return r.keep(ctx, pageRequest{ID: id, HTML: page.HTML})
+		},
+		Save: func(address string) error {
+			r, err := v.reader()
+			if err != nil {
+				return err
+			}
+			ctx, cancel := context.WithTimeout(s.ctx, time.Minute)
+			defer cancel()
+			return r.save(ctx, address)
 		},
 		Saved: func(path string) {
 			if r, err := v.reader(); err == nil {
@@ -151,7 +162,7 @@ func (s *Server) browsing(mux *http.ServeMux, who func(*http.Request) (*reader, 
 			return none{}, err
 		}
 		file := filepath.Join(s.house.Root(), windowFile)
-		if in.On {
+		if !in.On {
 			return none{}, store.Replace(file, nil)
 		}
 		if err := os.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -197,6 +208,14 @@ func (s *Server) readerHere(r *http.Request) (*reader, error) {
 			}
 			return b.Pages().Keep(in.ID, in.HTML)
 		},
+		save: func(ctx context.Context, address string) error {
+			b, err := s.house.Box(me)
+			if err != nil {
+				return err
+			}
+			_, err = b.Pages().Save(ctx, address)
+			return err
+		},
 		backup: func(path string) {
 			if b, err := s.house.Box(me); err == nil && covers(b.Status().Plan.Folders, path) && !b.Status().Busy {
 				s.tasks.Go(func() { b.BackUp(s.ctx) })
@@ -214,6 +233,9 @@ func readerAway(u *using, id string, session http.Header) *reader {
 		},
 		keep: func(ctx context.Context, in pageRequest) error {
 			return u.remote.Call(ctx, "pages-copy", session, in, nil)
+		},
+		save: func(ctx context.Context, address string) error {
+			return u.remote.Call(ctx, "pages-save", session, pageRequest{URL: address}, nil)
 		},
 		backup: func(path string) {
 			if covers(u.agent.Status(id).Plan.Folders, path) {

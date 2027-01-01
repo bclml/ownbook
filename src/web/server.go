@@ -202,6 +202,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
+	// The program was opened again while this one runs. A website can't ask for
+	// this, as it doesn't know the key.
+	if r.Method == http.MethodPost && r.URL.Path == "/" && s.matches(r.URL.Query().Get("key")) {
+		if !s.PrefersWindow() || s.OpenWindow(r.Context(), "") != nil {
+			http.Error(w, "open it in a browser", http.StatusNotImplemented)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	cookie, err := r.Cookie(s.cookie)
 	if err != nil || !s.matches(cookie.Value) {
 		http.Error(w, "Open your page with the link Ownbook printed when it started.", http.StatusUnauthorized)

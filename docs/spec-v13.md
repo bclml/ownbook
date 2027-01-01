@@ -451,6 +451,7 @@ Each part has one of these states:
 | Lights and plugs, and talking to Ownbook | Imitations only |
 | Signed updates, sponsor cards, drive maker | Automatic tests; switched off until there is a release key |
 | Hardware room, drive health, pace | Used on one Windows computer |
+| The browser | Used on one Windows 11 computer, and an automatic test there |
 
 **Next:** the two-family trial, then an independent security review before anyone is told to rely on it.
 
@@ -461,7 +462,8 @@ Each part has one of these states:
 - **Records:** maintenance, warranties, spare parts, trips and expenses, contacts, a journal, and invoices as PDF.
 - **Changing files:** videos, sound and pictures, many at once. Text in scanned papers can be read and searched.
 - **Maps and books offline:** street maps of a chosen region, and whole websites packed as ZIM files.
-- **Web pages:** an own browser window remembers what someone read, so they can find it again. Bank, login and mail pages are left out. Friends can search only what was offered to them.
+- **Browser:** on Windows, Ownbook is a browser with its own tabs, address bar and downloads, made with the web engine that comes with Windows. Its first tab is Ownbook. Elsewhere it borrows a browser that is installed, with a separate profile; an own one for Mac and Linux is **next**.
+- **Web pages:** the browser remembers what someone read, so they can find it again. Bank, login and mail pages are left out. Friends can search only what was offered to them.
 - **Music and podcasts,** with playlists that friends may listen to.
 - **Shop:** sell to friends, with downloads, pick-up and opinions that the buyer signs. Payment is arranged between the two people.
 - **Asking, typed or spoken:** switch lights and plugs at home, and find files, pages and records. Everything runs on the box, and answers are text.

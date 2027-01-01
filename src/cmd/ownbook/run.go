@@ -26,6 +26,7 @@ import (
 	"github.com/bclml/ownbook/src/sponsor"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/tor"
+	"github.com/bclml/ownbook/src/tray"
 	"github.com/bclml/ownbook/src/update"
 	"github.com/bclml/ownbook/src/web"
 )
@@ -44,7 +45,9 @@ func runBox(ctx context.Context, o options) error {
 	listener, err := net.Listen("tcp", o.web)
 	if err != nil {
 		if address, readErr := os.ReadFile(o.home.Path(addressFile)); readErr == nil && !o.noBrowser && answers(ctx, string(address)) {
-			openBrowser(string(address)) // it is already running
+			if !showRunning(ctx, string(address)) {
+				openBrowser(string(address))
+			}
 			return nil
 		}
 		return fmt.Errorf("open your page (is Ownbook already running?): %w", err)
@@ -108,10 +111,16 @@ func runBox(ctx context.Context, o options) error {
 	if err == nil {
 		defer os.Remove(o.home.Path(addressFile))
 	}
-	if !o.noBrowser {
+	open := func() {
 		if !page.PrefersWindow() || page.OpenWindow(ctx, "") != nil {
 			openBrowser(page.URL())
 		}
+	}
+	if !o.noBrowser {
+		if !o.quiet {
+			go open() // it needs the page, which is served below
+		}
+		go tray.Show(ctx, open, leave)
 	}
 	if o.system {
 		go works(ctx, page.URL(), o.out)
@@ -183,6 +192,23 @@ func answers(ctx context.Context, address string) bool {
 	}
 	defer res.Body.Close()
 	return res.StatusCode < 400
+}
+
+// showRunning asks the Ownbook that runs already to show its window.
+func showRunning(ctx context.Context, address string) bool {
+	letOthersInFront()
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, nil)
+	if err != nil {
+		return false
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	return res.StatusCode == http.StatusNoContent
 }
 
 // openBrowser is a convenience: the address is also printed.

@@ -53,7 +53,7 @@ type options struct {
 	name, store, to, from, snapshot, path string
 	listen, web, homeListen               string
 	noBrowser, noTor, system, withParent  bool
-	container                             bool
+	container, quiet                      bool
 	args                                  []string
 	in                                    io.Reader
 	out                                   io.Writer
@@ -62,12 +62,16 @@ type options struct {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	unseen := (len(os.Args) == 1 || os.Args[1] == "run") && hideConsole()
 	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout)
 	if again.Load() { // only now everything of this one has ended, also Tor
 		err = errors.Join(err, startAgain())
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ownbook:", err)
+		if unseen {
+			showProblem("Ownbook stopped: " + err.Error())
+		}
 		os.Exit(1)
 	}
 }
@@ -112,6 +116,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
 	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
+	flags.BoolVar(&o.quiet, "quiet", false, "do not open your page, and show only the icon next to the clock (run only)")
 	flags.BoolVar(&o.container, "container", false, "run without a screen: set up from another computer with the code it prints (run only)")
 	flags.BoolVar(&o.system, "system", false, "this is the Ownbook system for a NAS (run only)")
 	flags.BoolVar(&o.withParent, "with-parent", false, "stop when the program that started this stops (run only)")

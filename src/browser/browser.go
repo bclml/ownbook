@@ -1,10 +1,13 @@
 // Package browser opens Ownbook in a window of its own, next to normal web tabs.
 //
-// It uses the browser engine that is on the computer already: Edge, Chrome,
-// Chromium, Brave or Vivaldi, with a separate profile. So it shares no cookies,
-// passwords or history with the person's other browser, and sites stay in their
-// sandbox. Ownbook talks to it through a private pipe, which no other program
-// can open, to learn which pages the person stayed on and what was downloaded.
+// On Windows it is a browser of its own (shell_windows.go), made with the web
+// engine that comes with Windows. Elsewhere, and on a Windows without that
+// engine, Edge, Chrome, Chromium, Brave or Vivaldi opens the window. Either way
+// it has a separate profile: it shares no cookies, passwords or history with the
+// person's other browser, and sites stay in their sandbox.
+//
+// Ownbook asks it which pages the person stayed on and what was downloaded. To
+// another browser it talks through a private pipe, which no other program can open.
 //
 // The messages are the Chrome DevTools Protocol.
 package browser
@@ -38,11 +41,14 @@ type Sink struct {
 	Copy func(ctx context.Context, id, address string, data []byte) error
 	// Saved gets a finished download.
 	Saved func(path string)
+	// Save keeps the page at an address because the person asked for it.
+	Save func(address string) error
 }
 
 // Window is a running browser.
 type Window struct {
 	sink Sink
+	own  *shell // Ownbook's own browser, or nil
 	out  io.WriteCloser
 	done chan struct{}
 
@@ -51,7 +57,7 @@ type Window struct {
 	waiting map[int]chan answer
 	tabs    map[string]*tab // by session
 	files   map[string]string
-	own     string // the address of Ownbook itself
+	home    string // the address of Ownbook itself
 	context string // normal windows; others are private ones
 }
 
@@ -82,12 +88,33 @@ type message struct {
 // Extra are more options for the browser. Tests hide its window with them.
 var Extra []string
 
+// hideWindow is for tests, which must not put a window on someone's screen.
+var hideWindow bool
+
+// Hide is for tests: windows that open later stay hidden.
+func Hide() {
+	hideWindow = true
+	Extra = []string{"--headless=new", "--disable-gpu"}
+}
+
+func newWindow(sink Sink, home string) *Window {
+	return &Window{sink: sink, done: make(chan struct{}), waiting: map[int]chan answer{}, tabs: map[string]*tab{}, files: map[string]string{}, home: home}
+}
+
+// Own reports whether this is Ownbook's own browser, and not a borrowed one.
+func (w *Window) Own() bool { return w.own != nil }
+
 // Open starts the browser at an address. Dir holds its profile.
 //
 // Some browsers are there but don't start this way: Ubuntu lets only the ones it
 // knows make a sandbox, and one from its app shop can't use this folder. So the
 // next one is tried when a browser closes before it answered.
 func Open(dir, address string, sink Sink) (*Window, error) {
+	if own() {
+		if w, err := openOwn(dir, address, sink); err == nil {
+			return w, nil
+		}
+	}
 	err := errors.New("no Edge, Chrome or Chromium was found on this computer")
 	for _, program := range find() {
 		var w *Window
@@ -119,7 +146,8 @@ func open(program, dir, address string, sink Sink) (*Window, error) {
 	if err != nil {
 		return nil, err
 	}
-	w := &Window{sink: sink, out: out, done: make(chan struct{}), waiting: map[int]chan answer{}, tabs: map[string]*tab{}, files: map[string]string{}, own: u.Host}
+	w := newWindow(sink, u.Host)
+	w.out = out
 	go w.listen(in)
 	go func() {
 		_ = wait() // it ends when the person closes the last window
@@ -130,7 +158,7 @@ func open(program, dir, address string, sink Sink) (*Window, error) {
 }
 
 // Found reports whether there is a browser to use.
-func Found() bool { return len(find()) > 0 }
+func Found() bool { return own() || len(find()) > 0 }
 
 // Running reports whether its window is still open.
 func (w *Window) Running() bool {
@@ -186,6 +214,13 @@ func (w *Window) listen(in io.Reader) {
 }
 
 func (w *Window) call(ctx context.Context, session, method string, params, into any) error {
+	if w.own != nil {
+		data, err := w.own.ask(ctx, session, method, params)
+		if err != nil || into == nil {
+			return err
+		}
+		return json.Unmarshal(data, into)
+	}
 	c := make(chan answer, 1)
 	w.mu.Lock()
 	w.next++
@@ -335,7 +370,7 @@ func (w *Window) follow() {
 		due := map[string]string{}
 		for session, t := range w.tabs {
 			u, err := url.Parse(t.url)
-			if !t.kept && !t.secret && err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != w.own {
+			if !t.kept && !t.secret && err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != w.home {
 				due[session] = t.url
 			}
 		}

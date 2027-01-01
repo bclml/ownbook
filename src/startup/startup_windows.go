@@ -28,7 +28,7 @@ func register(path string) error {
 	}
 	defer k.Close()
 	// conhost keeps a black window from staying open.
-	return k.SetStringValue(name, `conhost.exe --headless "`+path+`" run -no-browser`)
+	return k.SetStringValue(name, `conhost.exe --headless "`+path+`" run -quiet`)
 }
 
 func unregister() error {

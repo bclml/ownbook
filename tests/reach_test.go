@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -355,6 +356,33 @@ func TestChangeVideo(t *testing.T) {
 	}
 }
 
+func TestAddressBar(t *testing.T) {
+	t.Parallel()
+	const search = "https://duckduckgo.com/?q="
+	for typed, want := range map[string]string{
+		"":                            "",
+		" example.com/a?b=c ":         "https://example.com/a?b=c",
+		"http://example.com":          "http://example.com",
+		"HTTPS://Example.com":         "HTTPS://Example.com",
+		"example.com:8080":            "https://example.com:8080",
+		"localhost:3000":              "http://localhost:3000",
+		"192.168.1.20":                "http://192.168.1.20",
+		"nas.local":                   "http://nas.local",
+		"cats":                        search + "cats",
+		"what is 3.5":                 search + "what+is+3.5",
+		"3.5":                         search + "3.5",
+		"javascript:alert(1)":         search + "javascript%3Aalert%281%29",
+		"file:///C:/secret.txt":       search + "file%3A%2F%2F%2FC%3A%2Fsecret.txt",
+		"someone@example.com":         search + "someone%40example.com",
+		"https://":                    search + "https%3A%2F%2F",
+		"example.com and other sites": search + "example.com+and+other+sites",
+	} {
+		if got := window.Address(typed); got != want {
+			t.Errorf("%q: %q, not %q", typed, got, want)
+		}
+	}
+}
+
 // Ownbook's own browser window remembers what was read there.
 func TestOwnWindow(t *testing.T) {
 	t.Parallel()
@@ -371,7 +399,7 @@ func TestOwnWindow(t *testing.T) {
 	defer site.Close()
 	type visit struct{ address, title, text string }
 	seen, copies := make(chan visit, 20), make(chan []byte, 20)
-	window.Extra = []string{"--headless=new", "--disable-gpu"}
+	window.Hide()
 	w := must(window.Open(filepath.Join(t.TempDir(), "profile"), "about:blank", window.Sink{
 		Seen: func(_ context.Context, address, title, text string) (string, bool, error) {
 			seen <- visit{address, title, text}
@@ -391,6 +419,9 @@ func TestOwnWindow(t *testing.T) {
 		}
 		time.Sleep(time.Second) // for its last files
 	})
+	if runtime.GOOS == "windows" && !w.Own() && os.Getenv("CI") == "" {
+		t.Error("another browser opened the window")
+	}
 	check(t, w.Go(t.Context(), site.URL+"/secret"))
 	check(t, w.Go(t.Context(), site.URL+"/story"))
 	select {
