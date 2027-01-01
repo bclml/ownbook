@@ -94,6 +94,9 @@ func TestRealDOS(t *testing.T) {
 		t.Fatal("it never finished", screen.String())
 	}
 	all, _ := must2(to.Heads())
+	if len(all) == 0 {
+		t.Fatal("no backup arrived")
+	}
 	got := restoreAll(t, to, must(to.Snapshot(all[len(all)-1].ID)))
 	for name, text := range files {
 		if kept, ok := got["B/"+name]; !ok || kept != text {

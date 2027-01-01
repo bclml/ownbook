@@ -12,7 +12,9 @@ rxnext  dw ?
 _BSS ends
 
 _TEXT segment byte public 'CODE'
-assume cs:_TEXT
+; Without ds and es here, the places would be counted from the start of _BSS,
+; not of DGROUP as C does, and packets would end up where nobody looks.
+assume cs:_TEXT, ds:DGROUP, es:DGROUP
 public receiver_
 receiver_ proc far
         or      ax, ax
