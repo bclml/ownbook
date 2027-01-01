@@ -210,6 +210,15 @@ People already have years of photos, posts and files on other sites. Ownbook can
 - Connect online storage such as Google Drive, OneDrive and Dropbox, and copy new and changed files regularly. Something deleted there stays in the backup.
 - Imported things are private until their owner shares them. Archives contain other people's messages, so those are never shared automatically.
 
+**One library, well organized**
+
+- Documents, pictures and videos from every site, computer and phone appear together in one library, not in a separate pile per site.
+- It sorts itself: pictures and videos by the date they were taken, documents by type and date. Albums and folders from the old site are kept, and everything can be filtered by where it came from.
+- The same picture from several places is shown once. Exact copies are stored once. Copies that only look alike, such as a smaller version from Facebook, are grouped with the best one on top, and nothing is deleted without asking.
+- Dates, places and descriptions that a site puts in separate files are joined back to their pictures.
+- Search covers names, dates, places, descriptions and the text inside documents. It runs on the box, so nothing is sent anywhere.
+- After an import, Ownbook shows what came in, what was already there and what could not be read, so people know before they close an old account.
+
 **Post from Ownbook**
 
 - Write once and choose where it goes: Ownbook friends, and any connected sites. Each choice is visible before posting, and nothing goes to another site without the person choosing it.
@@ -231,7 +240,7 @@ Instagram, and the rules for connecting online storage, still need checking.
 
 These reviews are for a named developer. Ownbook has no company or central server behind it, so either the project applies once for everyone, or technical people register their own connection. Where a site says no, Ownbook prepares the text and pictures and opens the site's own page to finish.
 
-Order: import archives, then online storage, then posting.
+Order: the library with imported archives, then online storage, then posting.
 
 ### Homes on Starlink and other shared addresses
 
@@ -272,8 +281,8 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
 6. **Several people on one box:** separate locked sections, moving out, and using the box from other computers at home (built), then backing up those computers' files and using phones
 7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
-8. **Photos and the Android app**
+8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook and TikTok archives. Then the Android app, then online storage
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**
-11. **Voice calls, then groups with text channels and voice rooms**
+11. **Voice calls, then groups with text channels and voice rooms, then posting to other social media**
 12. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks
