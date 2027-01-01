@@ -141,18 +141,6 @@ func (c *computer) Volumes() ([]Volume, error) {
 }
 
 func (c *computer) Hold(v Volume) (string, error) {
-	volumes, err := c.Volumes()
-	if err != nil {
-		return "", err
-	}
-	// Copies of a drive share its ID, so there must be exactly one.
-	found := slices.DeleteFunc(volumes, func(o Volume) bool { return o.ID != v.ID })
-	if len(found) != 1 {
-		return "", errors.New("the drive for the copy is not connected, or there are two that look the same")
-	}
-	if found[0].Disk != v.Disk {
-		return "", errors.New("the drive for the copy has moved to another connector; choose it again")
-	}
 	list, err := devices(v.Disk)
 	if err != nil {
 		return "", err

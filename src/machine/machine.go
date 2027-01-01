@@ -23,6 +23,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -213,6 +214,22 @@ func (m *Machine) Keep(volume string) error {
 	return errors.New("that drive is not connected")
 }
 
+// drive finds the drive for the copy by its ID. Disks can swap names, such as
+// /dev/sda and /dev/sdb, at every start, so the one that was saved may now be
+// an old disk.
+func (m *Machine) drive(v Volume) (Volume, error) {
+	volumes, err := m.sys.Volumes()
+	if err != nil {
+		return v, err
+	}
+	// Copies of a drive share its ID, so there must be exactly one.
+	volumes = slices.DeleteFunc(slices.Clone(volumes), func(o Volume) bool { return o.ID != v.ID })
+	if len(volumes) != 1 {
+		return v, errors.New("the drive for the copy is not connected, or there are two that look the same")
+	}
+	return volumes[0], nil
+}
+
 // others lists every disk except the one that holds the copy.
 func (m *Machine) others(v Volume) ([]olddisks.Disk, error) {
 	disks, err := m.sys.Disks()
@@ -233,7 +250,11 @@ func (m *Machine) others(v Volume) ([]olddisks.Disk, error) {
 
 func (m *Machine) keep() error {
 	s := m.now()
-	folder, err := m.sys.Hold(*s.Volume)
+	v, err := m.drive(*s.Volume)
+	if err != nil {
+		return err
+	}
+	folder, err := m.sys.Hold(v)
 	if err != nil {
 		return fmt.Errorf("open the drive for the copy: %w", err)
 	}
@@ -242,7 +263,6 @@ func (m *Machine) keep() error {
 	m.folder = folder
 	m.mu.Unlock()
 	if !s.Replaced {
-		// Disks can get other names after a restart.
 		now, err := m.sameDisks(s)
 		if err != nil {
 			return err
@@ -285,7 +305,11 @@ func (m *Machine) keep() error {
 // sameDisks finds the old disks again, and stops if any was added, removed or
 // exchanged.
 func (m *Machine) sameDisks(s state) ([]olddisks.Disk, error) {
-	now, err := m.others(*s.Volume)
+	v, err := m.drive(*s.Volume)
+	if err != nil {
+		return nil, err
+	}
+	now, err := m.others(v)
 	if err != nil {
 		return nil, err
 	}

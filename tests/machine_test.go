@@ -3,6 +3,7 @@
 package tests
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"net"
@@ -22,6 +23,7 @@ import (
 type pretendNAS struct {
 	hold, inside string
 	disks        []string
+	usb          string // what the drive for the copy is called now
 	trouble      string // a problem with opening one part
 
 	mu        sync.Mutex
@@ -32,7 +34,7 @@ type pretendNAS struct {
 func (p *pretendNAS) Disks() ([]olddisks.Disk, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	out := []olddisks.Disk{{Path: "usb", Size: 1}}
+	out := []olddisks.Disk{{Path: cmp.Or(p.usb, "usb"), Size: 1}}
 	for _, path := range p.disks {
 		d, err := olddisks.Describe(path)
 		if err != nil {
@@ -44,7 +46,9 @@ func (p *pretendNAS) Disks() ([]olddisks.Disk, error) {
 }
 
 func (p *pretendNAS) Volumes() ([]machine.Volume, error) {
-	return []machine.Volume{{ID: "v1", Name: "Big drive", Disk: "usb"}}, nil
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return []machine.Volume{{ID: "v1", Name: "Big drive", Disk: cmp.Or(p.usb, "usb")}}, nil
 }
 func (p *pretendNAS) Hold(machine.Volume) (string, error) { return p.hold, nil }
 func (p *pretendNAS) Shut() error                         { return nil }
@@ -194,4 +198,32 @@ func TestFirmwareIsNotADisk(t *testing.T) {
 			t.Error(name)
 		}
 	}
+}
+
+// Disks can get other names at every start. The drive with the copy must then
+// still be told apart from the old disks.
+func TestDisksGetOtherNames(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	in := func(name string) string { return filepath.Join(dir, name) }
+	write(t, dir, "a", strings.Repeat("a", 5<<20))
+	check(t, os.Mkdir(in("nas"), 0o700))
+	nas := &pretendNAS{hold: in("usb"), inside: dir, disks: []string{in("a")}}
+	m := must(machine.Start(in("nas"), nas))
+	done := func() bool { s := m.Status(); return s.Busy == "" && len(s.Inside) == 1 && len(s.Waiting) == 0 }
+	check(t, m.Keep("v1"))
+	until(t, "the copy", done)
+	nas.set(func() { nas.usb = "other" })
+	if !done() {
+		t.Error(m.Status().Waiting)
+	}
+	check(t, m.Close())
+	m = must(machine.Start(in("nas"), nas))
+	until(t, "the copy after a restart", done)
+	check(t, m.Replace(machine.EraseWords))
+	until(t, "the restart", func() bool { nas.mu.Lock(); defer nas.mu.Unlock(); return nas.restarted })
+	if !slices.Equal(nas.erased, nas.disks) {
+		t.Errorf("erased %v", nas.erased)
+	}
+	check(t, m.Close())
 }
