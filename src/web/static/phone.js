@@ -1,8 +1,11 @@
 "use strict";
 // Sharing with other apps and sites through the person's own sign-in there, and
 // what only the Android app can do. The app adds OwnbookApp to the page.
-const inApp = typeof OwnbookApp === "object" ? OwnbookApp : null;
-document.body.classList.toggle("in-app", Boolean(inApp));
+if (inApp) { // the page was written for a computer
+  const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (all.nextNode()) all.currentNode.data = all.currentNode.data.replace(/this computer/g, "this phone").replace(/This computer/g, "This phone");
+  for (const input of document.querySelectorAll("[placeholder]")) input.placeholder = input.placeholder.replace("this computer", "this phone");
+}
 
 // Each of these opens the site's own page for a new post, with the text in it.
 // The person is usually signed in there already, and presses Post themself.
@@ -72,9 +75,9 @@ $("#free-start").onclick = (event) => attempt(event.target, async () => {
   inApp.remove(JSON.stringify(now.ready.map((f) => ({ path: f.path, size: f.size, modified: Date.parse(f.modified) }))));
 });
 // The app calls this when the person answered its question.
-function ownbookRemoved(removed, trashed) {
+async function ownbookRemoved(removed, trashed) {
+  await attempt(null, lookForRoom);
   notice(removed ? `Removed ${countFiles(removed)}. They stay in your library.${trashed ? " Photos and videos can also be brought back from your phone's trash for 30 days." : ""}` : "Nothing was removed.");
-  attempt(null, lookForRoom);
 }
 if (inApp) $("#free-all-files").onclick = () => inApp.allFiles();
 $("#free").ontoggle = () => { if ($("#free").open) attempt(null, lookForRoom); };

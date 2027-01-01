@@ -16,7 +16,7 @@ async function loadMaps() {
   }
   $("#map-none").hidden = maps.length > 0;
   $("#maps-get").hidden = !may;
-  $("#maps-folder").textContent = folder ? `You can also put .pmtiles files in ${folder}.` : "";
+  $("#maps-folder").textContent = folder && !inApp ? `You can also put .pmtiles files in ${folder}.` : "";
   $("#maps-list").replaceChildren(...maps.map((m) => {
     const go = el("button", { type: "button", className: "quiet", textContent: "Show" }), drop = el("button", { type: "button", className: "quiet danger", textContent: "Delete", hidden: !may });
     go.onclick = () => { goMap((m.box[0] + m.box[2]) / 2, (m.box[1] + m.box[3]) / 2, Math.log2(360 / Math.max(.001, m.box[2] - m.box[0])) + 1); scrollTo(0, 0); };

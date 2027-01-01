@@ -60,7 +60,7 @@ function showStep(n) {
 async function offerDrives(root, field, person) {
   const { drives } = await call("places?name=" + encodeURIComponent(person));
   root.replaceChildren(...drives.map((d, i) =>
-    card("radio", "drive", d.store, i === 0, d.main ? "computer" : "drive", d.name, d.main ? "Lost if this computer breaks" : "")));
+    card("radio", "drive", d.store, i === 0, d.main ? "computer" : "drive", d.name, d.main ? "Lost if this device breaks" : "")));
   if (drives.length) field.value = drives[0].store;
   root.onchange = (event) => { field.value = event.target.value; };
 }
@@ -141,7 +141,7 @@ onSubmit("#link", async (form, { code }) => {
 $("#use-house").onclick = () => screen("link");
 for (const button of document.querySelectorAll(".unlink")) {
   button.onclick = () => {
-    if (!confirm("Stop using your household's box on this computer? Your account stays there.")) return;
+    if (!confirm(`Stop using your household's box on ${thisDevice}? Your account stays there.`)) return;
     attempt(button, async () => { await call("unlink", {}); location.replace(location.pathname); });
   };
 }

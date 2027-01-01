@@ -149,11 +149,11 @@ function safety() {
   const { last, plan, busy, waiting } = backupState();
   if (busy) return { mood: "busy", text: "Working…" };
   if (page.remote && !page.browser) {
-    if (!plan.folders?.length) return { mood: "worried", text: "Choose folders on this computer to back up to your household's box." };
+    if (!plan.folders?.length) return { mood: "worried", text: `Choose folders on ${thisDevice} to back up to your household's box.` };
     if (waiting) return { mood: "worried", text: "Waiting to back up: " + waiting };
-    if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for the first backup of this computer." };
+    if (neverHappened(last.finished)) return { mood: "worried", text: `Ready for the first backup of ${thisDevice}.` };
     if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
-    return { mood: "good", text: "This computer is backed up to your household's box." };
+    return { mood: "good", text: `${thisDevice[0].toUpperCase() + thisDevice.slice(1)} is backed up to your household's box.` };
   }
   if (!plan.folders?.length && !neverHappened(last.finished) && !last.problems?.length) {
     return { mood: "", text: "Your friends and messages are backed up. Choose folders to back up your files too." };

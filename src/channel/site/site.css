@@ -1,4 +1,5 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff,#14161a);--card:light-dark(#f4f5f7,#1e2127);--line:light-dark(#dcdfe4,#343943);--ink:light-dark(#16181d,#eceef2);--soft:light-dark(#5b6270,#a3abb9);--accent:light-dark(#1e5bb8,#8ab4f8);--on:light-dark(#fff,#10131a);--good:light-dark(#1f6f43,#7bd3a0);--bad:light-dark(#b3261e,#ffb4ab)}
+:root{color-scheme:light dark;--bg:#fff;--card:#f4f5f7;--line:#dcdfe4;--ink:#16181d;--soft:#5b6270;--accent:#1e5bb8;--on:#fff;--good:#1f6f43;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2127;--line:#343943;--ink:#eceef2;--soft:#a3abb9;--accent:#8ab4f8;--on:#10131a;--good:#7bd3a0;--bad:#ffb4ab}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0 auto;max-width:1120px;padding:24px 20px 80px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:22px;margin:34px 0 10px}h3{font-size:17px;margin:24px 0 8px}

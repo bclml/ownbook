@@ -27,13 +27,17 @@ async function call(path, body) {
   try {
     response = await fetch("/api/" + path, options);
   } catch {
-    throw new Error("Ownbook isn't running. Start it again on this computer.");
+    throw new Error(`Ownbook isn't running. Start it again on ${thisDevice}.`);
   }
   if (response.status === 401) throw new Error("This page is out of date. Open the link Ownbook printed when it last started.");
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error), { away: data.away });
   return data;
 }
+
+// inApp is the Android app's side of the page, or null in a browser.
+const inApp = typeof OwnbookApp === "object" ? OwnbookApp : null;
+const thisDevice = inApp ? "this phone" : "this computer";
 
 // attempt runs an action with its button disabled, and shows any error.
 async function attempt(button, action) {
@@ -46,6 +50,7 @@ async function attempt(button, action) {
     await action();
   } catch (error) {
     notice(error.message);
+    if (inApp && /permission denied|operation not permitted/i.test(error.message)) inApp.allFiles();
   } finally {
     if (button) {
       button.disabled = false;
@@ -56,7 +61,7 @@ async function attempt(button, action) {
 
 // mode sets the page's look, and hides what only works on the box's computer.
 function mode(name) {
-  document.body.className = name + (page.remote ? " remote" : "") + (page.browser ? " browser" : "") + (page.machine ? " machine" : "");
+  document.body.className = name + (inApp ? " in-app" : "") + (page.remote ? " remote" : "") + (page.browser ? " browser" : "") + (page.machine ? " machine" : "");
 }
 
 // onSubmit runs an action with the values of a form.

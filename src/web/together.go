@@ -11,6 +11,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/places"
 	"github.com/bclml/ownbook/src/same"
 )
 
@@ -57,7 +58,7 @@ func (s *Server) startSame() (err error) {
 
 func (s *Server) togetherStatus(person string, helping bool) togetherStatus {
 	out := togetherStatus{Status: s.folders.Status(person), Awake: s.tools.Awake.On(), CanAwake: s.tools.Awake.Can(), Helping: helping}
-	if home, err := os.UserHomeDir(); err == nil {
+	if home, err := places.Home(); err == nil {
 		out.Usual = filepath.Join(home, "Ownbook")
 	}
 	return out

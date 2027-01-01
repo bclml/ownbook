@@ -25,6 +25,10 @@ type Drive struct {
 	Main  bool   `json:"main"`  // the drive this computer runs from
 }
 
+// Home is where a person looks for their own folders: their home folder, or a
+// phone's shared storage.
+func Home() (string, error) { return personal() }
+
 // Folders lists the usual personal folders that exist here.
 func Folders() []Folder {
 	out := []Folder{}

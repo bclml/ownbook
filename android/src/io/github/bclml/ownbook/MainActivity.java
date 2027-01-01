@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -19,6 +20,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -65,6 +67,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        bars(getResources().getConfiguration());
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets in = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
             if (fullScreen == null) {
@@ -92,6 +95,23 @@ public class MainActivity extends Activity {
         startForegroundService(new Intent(this, BoxService.class));
         firstTime();
         waitForPage();
+    }
+
+    /** Dark icons in the phone's bars on a light page, and light ones on a dark page. */
+    private void bars(Configuration now) {
+        boolean dark = (now.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        int both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : both, both);
+        int page = Color.parseColor(dark ? "#111315" : "#ffffff"); // --bg in style.css
+        root.setBackgroundColor(page);
+        getWindow().setStatusBarColor(page);
+        getWindow().setNavigationBarColor(page);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration now) {
+        super.onConfigurationChanged(now);
+        bars(now);
     }
 
     private void room(Intent intent) {
