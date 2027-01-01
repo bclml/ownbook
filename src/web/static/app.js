@@ -5,8 +5,7 @@ let shown = "";
 let askedToLink = false; // from inside, so the page must not come back over it
 let places = null; // folders and drives on this computer
 
-// A phone's menu has space for a few rooms; the others are behind "More".
-// On a computer the menu is short too, but always shows Settings and where you are.
+// A phone's menu has space for a few rooms; the others are behind "More" there.
 const roomsOnPhone = 4;
 // Whoever runs the box can switch features off for someone. The box checks that;
 // here they are only left out of sight.
@@ -130,7 +129,7 @@ function show(moved = true) {
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
   $("#menu").replaceChildren(el("span", { className: "brand", textContent: "YourBook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || room === name)).map(([name, title], n) => {
-    const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: name === "chat" && !may("social") ? "Phone" : title }));
+    const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: name === "chat" && !may("social") ? "Phone" : title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
     const fresh = name === "shop" ? page.orders : name === "radio" ? page.radioNew : countNew(name);

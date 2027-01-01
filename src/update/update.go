@@ -42,7 +42,8 @@ var Version = "0.0.0"
 var releaseKey = "HYW8v6ovVW8kWFoPFib8/A3E4q/Uq9GlqNqGkSA2AoQ="
 
 const (
-	from      = "https://github.com/bclml/yourbook/releases/latest/download/"
+	releases  = "https://github.com/bclml/yourbook/releases/"
+	latest    = "latest/download/"
 	listName  = "yourbook-release.json"
 	stateFile = "update.json"
 	every     = 24 * time.Hour
@@ -108,7 +109,7 @@ func Small(ctx context.Context, name string) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	body, err := fetch(ctx, name)
+	body, err := fetch(ctx, latest+name)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +250,7 @@ func (u *Updater) save() error { // the caller holds mu
 }
 
 func fetch(ctx context.Context, name string) (io.ReadCloser, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, from+name, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, releases+name, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -327,7 +328,13 @@ func (u *Updater) Set(off bool, skip string, night bool) error {
 
 // Install downloads the newest version and puts it in place. It is used from
 // the next start.
+//
+// It looks again first. The list can be a day old, and there may be a newer
+// version by now.
 func (u *Updater) Install(ctx context.Context) error {
+	if u.install != nil {
+		_ = u.Look(ctx) // what is already downloaded works without internet
+	}
 	r, err := u.Latest()
 	if err != nil {
 		return err
@@ -385,7 +392,9 @@ func (u *Updater) Get(ctx context.Context, r Release, kind string, tell func(flo
 	if err := os.MkdirAll(u.dir, 0o700); err != nil {
 		return "", err
 	}
-	body, err := fetch(ctx, f.Name)
+	// From the release that the list belongs to. The latest one has files with
+	// the same names, which would look damaged.
+	body, err := fetch(ctx, "download/v"+r.Version+"/"+f.Name)
 	if err != nil {
 		return "", err
 	}

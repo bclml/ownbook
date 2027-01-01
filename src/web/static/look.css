@@ -28,6 +28,10 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 #menu a[aria-current]{background:color-mix(in srgb,var(--tone) 12%,transparent)}
 #menu a[aria-current] .tile{background:var(--tone);color:var(--card)}
 #menu a[aria-current] svg{color:inherit}
+/* On a computer every room is in the menu, so they move closer in a low window. */
+@media(min-width:761px){#menu a{flex:none}}
+@media(min-width:761px) and (max-height:980px){#menu{gap:2px}#menu a{min-height:42px}#menu .tile{width:32px;height:32px}}
+@media(min-width:761px) and (max-height:800px){#menu a{min-height:36px;font-size:14px}#menu .tile{width:28px;height:28px}#menu .tile svg{width:17px;height:17px}}
 #title{display:flex;align-items:center;gap:14px}
 #title .tile{width:46px;height:46px;border-radius:15px}#title .tile svg{width:27px;height:27px}
 
