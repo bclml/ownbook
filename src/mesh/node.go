@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/share"
@@ -119,7 +120,56 @@ func Start(opts Options) (*Node, error) {
 	if n.service, err = service.New(control); err != nil {
 		return nil, fmt.Errorf("start overlay service: %w", err)
 	}
+	if opts.Device == nil {
+		go n.keepFresh()
+	}
 	return n, nil
+}
+
+// renewEvery is well within the year that a device's certificate lasts.
+const renewEvery = 120 * 24 * time.Hour
+
+// keepFresh renews the certificate of a box that stays on for a long time.
+func (n *Node) keepFresh() {
+	last := time.Now().Round(0) // by the clock on the wall, as a computer can sleep
+	tick := time.NewTicker(6 * time.Hour)
+	defer tick.Stop()
+	for {
+		select {
+		case <-n.stop:
+			return
+		case <-tick.C:
+		}
+		if time.Now().Round(0).Sub(last) < renewEvery {
+			continue
+		}
+		if err := n.Renew(); err != nil {
+			n.log.Warn("could not renew the certificate", "error", err)
+			continue
+		}
+		last = time.Now().Round(0)
+	}
+}
+
+// Renew gives this box a new certificate with the same address. Connections
+// that are open stay open.
+func (n *Node) Renew() error {
+	if n.opts.Identity == nil {
+		return errors.New("only a box can renew its own certificate")
+	}
+	device, err := n.opts.Identity.IssueDevice(n.opts.DeviceNumber)
+	if err != nil {
+		return err
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	previous := n.device
+	n.device = device
+	if err := n.reload(); err != nil {
+		n.device = previous
+		return errors.Join(err, n.reload())
+	}
+	return nil
 }
 
 // Address is this node's overlay address.

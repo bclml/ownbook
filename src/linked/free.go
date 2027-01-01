@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -234,9 +235,10 @@ func carry(snap *backup.Snapshot, previous []backup.File, leaving []string) {
 		}
 		if here[f.Path] { // something new has the name of what was removed
 			ext := filepath.Ext(f.Path)
-			f.Path = strings.TrimSuffix(f.Path, ext) + " (earlier)" + ext
-			if here[f.Path] {
-				continue
+			plain := strings.TrimSuffix(f.Path, ext) + " (earlier"
+			f.Path = plain + ")" + ext
+			for n := 2; here[f.Path]; n++ {
+				f.Path = fmt.Sprintf("%s %d)%s", plain, n, ext)
 			}
 		}
 		f.Freed = true

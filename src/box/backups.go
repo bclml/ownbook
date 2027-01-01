@@ -230,13 +230,13 @@ func (b *Box) Versions() ([]Version, error) {
 	if err != nil {
 		return nil, err
 	}
-	snaps, problems, err := store.Snapshots()
+	snaps, problems, err := store.Heads()
 	if err != nil {
 		return nil, err
 	}
 	out := []Version{}
 	for _, s := range slices.Backward(snaps) {
-		out = append(out, Version{s.ID, s.Source, cmp.Or(s.Import, s.Computer, library.HomeName), s.Time, len(s.Files)})
+		out = append(out, Version{s.ID, s.Source, cmp.Or(s.Import, s.Computer, library.HomeName), s.Time, s.Files})
 	}
 	if len(problems) > 0 {
 		return out, fmt.Errorf("%d backup(s) could not be read; run a check", len(problems))

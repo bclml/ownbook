@@ -35,6 +35,8 @@ const (
 // ErrWrongKey means the store belongs to someone else.
 var ErrWrongKey = errors.New("this backup store belongs to a different identity, or is damaged")
 
+var errDamaged = errors.New("is damaged")
+
 // Store is a folder holding encrypted backups, normally on its own drive.
 type Store struct {
 	dir  string
@@ -123,7 +125,7 @@ func (s *Store) readSealed(name string) ([]byte, error) {
 	}
 	plain, err := s.aead.Open(nil, nil, data, []byte(name))
 	if err != nil {
-		return nil, fmt.Errorf("%s is damaged", name)
+		return nil, fmt.Errorf("%s %w", name, errDamaged)
 	}
 	return plain, nil
 }
@@ -268,3 +270,9 @@ func (s *Store) LoadSection() (map[string][]byte, error) {
 }
 
 func randomSuffix() string { return rand.Text()[:8] }
+
+// IsStore reports whether a folder is a backup store.
+func IsStore(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, markerName))
+	return err == nil
+}

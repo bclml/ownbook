@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,13 +48,17 @@ func (b *Box) CopyOnline(ctx context.Context, id string) (more bool, err error) 
 			return err
 		}
 		var before *backup.Snapshot
-		all, _, err := store.Snapshots()
+		all, _, err := store.Heads()
 		if err != nil {
 			return err
 		}
-		for i := range all {
-			if all[i].Source == source {
-				before = &all[i]
+		for _, h := range slices.Backward(all) {
+			if h.Source != source {
+				continue
+			}
+			if snap, err := store.Snapshot(h.ID); err == nil {
+				before = &snap
+				break
 			}
 		}
 		var snap backup.Snapshot
@@ -63,8 +68,10 @@ func (b *Box) CopyOnline(ctx context.Context, id string) (more bool, err error) 
 			return err
 		}
 		files = len(snap.Files)
+		more = more && changed // a round that brought nothing would go on forever
 		if changed {
 			if _, err := store.Save(snap); err != nil {
+				more = false
 				return err
 			}
 		}

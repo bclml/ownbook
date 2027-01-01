@@ -39,6 +39,7 @@ const (
 	collectEvery = 2 * time.Minute
 	maxHeld      = 512 << 10 // one message
 	maxHeldAll   = 200       // messages from one sender to one recipient
+	maxHeldBox   = 2000      // messages on this box for everyone together, at most 1 GB
 	maxPickup    = 8 << 20
 )
 
@@ -99,6 +100,9 @@ func (b *Box) keepFor(m heldMessage) error {
 	}
 	dir := b.heldDir(m.Label)
 	if have, err := os.ReadDir(dir); err == nil && len(have) >= maxHeldAll {
+		return errors.New("full")
+	}
+	if all, err := filepath.Glob(filepath.Join(b.home.Path("held"), "*", "*")); err != nil || len(all) >= maxHeldBox {
 		return errors.New("full")
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {

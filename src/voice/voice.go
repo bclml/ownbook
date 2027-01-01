@@ -196,7 +196,7 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 					}
 				}
 			}
-		} else if h.Room != "" && len(s.ringing) < 20 {
+		} else if h.Room != "" && s.mayRing(h.Room, who) {
 			s.ringing[h.Room] = Call{From: who, Room: h.Room, At: time.Now()}
 			time.AfterFunc(ringFor, func() { s.unanswered(h.Room) })
 		}
@@ -228,6 +228,21 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 			s.pictures(h, seat, piece[2:]) // the seat in it is ours to say
 		}
 	}
+}
+
+// mayRing keeps one friend from taking over another's call, or from ringing so
+// often that nobody else gets through. The caller holds mu.
+func (s *Service) mayRing(room string, who talk.PersonID) bool {
+	if _, already := s.ringing[room]; already {
+		return false
+	}
+	theirs := 0
+	for _, call := range s.ringing {
+		if call.From == who {
+			theirs++
+		}
+	}
+	return theirs < 3 && len(s.ringing) < 100
 }
 
 // sit puts someone in a room on this box.

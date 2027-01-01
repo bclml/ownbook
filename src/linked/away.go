@@ -24,6 +24,8 @@ const (
 	awayFile  = "away.json"
 	renewCard = 6 * time.Hour
 	boxDevice = 1
+	// A certificate lasts a year, and a device can be away for months.
+	renewDevice = 120 * 24 * time.Hour
 )
 
 // Away lets this device use the box when it is not at home. It belongs to one
@@ -42,6 +44,7 @@ type Away struct {
 type awayState struct {
 	Person string       `json:"person"`
 	Card   box.AwayCard `json:"card"`
+	Issued time.Time    `json:"issued"` // the certificate in it
 }
 
 // AwayStatus is what the page shows.
@@ -105,7 +108,7 @@ func (a *Away) Set(ctx context.Context, person string, session http.Header, on b
 	if err := a.forget(); err != nil {
 		return err
 	}
-	if err := a.save(&awayState{person, card}); err != nil {
+	if err := a.save(&awayState{person, card, time.Now().UTC()}); err != nil {
 		return err
 	}
 	a.remote.SetAway(a.dial)
@@ -124,8 +127,9 @@ func (a *Away) Renew(ctx context.Context, person string, session http.Header) {
 	if saved == nil || saved.Person != person || time.Since(saved.Card.Made) < renewCard {
 		return
 	}
+	again := time.Since(saved.Issued) > renewDevice
 	var card box.AwayCard
-	if a.remote.Call(ctx, "away-card", session, map[string]bool{"fresh": false}, &card) != nil {
+	if a.remote.Call(ctx, "away-card", session, map[string]bool{"fresh": again}, &card) != nil {
 		return // the old addresses may still work
 	}
 	if card.Owner != saved.Card.Owner { // the person got a new identity
@@ -134,10 +138,18 @@ func (a *Away) Renew(ctx context.Context, person string, session http.Header) {
 		a.mu.Unlock()
 		return
 	}
-	card.Device = saved.Card.Device
-	if a.save(&awayState{person, card}) == nil && node != nil {
-		box.UpdateAway(node, card)
+	issued := time.Now().UTC()
+	if !again || card.Device.KeyPEM == "" {
+		again, issued, card.Device = false, saved.Issued, saved.Card.Device
 	}
+	if a.save(&awayState{person, card, issued}) != nil || node == nil {
+		return
+	}
+	if again {
+		_ = a.Close() // the next connection starts it with the new certificate
+		return
+	}
+	box.UpdateAway(node, card)
 }
 
 func (a *Away) save(s *awayState) error {

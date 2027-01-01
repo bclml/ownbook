@@ -131,6 +131,10 @@ func Quick(ctx context.Context) bool {
 // Kinds are what Change can make, and how a browser should treat them.
 var Kinds = map[string]string{"mp4": "video/mp4", "mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav", "jpg": "image/jpeg", "png": "image/png"}
 
+// plain are the kinds of file ffmpeg may read. Others, such as playlists, can
+// point to addresses at home, and a file can come from anyone.
+const plain = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpegts,mpeg,mpegvideo,asf,flv,ogg,mp3,aac,flac,wav,w64,aiff,amr,ape,wv,caf,au,dv,m4v,h264,hevc,gif,jpeg_pipe,png_pipe,webp_pipe,bmp_pipe,tiff_pipe"
+
 // Change makes another kind of file, and hands it over opened. Closing it
 // deletes it.
 func Change(ctx context.Context, open Source, kind string) (*os.File, func(), error) {
@@ -166,7 +170,7 @@ func Change(ctx context.Context, open Source, kind string) (*os.File, func(), er
 	}
 	clean := func() { os.RemoveAll(dir) }
 	out := filepath.Join(dir, "out."+kind)
-	if err := ffmpeg(ctx, append(append([]string{"-i", address}, args...), out)...); err != nil {
+	if err := ffmpeg(ctx, append(append([]string{"-protocol_whitelist", "http,tcp", "-format_whitelist", plain, "-i", address}, args...), out)...); err != nil {
 		clean()
 		return nil, nil, err
 	}
@@ -179,6 +183,9 @@ func Change(ctx context.Context, open Source, kind string) (*os.File, func(), er
 }
 
 const maxPages = 20 // of one scanned document
+
+// CanChange reports whether this computer can make other kinds of files.
+func CanChange() bool { return tools.Find("ffmpeg") != "" }
 
 // CanRead reports whether text in pictures can be read here.
 func CanRead() bool { return tools.Find("tesseract") != "" }

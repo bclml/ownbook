@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
+	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/store"
 )
 
@@ -58,8 +61,9 @@ func Start(dir, device string, host func(person string) (Host, error)) (*Keeper,
 		if err == nil {
 			err = json.Unmarshal(data, n)
 		}
-		if err != nil {
-			return nil, err
+		if err != nil { // the folder has to be chosen again; nothing in it is lost
+			slog.Warn("the notes about a shared folder can't be read", "file", file, "error", err)
+			continue
 		}
 		base := filepath.Base(file)
 		k.all[base[len(notesFile):len(base)-len(".json")]] = n
@@ -101,13 +105,14 @@ func (k *Keeper) round(ctx context.Context, person string) {
 	defer k.one.Unlock()
 	k.mu.Lock()
 	n, sure := k.all[person], k.sure[person]
+	if n == nil {
+		k.mu.Unlock()
+		return
+	}
 	s := k.now[person]
 	s.Busy = true
 	k.now[person] = s
 	k.mu.Unlock()
-	if n == nil {
-		return
-	}
 	host, err := k.host(person)
 	var problems []string
 	if err == nil {
@@ -162,6 +167,10 @@ func (k *Keeper) Set(person, folder string) error {
 		return nil
 	}
 	folder = filepath.Clean(folder)
+	// A folder that holds Ownbook's own files would copy them round and round.
+	if within(folder, k.dir) || holdsBackup(folder) {
+		return errors.New("Ownbook keeps its own files there; choose another folder")
+	}
 	if err := prepare(folder); err != nil {
 		return err
 	}
@@ -182,6 +191,21 @@ func (k *Keeper) Set(person, folder string) error {
 	k.mu.Unlock()
 	k.Wake()
 	return nil
+}
+
+// holdsBackup looks for a backup in the folder, right below it, and around it.
+func holdsBackup(folder string) bool {
+	has := func(dir string) bool { return backup.IsStore(dir) }
+	for dir := folder; ; dir = filepath.Dir(dir) {
+		if has(dir) {
+			return true
+		}
+		if dir == filepath.Dir(dir) {
+			break
+		}
+	}
+	entries, _ := os.ReadDir(folder) // a new folder isn't there yet
+	return slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.IsDir() && has(filepath.Join(folder, e.Name())) })
 }
 
 func within(a, b string) bool {

@@ -2,10 +2,15 @@ package web
 
 import (
 	"cmp"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/groups"
@@ -23,6 +28,7 @@ import (
 type none struct{}
 
 type page struct {
+	Tag       string          `json:"tag"`   // changes with anything below
 	Ready     bool            `json:"ready"` // signed in
 	People    []house.Person  `json:"people"`
 	Person    string          `json:"person"`
@@ -100,11 +106,21 @@ func (s *Server) api(mux *http.ServeMux) {
 	s.news(mux)
 	mux.HandleFunc("GET /api/page", func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.page(r.Context())
+		var data []byte
+		if err == nil {
+			data, err = json.Marshal(p)
+		}
 		if err != nil {
 			answer(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
-		answer(w, http.StatusOK, p)
+		sum := sha256.Sum256(data)
+		p.Tag = hex.EncodeToString(sum[:12])
+		if r.URL.Query().Get("have") == p.Tag {
+			answer(w, http.StatusOK, map[string]bool{"same": true})
+			return
+		}
+		squeezed(w, r, p)
 	})
 	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, r *http.Request) {
 		b, err := s.house.Box(signedIn(r.Context()))
@@ -220,6 +236,19 @@ func (s *Server) api(mux *http.ServeMux) {
 		}
 		return m, err
 	})
+}
+
+// squeezed answers in fewer bytes: years of messages are mostly words.
+func squeezed(w http.ResponseWriter, r *http.Request, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		answer(w, http.StatusOK, v)
+		return
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	z := gzip.NewWriter(w)
+	_ = json.NewEncoder(z).Encode(v) // the browser may be gone
+	_ = z.Close()
 }
 
 func known(s share.Switches) error {

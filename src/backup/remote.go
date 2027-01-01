@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"strings"
 )
@@ -25,7 +26,7 @@ func (s *Store) Accept(snap Snapshot) (Snapshot, error) {
 	}
 	seen := make(map[string]bool, len(snap.Files))
 	for _, f := range snap.Files {
-		if !safePath(f.Path) || seen[f.Path] {
+		if !fs.ValidPath(f.Path) || f.Path == "." || strings.Contains(f.Path, "\x00") || seen[f.Path] {
 			return Snapshot{}, fmt.Errorf("%q is not a usable file name", f.Path)
 		}
 		seen[f.Path] = true
@@ -36,7 +37,7 @@ func (s *Store) Accept(snap Snapshot) (Snapshot, error) {
 			return Snapshot{}, fmt.Errorf("%s did not arrive completely", f.Path)
 		}
 	}
-	return s.Save(snap)
+	return s.saveChanged(snap)
 }
 
 func fingerprint(f File) string {
@@ -47,7 +48,7 @@ func fingerprint(f File) string {
 	return b.String()
 }
 
-// safePath accepts only names that stay inside a folder on every system.
+// safePath is for names of files that Ownbook makes itself. It accepts only names that stay inside a folder on every system.
 func safePath(path string) bool {
 	return path != "" && path != "." && !strings.ContainsAny(path, "\\\x00") && filepath.IsLocal(filepath.FromSlash(path))
 }

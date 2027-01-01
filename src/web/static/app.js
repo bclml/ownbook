@@ -13,7 +13,9 @@ const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) :
 async function refresh() {
   let next;
   try {
-    next = await call("page");
+    // Most of the time nothing changed, and then the box says only that.
+    const got = await call("page?have=" + encodeURIComponent(page.tag ?? ""));
+    next = got.same ? { ...page } : got;
     if (next.ready && next.remote && !next.browser) next.here = await call("here");
   } catch (error) {
     if (!error.away) throw error;

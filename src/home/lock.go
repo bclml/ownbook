@@ -221,7 +221,11 @@ func (h Home) unpack(from *backup.Store) error {
 		if !ok {
 			continue
 		}
-		if _, err := os.Stat(h.Path(name)); !errors.Is(err, fs.ErrNotExist) {
+		have, err := os.ReadFile(h.Path(name))
+		if err == nil && bytes.Equal(have, data) {
+			continue // from a try that was interrupted
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("%s is already here", name)
 		}
 		if err := store.Replace(h.Path(name), data); err != nil {

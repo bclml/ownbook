@@ -195,6 +195,10 @@ public class MainActivity extends Activity {
         }
         PermissionRequest r = asking;
         asking = null;
+        if (answers.length == 0) { // the question went away without an answer
+            r.deny();
+            return;
+        }
         for (int a : answers) {
             if (a != PackageManager.PERMISSION_GRANTED) {
                 r.deny();

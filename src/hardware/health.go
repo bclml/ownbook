@@ -178,7 +178,11 @@ func judge(r report) Disk {
 	if r.Status != nil && !r.Status.Passed {
 		worse(Failing, "the drive itself expects to fail")
 	}
-	if d.Celsius >= 60 {
+	hot := 60
+	if r.NVMe != nil {
+		hot = 80 // these run hotter, and slow themselves down in time
+	}
+	if d.Celsius >= hot {
 		worse(Worn, fmt.Sprintf("it is very hot (%d °C)", d.Celsius))
 	}
 	return d

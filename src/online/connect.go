@@ -155,11 +155,7 @@ func (s *Service) Finish(ctx context.Context, address string) error {
 		return errors.New("the site did not allow it")
 	}
 	a := w.account
-	token := doors[a.Site].token
-	if a.Site == "mastodon" {
-		token = a.Server + "/oauth/token"
-	}
-	if err := s.trade(ctx, &a, token, url.Values{
+	if err := s.trade(ctx, &a, tokenPage(a), url.Values{
 		"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {w.back}, "code_verifier": {w.verifier},
 	}); err != nil {
 		return err
@@ -168,6 +164,13 @@ func (s *Service) Finish(ctx context.Context, address string) error {
 		return err
 	}
 	return s.put(a)
+}
+
+func tokenPage(a Account) string {
+	if a.Site == "mastodon" {
+		return a.Server + "/oauth/token"
+	}
+	return doors[a.Site].token
 }
 
 // trade gets access from a site, for a code or to renew it.
@@ -204,11 +207,14 @@ func (s *Service) trade(ctx context.Context, a *Account, address string, form ur
 
 // fresh returns an account whose access works for at least a few more minutes.
 func (s *Service) fresh(ctx context.Context, id string) (Account, error) {
+	// One at a time: many sites accept each renewal only once.
+	s.renewing.Lock()
+	defer s.renewing.Unlock()
 	a, err := s.account(id)
 	if err != nil || a.Renew == "" || a.Expires.IsZero() || time.Until(a.Expires) > 5*time.Minute {
 		return a, err
 	}
-	if err := s.trade(ctx, &a, doors[a.Site].token, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {a.Renew}}); err != nil {
+	if err := s.trade(ctx, &a, tokenPage(a), url.Values{"grant_type": {"refresh_token"}, "refresh_token": {a.Renew}}); err != nil {
 		return a, err
 	}
 	return a, s.update(id, func(b *Account) { b.Secret, b.Renew, b.Expires = a.Secret, a.Renew, a.Expires })

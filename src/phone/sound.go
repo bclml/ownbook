@@ -119,6 +119,9 @@ func (l *line) answer(sdp []byte) error {
 		if at, ok := strings.CutPrefix(s, "c=IN IP4 "); ok && (host == "" || port > 0) {
 			host, _, _ = strings.Cut(at, "/")
 		}
+		if port > 0 && strings.HasPrefix(s, "m=") {
+			break // what follows is about pictures
+		}
 		if m, ok := strings.CutPrefix(s, "m=audio "); ok {
 			f := strings.Fields(m)
 			if len(f) < 3 || f[1] != "RTP/AVP" {

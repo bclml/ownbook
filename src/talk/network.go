@@ -107,6 +107,15 @@ func (s *Service) receiveMessage(w http.ResponseWriter, r *http.Request, from Pe
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// notLater stops a wrong clock, or a trick, from keeping something on top of
+// the list for good.
+func notLater(t time.Time) time.Time {
+	if now := time.Now().UTC(); t.After(now) {
+		return now
+	}
+	return t
+}
+
 // ErrNotAccepted means a message breaks the rules, so trying again won't help.
 var ErrNotAccepted = errors.New("message not accepted")
 
@@ -115,6 +124,7 @@ var ErrNotAccepted = errors.New("message not accepted")
 func (s *Service) Accept(from PersonID, m Message) error {
 	m = m.travelling()
 	m.From = from
+	m.Sent = notLater(m.Sent)
 	if err := m.validate(); err != nil || !slices.Contains(m.To, s.me) {
 		return ErrNotAccepted
 	}
@@ -268,6 +278,7 @@ func (s *Service) keepPosts(id PersonID, posts []Post) error {
 	defer s.mu.Unlock()
 	for _, p := range posts[:min(len(posts), feedPage+removedPage)] {
 		p.Author, p.Items = id, nil // a friend can only post as themself
+		p.Time = notLater(p.Time)
 		known, have := s.posts[messageKey{id, p.ID}]
 		if p.Removed {
 			if !have || known.Removed {

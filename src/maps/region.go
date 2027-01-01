@@ -50,7 +50,9 @@ func (f far) ReadAt(p []byte, at int64) (int, error) {
 var errNone = errors.New("there is no such map")
 
 func (f far) once(p []byte, at int64) (int, error) {
-	req, err := http.NewRequestWithContext(f.ctx, http.MethodGet, f.address, nil)
+	ctx, cancel := context.WithTimeout(f.ctx, 2*time.Minute) // a stalled line is tried again
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.address, nil)
 	if err != nil {
 		return 0, err
 	}

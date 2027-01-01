@@ -68,7 +68,7 @@ func (b *Box) CheckBackup(ctx context.Context) error {
 			return err
 		}
 		var care Care
-		problems, err := store.Check(ctx)
+		problems, err := store.CheckAside(ctx)
 		if err != nil {
 			return err
 		}
@@ -105,15 +105,18 @@ func (b *Box) CheckBackup(ctx context.Context) error {
 // trySample puts one file back together as a restore would. It only counts what
 // comes out, so nothing private is left unlocked on a disk.
 func trySample(ctx context.Context, store *backup.Store) (string, error) {
-	snaps, _, err := store.Snapshots()
+	snaps, _, err := store.Heads()
 	if err != nil {
 		return "", err
 	}
-	snaps = slices.DeleteFunc(snaps, func(s backup.Snapshot) bool { return len(s.Files) == 0 })
+	snaps = slices.DeleteFunc(snaps, func(s backup.Head) bool { return s.Files == 0 })
 	if len(snaps) == 0 {
 		return "", nil
 	}
-	snap := snaps[rand.IntN(len(snaps))]
+	snap, err := store.Snapshot(snaps[rand.IntN(len(snaps))].ID)
+	if err != nil {
+		return "a list of files", err
+	}
 	f := snap.Files[rand.IntN(len(snap.Files))]
 	n, err := io.Copy(io.Discard, stoppable{ctx, store.Open(f)})
 	if err == nil && n != f.Size {
@@ -140,11 +143,11 @@ func (b *Box) findQuiet() {
 	if err != nil {
 		return
 	}
-	snaps, _, err := store.Snapshots()
+	snaps, _, err := store.Heads()
 	if err != nil {
 		return
 	}
-	last := map[string]backup.Snapshot{}
+	last := map[string]backup.Head{}
 	for _, s := range snaps {
 		if s.Device != "" && !s.Time.Before(last[s.Device].Time) {
 			last[s.Device] = s

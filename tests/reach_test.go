@@ -160,8 +160,8 @@ func TestDOSComputer(t *testing.T) {
 	if got := d.ask('B'); got[0] != 'b' {
 		t.Fatal("not finished")
 	}
-	all, _ := must2(to.Snapshots())
-	got := restoreAll(t, to, all[len(all)-1])
+	all, _ := must2(to.Heads())
+	got := restoreAll(t, to, must(to.Snapshot(all[len(all)-1].ID)))
 	if got["C/DOCS/LETTER.TXT"] != long || got["C/DOCS/éTé.TXT"] != "summer" {
 		t.Errorf("%d files", len(got))
 	}

@@ -451,6 +451,12 @@ func (s *Service) Spread(channelID, videoID string) {
 		if err != nil {
 			return // videos that can't be kept are watched from the channel
 		}
+		s.mu.Lock()
+		room := int64(s.s.Settings.Space) << 30
+		s.mu.Unlock()
+		if v.size > room {
+			return // it would push out everything else, and then not stay
+		}
 		for n := range int64(len(v.sums)) {
 			if _, err := v.piece(ctx, n); err != nil {
 				return

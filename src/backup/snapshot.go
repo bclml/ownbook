@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bclml/ownbook/src/media"
 )
@@ -65,26 +67,6 @@ type Problem struct {
 	Reason string `json:"reason"`
 }
 
-// Snapshots lists everything in the store, oldest first. Damaged snapshots are
-// reported as problems and do not hide the good ones.
-func (s *Store) Snapshots() ([]Snapshot, []Problem, error) {
-	ids, err := s.snapshotIDs()
-	if err != nil {
-		return nil, nil, err
-	}
-	var out []Snapshot
-	var problems []Problem
-	for _, id := range ids {
-		snap, err := s.Snapshot(id)
-		if err != nil {
-			problems = append(problems, Problem{snapshotsDir + "/" + id, err.Error()})
-			continue
-		}
-		out = append(out, snap)
-	}
-	return out, problems, nil
-}
-
 // Snapshot loads one snapshot.
 func (s *Store) Snapshot(id string) (Snapshot, error) {
 	if id == "" || strings.ContainsAny(id, `/\:`) || !filepath.IsLocal(id) {
@@ -92,6 +74,9 @@ func (s *Store) Snapshot(id string) (Snapshot, error) {
 	}
 	data, err := s.readSealed(snapshotsDir + "/" + id)
 	if err != nil {
+		return Snapshot{}, err
+	}
+	if data, err = stretch(data); err != nil {
 		return Snapshot{}, err
 	}
 	var snap Snapshot
@@ -124,7 +109,7 @@ func (s *Store) Backup(ctx context.Context, folder string) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
-	return s.Save(snap)
+	return s.saveChanged(snap)
 }
 
 // Scan reads a folder into pieces. Files that did not change since the previous
@@ -152,6 +137,9 @@ func (s *Store) Save(snap Snapshot) (Snapshot, error) {
 	snap.Time = time.Now().UTC()
 	snap.ID = snap.Time.Format(snapshotTime) + "-" + randomSuffix()
 	data, err := json.Marshal(snap)
+	if err == nil {
+		data, err = squeeze(data)
+	}
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -179,8 +167,11 @@ func (s *Store) Latest(device, folder string) ([]File, error) {
 		return nil, err
 	}
 	for _, id := range slices.Backward(ids) {
+		if h, err := s.Head(id); err != nil || h.Source != folder || h.Device != device || h.Import != "" {
+			continue
+		}
 		snap, err := s.Snapshot(id)
-		if err != nil || snap.Source != folder || snap.Device != device || snap.Import != "" {
+		if err != nil {
 			continue
 		}
 		return slices.DeleteFunc(snap.Files, func(f File) bool { return !s.complete(f) }), nil
@@ -208,13 +199,16 @@ func (b *run) visit(path string, d fs.DirEntry, walkErr error) error {
 	if err != nil {
 		return err
 	}
-	rel = filepath.ToSlash(rel)
+	rel = readable(filepath.ToSlash(rel))
 	if walkErr != nil {
 		b.problem(rel, walkErr)
 		for old, f := range b.previous {
-			if strings.HasPrefix(old, rel+"/") {
+			if old == rel || strings.HasPrefix(old, rel+"/") {
 				b.snap.Files = append(b.snap.Files, f)
 			}
+		}
+		if d.IsDir() {
+			return filepath.SkipDir // what could still be listed is in already
 		}
 		return nil
 	}
@@ -246,6 +240,24 @@ func (b *run) visit(path string, d fs.DirEntry, walkErr error) error {
 
 func (b *run) problem(path string, err error) {
 	b.snap.Problems = append(b.snap.Problems, Problem{path, err.Error()})
+}
+
+// readable writes what isn't text in a name as numbers, which Linux allows.
+func readable(name string) string {
+	if utf8.ValidString(name) {
+		return name
+	}
+	var out strings.Builder
+	for len(name) > 0 {
+		r, n := utf8.DecodeRuneInString(name)
+		if r == utf8.RuneError && n == 1 {
+			fmt.Fprintf(&out, "%%%02X", name[0])
+		} else {
+			out.WriteString(name[:n])
+		}
+		name = name[n:]
+	}
+	return out.String()
 }
 
 // unfinished spots downloads still in progress.

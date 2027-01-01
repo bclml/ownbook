@@ -72,10 +72,11 @@ type Service struct {
 	work      sync.WaitGroup
 	wake      chan struct{}
 
-	mu    sync.Mutex
-	shows []Show
-	busy  string               // the episode that is being downloaded
-	later map[string]time.Time // episodes that failed, and when to try again
+	mu       sync.Mutex
+	shows    []Show
+	fetching sync.Mutex           // held while an episode comes in
+	busy     string               // the episode that is being downloaded
+	later    map[string]time.Time // episodes that failed, and when to try again
 }
 
 // Open reads what the person follows. Episodes are kept in dir.
@@ -218,6 +219,9 @@ func (s *Service) look(ctx context.Context, id string) {
 		o.Problem = err.Error()
 	} else {
 		for _, old := range o.Episodes {
+			if old.Done && old.Here { // it was still playing when it was finished
+				old.Here = s.drop(id, old.ID) != nil
+			}
 			i := slices.IndexFunc(got.Episodes, func(e Episode) bool { return e.ID == old.ID })
 			if i >= 0 {
 				got.Episodes[i].Here, got.Episodes[i].At, got.Episodes[i].Done = old.Here, old.At, old.Done

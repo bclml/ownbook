@@ -17,7 +17,7 @@ async function loadDos() {
     };
     const remove = el("button", { type: "button", className: "quiet danger", textContent: "Remove" });
     remove.onclick = () => attempt(remove, async () => { if (confirm(`Stop backing up ${c.name}? Its files stay in your library.`)) { await call("dos-remove", { id: c.id }); await loadDos(); } });
-    return el("li", {}, el("span", { className: "grow", textContent: `${c.name}. ${c.last ? `Backed up ${when(c.last)}, ${countFiles(c.files)}.` : "Not backed up yet."}${c.waiting.length ? ` ${countFiles(c.waiting.length)} wait for it.` : ""}` }), disk, remove);
+    return el("li", {}, el("span", { className: "grow", textContent: `${c.name}. ${c.last ? `Backed up ${new Date(c.last).toLocaleString()}, ${countFiles(c.files)}.` : "Not backed up yet."}${c.waiting.length ? ` ${countFiles(c.waiting.length)} wait for it.` : ""}` }), disk, remove);
   }));
 }
 $("#dos").ontoggle = () => { if ($("#dos").open) attempt(null, loadDos); };

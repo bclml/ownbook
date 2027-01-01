@@ -9,8 +9,8 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -165,7 +165,12 @@ func (c *Channel) Viewers() http.Handler {
 		}
 		return nothing{}, c.UseTicket(viewerOf(r), in.Code)
 	})
-	hear(mux, "/api/seen", func(r *http.Request, in Seen) (nothing, error) { return nothing{}, c.Saw(viewerOf(r), in) })
+	hear(mux, "/api/seen", func(r *http.Request, in Seen) (nothing, error) {
+		if !c.limit.ok("seen "+from(r), 600) { // a hundred people in one house
+			return nothing{}, errors.New("wait a minute and try again")
+		}
+		return nothing{}, c.Saw(viewerOf(r), in)
+	})
 	hear(mux, "/api/report", func(r *http.Request, in Report) (nothing, error) {
 		if !c.limit.ok("report "+from(r), 5) {
 			return nothing{}, errors.New("wait a minute and try again")
@@ -202,7 +207,9 @@ func (c *Channel) Viewers() http.Handler {
 	})
 	mux.HandleFunc("GET /c/{code}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("code")
-		c.scanned(id)
+		if c.limit.ok("scan "+from(r), 10) { // each one is saved
+			c.scanned(id)
+		}
 		http.Redirect(w, r, c.base+"/?code="+url.QueryEscape(id), http.StatusSeeOther)
 	})
 	signed("/api/code", "code", func(r *http.Request) (any, error) { return c.offer(r.URL.Query().Get("id")) })
@@ -225,12 +232,26 @@ func (c *Channel) Viewers() http.Handler {
 	return headers(http.NewCrossOriginProtection().Handler(mux))
 }
 
+// from says whose tries to count together.
 func from(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	at, err := netip.ParseAddrPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
-	return host
+	ip := at.Addr().Unmap()
+	if ip.IsLoopback() { // a web server on this machine says who it is for
+		list := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		// Only the last one was added by that server. Anyone can send the rest.
+		if real, err := netip.ParseAddr(strings.TrimSpace(list[len(list)-1])); err == nil {
+			ip = real.Unmap()
+		}
+	}
+	if ip.Is6() { // one home has this many addresses
+		if p, err := ip.WithZone("").Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return ip.String()
 }
 
 func headers(next http.Handler) http.Handler {

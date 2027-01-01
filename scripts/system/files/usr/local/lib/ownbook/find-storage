@@ -36,7 +36,9 @@ if [ ! -e "$grown" ]; then
   touch "$grown" || true
 fi
 fi
-e2fsck -p "$part" || [ $? -le 1 ]
+# After a bad power cut the quick check may not be enough. Nobody can answer
+# questions here, so then the thorough one repairs what it can.
+e2fsck -p "$part" || [ $? -le 2 ] || e2fsck -y "$part" || [ $? -le 2 ]
 resize2fs "$part" >/dev/null 2>&1 || true
 mount -o noatime "$part" "$stick"
 mkdir -p "$stick/home"

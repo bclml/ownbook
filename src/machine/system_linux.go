@@ -147,9 +147,6 @@ func (c *computer) Hold(v Volume) (string, error) {
 	if found[0].Disk != v.Disk {
 		return "", errors.New("the drive for the copy has moved to another connector; choose it again")
 	}
-	if exec.Command("mountpoint", "-q", holdAt).Run() == nil {
-		return holdAt, nil
-	}
 	list, err := devices(v.Disk)
 	if err != nil {
 		return "", err
@@ -162,6 +159,15 @@ func (c *computer) Hold(v Volume) (string, error) {
 	}
 	if path == "" {
 		return "", errors.New("the drive for the copy is not connected")
+	}
+	// It can be open already, or another drive that was chosen before.
+	if open, err := command("findmnt", "--noheadings", "--output", "SOURCE", "--mountpoint", holdAt); err == nil && open != "" {
+		if open == path {
+			return holdAt, nil
+		}
+		if _, err := command("umount", holdAt); err != nil {
+			return "", err
+		}
 	}
 	// The system write-protects every disk when it starts. Only this one is
 	// let go: the disk first, then the part that is used.

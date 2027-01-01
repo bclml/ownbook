@@ -51,7 +51,14 @@ func (s *Service) Copy(ctx context.Context, id string, before *backup.Snapshot, 
 			had[f.Path] = f
 		}
 	}
+	used := map[string]bool{}
 	for _, r := range files {
+		// Two names can become the same one when they are made safe.
+		for plain, n := r.path, 2; r.path == "" || used[r.path]; n++ {
+			ext := path.Ext(plain)
+			r.path = fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(plain, ext), n, ext)
+		}
+		used[r.path] = true
 		if err := ctx.Err(); err != nil {
 			return snap, false, false, err
 		}
@@ -288,6 +295,8 @@ func (s *Service) listGoogle(ctx context.Context, a Account) ([]remote, error) {
 func (s *Service) listMicrosoft(ctx context.Context, a Account) ([]remote, error) {
 	const graph = "https://graph.microsoft.com/v1.0/"
 	var out []remote
+	place := map[string]int{} // the same file can be listed again; the last one counts
+	gone := map[string]bool{}
 	for next := graph + "me/drive/root/delta?$select=id,name,size,file,parentReference,fileSystemInfo,deleted"; next != ""; {
 		if !strings.HasPrefix(next, graph) {
 			return nil, errors.New("the site's answer was not understood")
@@ -312,23 +321,44 @@ func (s *Service) listMicrosoft(ctx context.Context, a Account) ([]remote, error
 			return nil, err
 		}
 		for _, f := range page.Value {
+			at, again := place[f.ID]
 			if f.File == nil || f.Deleted != nil {
+				if again {
+					gone[f.ID] = true
+				}
 				continue
 			}
+			delete(gone, f.ID)
 			_, folder, _ := strings.Cut(f.Parent.Path, "root:")
 			if plain, err := url.PathUnescape(folder); err == nil {
 				folder = plain
 			}
-			out = append(out, remote{
+			one := remote{
 				path: inside(folder, f.Name), size: f.Size, modified: f.Info.Modified.UTC(),
 				open: request{method: "GET", address: graph + "me/drive/items/" + url.PathEscape(f.ID) + "/content"},
-			})
+			}
+			if again {
+				out[at] = one
+				continue
+			}
+			place[f.ID] = len(out)
+			out = append(out, one)
 		}
 		if next = page.Next; len(out) > maxFiles {
 			return nil, errors.New("there are too many files")
 		}
 	}
-	return out, nil
+	left := make([]remote, 0, len(out))
+	dropped := map[int]bool{}
+	for id := range gone {
+		dropped[place[id]] = true
+	}
+	for i, r := range out {
+		if !dropped[i] {
+			left = append(left, r)
+		}
+	}
+	return left, nil
 }
 
 func (s *Service) listDropbox(ctx context.Context, a Account) ([]remote, error) {

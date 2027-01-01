@@ -60,7 +60,7 @@ func pathOf(name []byte) (string, bool) {
 		}
 	}
 	drive, rest, ok := strings.Cut(b.String(), ":/")
-	if !ok || len(drive) != 1 || drive[0] < 'A' || drive[0] > 'z' {
+	if !ok || len(drive) != 1 || strings.ToUpper(drive) < "A" || strings.ToUpper(drive) > "Z" {
 		return "", false
 	}
 	for _, part := range strings.Split(rest, "/") {
@@ -162,6 +162,9 @@ func (s *Service) answer(id string, w *work, what byte, p []byte) []byte {
 			return nil
 		}
 		at := int64(le.Uint32(p[2:]))
+		if at+int64(len(p)-6) > w.size {
+			return nil // more than it said, which could fill the disk
+		}
 		if at == w.at { // else it was already written, and its answer got lost
 			if _, err := w.file.Write(p[6:]); err != nil {
 				return nil
@@ -179,7 +182,7 @@ func (s *Service) answer(id string, w *work, what byte, p []byte) []byte {
 		}
 		if w.ended == 0 {
 			w.ended = 'R'
-			if w.file != nil && le.Uint32(p[2:]) == w.sum.Sum32() && int64(le.Uint32(p[6:])) == w.at && s.keep(w) == nil {
+			if w.file != nil && le.Uint32(p[2:]) == w.sum.Sum32() && int64(le.Uint32(p[6:])) == w.at && w.at == w.size && s.keep(w) == nil {
 				w.ended = 'K'
 			}
 			w.drop()

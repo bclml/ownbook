@@ -82,11 +82,17 @@ var errBad = errors.New("the phone company sent something strange")
 // readMessage reads one from a stream, or from one packet.
 func readMessage(r *bufio.Reader) (*message, error) {
 	line := func() (string, error) {
-		s, err := r.ReadString('\n')
-		if len(s) > maxMessage {
-			return "", errBad
+		// Piece by piece, so a line without an end can't fill the memory.
+		var s []byte
+		for {
+			part, err := r.ReadSlice('\n')
+			if s = append(s, part...); len(s) > maxMessage {
+				return "", errBad
+			}
+			if !errors.Is(err, bufio.ErrBufferFull) {
+				return strings.TrimRight(string(s), "\r\n"), err
+			}
 		}
-		return strings.TrimRight(s, "\r\n"), err
 	}
 	first := ""
 	for first == "" { // empty lines only keep the connection open

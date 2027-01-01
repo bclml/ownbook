@@ -196,7 +196,7 @@ func (c *Channel) Saw(viewer string, in Seen) error {
 	m := c.month()
 	live := c.live[in.View]
 	if live == nil {
-		if len(c.live) > 1_000_000 {
+		if len(c.live) > 100_000 {
 			return errors.New("too busy")
 		}
 		live = &viewing{video: in.Video, last: now, reached: -1}

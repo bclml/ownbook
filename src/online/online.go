@@ -112,12 +112,14 @@ func siteOf(id string) (Site, error) {
 
 // Service holds one person's accounts.
 type Service struct {
-	path    string
-	lock    store.Lock
-	client  *http.Client
-	mu      sync.Mutex
-	s       []Account
-	waiting map[string]waiting // connections under way, by state
+	path   string
+	lock   store.Lock
+	client *http.Client
+
+	renewing sync.Mutex
+	mu       sync.Mutex
+	s        []Account
+	waiting  map[string]waiting // connections under way, by state
 }
 
 // Open loads a person's accounts.

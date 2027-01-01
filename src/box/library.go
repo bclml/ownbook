@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -56,7 +57,7 @@ func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey str
 	for _, id := range ids { // oldest first
 		src, known := s.sources[id]
 		if !known {
-			snap, err := store.Snapshot(id)
+			snap, err := store.Head(id)
 			if err != nil {
 				continue // the backup check reports it; the rest still shows
 			}
@@ -81,13 +82,20 @@ func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey str
 		return s.library, nil
 	}
 	snaps := []backup.Snapshot{}
-	for _, id := range wanted {
-		snap, err := store.Snapshot(id)
-		if err != nil {
+	have := map[source]bool{}
+	for _, id := range slices.Backward(ids) {
+		src, ok := s.sources[id]
+		if !ok || have[src] {
 			continue
 		}
+		snap, err := store.Snapshot(id)
+		if err != nil {
+			continue // then the one before it
+		}
+		have[src] = true
 		snaps = append(snaps, snap)
 	}
+	slices.Reverse(snaps)
 	s.library, s.built = library.Build(snaps, linked, s.known), key
 	return s.library, nil
 }
@@ -217,7 +225,7 @@ func (b *Box) SendFiles(to []talk.PersonID, subject, body string, items []string
 		if (i.Kind == media.Photo || i.Kind == media.Video) && b.isYoung() {
 			return talk.Message{}, errYoung
 		}
-		files = append(files, talk.Attachment{Name: path.Base(strings.ReplaceAll(i.Name, `\\`, "/")), Size: i.Size})
+		files = append(files, talk.Attachment{Name: path.Base(strings.ReplaceAll(i.Name, `\`, "/")), Size: i.Size})
 	}
 	return b.talk.SendFiles(to, subject, strings.TrimSpace(body), files, items)
 }

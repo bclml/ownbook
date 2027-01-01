@@ -21,6 +21,7 @@ import (
 type pdf struct {
 	objects map[int]pdfObject
 	room    int // bytes that may still be unpacked
+	letters int // letters that fonts may still explain
 	fonts   map[int]*pdfFont
 }
 
@@ -54,7 +55,7 @@ func pdfText(data []byte) string {
 	if pdfLocked.Match(data) {
 		return ""
 	}
-	p := &pdf{objects: map[int]pdfObject{}, room: maxUnpacked, fonts: map[int]*pdfFont{}}
+	p := &pdf{objects: map[int]pdfObject{}, room: maxUnpacked, letters: 1 << 20, fonts: map[int]*pdfFont{}}
 	starts := pdfStart.FindAllSubmatchIndex(data, -1)
 	var packed []pdfObject
 	for i, at := range starts {
@@ -128,6 +129,10 @@ func (p *pdf) unpack(o pdfObject) {
 func (p *pdf) content(o pdfObject) []byte {
 	f := pdfFilter.FindSubmatch(o.dict)
 	if f == nil {
+		// Also counted: a page can ask for the same part over and over.
+		if p.room -= len(o.stream); p.room < 0 {
+			return nil
+		}
 		return o.stream
 	}
 	if string(f[1]) != "FlateDecode" || p.room <= 0 {
@@ -241,7 +246,8 @@ func (p *pdf) font(dict []byte) *pdfFont {
 					continue
 				}
 				first := []rune(hexText(pieces[i+2]))
-				for n := from; n <= to && n-from < 1<<16 && len(first) > 0; n++ {
+				for n := from; n <= to && n-from < 1<<16 && len(first) > 0 && p.letters > 0; n++ {
+					p.letters -= len(first)
 					f.letters[n] = string(first)
 					first[len(first)-1]++
 				}
@@ -298,7 +304,7 @@ func (p *pdf) read(in []byte, fonts map[string]*pdfFont, out *strings.Builder) {
 	var font *pdfFont
 	name := ""
 	inList := false
-	for i := 0; i < len(in); {
+	for i := 0; i < len(in) && out.Len() < maxUnpacked; {
 		switch c := in[i]; {
 		case c == '(':
 			s, n := pdfString(in[i:])

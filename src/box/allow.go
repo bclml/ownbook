@@ -78,15 +78,18 @@ type intoPipe struct {
 	header http.Header
 	want   string
 	n      int64
+	bad    bool // it was an answer about a problem
 }
 
 func (p *intoPipe) Header() http.Header { return p.header }
-func (p *intoPipe) WriteHeader(int)     { p.want = p.header.Get("Content-Length") }
+func (p *intoPipe) WriteHeader(code int) {
+	p.want, p.bad = p.header.Get("Content-Length"), code != http.StatusOK
+}
 func (p *intoPipe) Write(b []byte) (int, error) {
 	n, err := p.w.Write(b)
 	p.n += int64(n)
 	return n, err
 }
 
-// short reports that less arrived than was promised.
-func (p *intoPipe) short() bool { return p.want != "" && p.want != strconv.FormatInt(p.n, 10) }
+// short reports that less arrived than was promised, or something else.
+func (p *intoPipe) short() bool { return p.bad || p.want != "" && p.want != strconv.FormatInt(p.n, 10) }

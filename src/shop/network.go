@@ -275,10 +275,11 @@ func (s *Service) Buy(ctx context.Context, seller, listing string, count int, ce
 	if err := s.ask(ctx, seller, "/order", wish{ID: id, Listing: listing, Count: count, Note: note}, &o); err != nil {
 		return Order{}, err
 	}
-	if o.ID != id || o.Count != count || o.Cents != cents*int64(count) || short("title", o.Title, 200) != nil || short("name", o.FileName, 200) != nil || !currency.MatchString(o.Currency) {
+	if o.ID != id || o.Count != count || o.Cents != cents*int64(count) || short("title", o.Title, 200) != nil || short("name", o.FileName, 200) != nil || !currency.MatchString(o.Currency) ||
+		o.State != Asked && o.State != Paid || short("words", o.Words, maxText) != nil || short("note", o.Note, maxText) != nil {
 		return Order{}, errors.New("their box sent something else; write to the seller")
 	}
-	o.Seller, o.Buyer, o.Stamp = seller, s.me, nil
+	o.Seller, o.Buyer, o.Listing, o.Stamp = seller, s.me, listing, nil
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return o, s.record(event{Order: &o})

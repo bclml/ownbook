@@ -16,17 +16,19 @@ version=${VERSION:-0.1.0}
 code=${VERSION_CODE:-1}
 jdk=${JAVA_HOME:+$JAVA_HOME/bin/}
 work=bin/android
+mark=
+[[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || mark="-X github.com/bclml/ownbook/src/update.Version=$version"
 mkdir -p "$work"
 rm -rf "${work:?}/apk" "${work:?}/classes" "${work:?}/gen"
 mkdir -p "$work/apk/lib/arm64-v8a" "$work/classes" "$work/gen"
 
 # Android only unpacks and runs programs that are named like a library.
-GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$work/apk/lib/arm64-v8a/libownbook.so" ./src/cmd/ownbook
+GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/arm64-v8a/libownbook.so" ./src/cmd/ownbook
 if [ -n "${EMULATOR:-}" ]; then
     mkdir -p "$work/apk/lib/x86_64"
     clang=$(ls "${ANDROID_NDK:?say where the NDK is}"/toolchains/llvm/prebuilt/*/bin/clang* | grep -E '/clang(\.exe)?$')
     GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$clang --target=x86_64-linux-android30" \
-        go build -trimpath -ldflags "-s -w" -o "$work/apk/lib/x86_64/libownbook.so" ./src/cmd/ownbook
+        go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/x86_64/libownbook.so" ./src/cmd/ownbook
 fi
 
 run() { # a tool that is a .bat file on Windows

@@ -42,7 +42,7 @@ func (b *Box) choresLoop(ctx context.Context) {
 		if b.opts.Ready == nil || !b.opts.Ready() {
 			continue
 		}
-		if err := b.shrinkVideos(ctx); err != nil && ctx.Err() == nil && !errors.Is(err, convert.ErrMissing) {
+		if err := b.MakeSmaller(ctx, false); err != nil && ctx.Err() == nil && !errors.Is(err, convert.ErrMissing) {
 			b.log.Debug("could not make smaller videos", "error", err)
 		}
 	}
@@ -51,7 +51,9 @@ func (b *Box) choresLoop(ctx context.Context) {
 // quietHours is when a computer without a fast way can work through the night.
 func quietHours(t time.Time) bool { return t.Hour() >= 1 && t.Hour() < 6 }
 
-func (b *Box) shrinkVideos(ctx context.Context) error {
+// MakeSmaller makes smaller copies of the videos that need one. Without a fast
+// way it only works at night, unless it has to be now.
+func (b *Box) MakeSmaller(ctx context.Context, now bool) error {
 	l, err := b.Library()
 	if err != nil {
 		return nil // there is no backup yet
@@ -68,7 +70,7 @@ func (b *Box) shrinkVideos(ctx context.Context) error {
 		if _, done := b.smallerVideo(store, i.ID); done {
 			continue
 		}
-		if !b.opts.Ready() || !fast && !quietHours(time.Now()) {
+		if !b.opts.Ready() || !fast && !now && !quietHours(time.Now()) {
 			return nil
 		}
 		if err := b.shrink(ctx, store, i); err != nil {
@@ -97,7 +99,7 @@ func (b *Box) shrink(ctx context.Context, store *backup.Store, i *library.Item) 
 		}
 	} else {
 		defer clean()
-		f := backup.File{Path: i.ID + ".mp4"}
+		f := backup.File{Path: i.ID + ".mp4", Size: -1}
 		if _, err := backup.Fill(ctx, &f, out, store); err != nil {
 			return err
 		}

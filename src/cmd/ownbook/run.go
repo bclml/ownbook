@@ -120,11 +120,7 @@ func runBox(ctx context.Context, o options) error {
 	if errors.Is(err, http.ErrServerClosed) {
 		err = nil
 	}
-	err = errors.Join(err, page.Close())
-	if again.Load() {
-		err = errors.Join(err, startAgain())
-	}
-	return err
+	return errors.Join(err, page.Close())
 }
 
 // again is set when Ownbook stops only to start again, as a new version.

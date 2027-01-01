@@ -273,6 +273,9 @@ func (u *Updater) Look(ctx context.Context) error {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.state.Looked, u.state.List = time.Now().UTC(), data
+	if u.now.Busy == "" {
+		u.now.Problem = "" // so that a night that went wrong is tried again
+	}
 	return u.save()
 }
 

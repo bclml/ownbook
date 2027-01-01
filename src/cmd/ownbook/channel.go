@@ -136,7 +136,7 @@ func serverLock(dir string) (store.Lock, error) {
 		key = make([]byte, 32)
 		rand.Read(key)
 		if err = os.MkdirAll(dir, 0o700); err == nil {
-			err = os.WriteFile(path, key, 0o600)
+			err = store.Replace(path, key)
 		}
 	}
 	if err == nil && len(key) != 32 {

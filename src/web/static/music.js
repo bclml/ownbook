@@ -72,7 +72,7 @@ function drawMusic() {
   $("#music-all").replaceChildren(tuneTable(found.slice(0, 1000), true));
 }
 $("#music-find").oninput = drawMusic;
-$("#music-mix").onclick = () => { if (tunes.length) { mixed = true; startQueue(tunes, Math.floor(Math.random() * tunes.length)); } };
+$("#music-mix").onclick = () => { if (tunes.length) { mixed = true; $("#player-mix").setAttribute("aria-pressed", "true"); startQueue(tunes, Math.floor(Math.random() * tunes.length)); } };
 
 function startQueue(all, n) { queue = [...all]; playAt(n); }
 function playAt(n) {

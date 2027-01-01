@@ -47,7 +47,10 @@ func Install() (string, error) {
 	if err := os.Rename(to, old); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
-	return to, os.Rename(to+".new", to)
+	if err := os.Rename(to+".new", to); err != nil {
+		return "", errors.Join(err, os.Rename(old, to)) // the one that was there works
+	}
+	return to, nil
 }
 
 func same(a, b string) bool {

@@ -76,6 +76,9 @@ func (k *Keeper) size(dir string) (int64, error) {
 	if n, ok := k.used[dir]; ok {
 		return n, nil
 	}
+	if _, err := os.Stat(dir); err != nil {
+		return 0, err // its drive is away, which is not the same as empty
+	}
 	var n int64
 	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -135,6 +138,11 @@ func (k *Keeper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "no room offered", http.StatusForbidden)
 		return
 	}
+	// Without this, files would go to the folder where the drive should be.
+	if _, err := os.Stat(dir); err != nil {
+		http.Error(w, "the drive is not connected", http.StatusServiceUnavailable)
+		return
+	}
 	name := r.URL.Query().Get("name")
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/room":
@@ -145,10 +153,12 @@ func (k *Keeper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Fprintf(w, "%d %d\n", limit, used)
 	case r.Method == http.MethodGet && r.URL.Path == "/list":
-		names(dir, func(name string) error {
+		if err := names(dir, func(name string) error {
 			_, err := io.WriteString(w, name+"\n")
 			return err
-		})
+		}); err != nil {
+			panic(http.ErrAbortHandler) // half a list must not look like a whole one
+		}
 	case !goodName(name):
 		http.Error(w, "not a backup file", http.StatusBadRequest)
 	case r.Method == http.MethodGet && r.URL.Path == "/file":
@@ -158,6 +168,13 @@ func (k *Keeper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer f.Close()
+		// The size lets the other side notice when something is missing.
+		info, err := f.Stat()
+		if err != nil {
+			http.Error(w, "not here", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
 		io.Copy(w, f)
 	case r.Method == http.MethodPut && r.URL.Path == "/file":
 		if err := k.take(dir, limit, name, r); errors.Is(err, errFull) {

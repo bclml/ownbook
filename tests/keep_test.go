@@ -107,6 +107,7 @@ func TestFriendKeepsACopy(t *testing.T) {
 func TestKeeperRefusesTricks(t *testing.T) {
 	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "kept")
+	check(t, os.Mkdir(dir, 0o700)) // without it, the drive counts as away
 	limit := int64(100)
 	k := &keep.Keeper{Offer: func(*http.Request) (string, int64) { return dir, limit }}
 	put := func(name, body string) int {

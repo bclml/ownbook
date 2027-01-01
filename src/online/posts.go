@@ -112,7 +112,9 @@ func photoForm(field string, photo []byte, extra map[string]string) ([]byte, str
 	if err == nil {
 		_, err = part.Write(photo)
 	}
-	return body.Bytes(), w.FormDataContentType(), errors.Join(err, w.Close())
+	// Closing writes the end of the form, so it comes before taking the bytes.
+	err = errors.Join(err, w.Close())
+	return body.Bytes(), w.FormDataContentType(), err
 }
 
 func (s *Service) postMastodon(ctx context.Context, a Account, out Outgoing) (link, ref string, err error) {

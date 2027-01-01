@@ -3,6 +3,7 @@ package books
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -78,6 +79,9 @@ func (s *Shelf) Look() {
 	for _, path := range files {
 		if s.books[path] == nil {
 			if b, err := read(path); err == nil { // a damaged one isn't shown
+				for first, n := b.ID, 2; s.book(b.ID) != nil; n++ { // the same name in another folder
+					b.ID = fmt.Sprintf("%s-%d", first, n)
+				}
 				s.books[path] = b
 			}
 		}

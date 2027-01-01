@@ -48,12 +48,13 @@ $("#pdf-more").oninput = (event) => attempt(null, async () => {
 // The page is drawn on a canvas, with what will be put on it.
 async function showPDFPage(n) {
   const p = pdfNow;
-  p.page = Math.max(0, Math.min(p.info.pages - 1, n));
+  const at = p.page = Math.max(0, Math.min(p.info.pages - 1, n));
   p.picture = null;
   if (p.info.shows) {
     const image = new Image();
     image.src = "/api/pdf-page?" + new URLSearchParams({ id: p.item.id, page: p.page });
-    await image.decode().then(() => { p.picture = image; }).catch(() => {});
+    await image.decode().then(() => { if (p.page === at) p.picture = image; }).catch(() => {});
+    if (p.page !== at) return; // turned on meanwhile
   }
   if (pdfNow === p) drawPDFPage();
 }

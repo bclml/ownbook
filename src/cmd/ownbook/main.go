@@ -62,7 +62,11 @@ type options struct {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := run(ctx, os.Args[1:], os.Stdin, os.Stdout); err != nil {
+	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout)
+	if again.Load() { // only now everything of this one has ended, also Tor
+		err = errors.Join(err, startAgain())
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "ownbook:", err)
 		os.Exit(1)
 	}
@@ -213,12 +217,12 @@ func list(_ context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	snaps, problems, err := store.Snapshots()
+	snaps, problems, err := store.Heads()
 	if err != nil {
 		return err
 	}
 	for _, s := range snaps {
-		fmt.Fprintf(o.out, "%s  %d files  %s\n", s.ID, len(s.Files), s.Source)
+		fmt.Fprintf(o.out, "%s  %d files  %s\n", s.ID, s.Files, s.Source)
 	}
 	return o.report(problems)
 }
@@ -310,7 +314,7 @@ func restore(ctx context.Context, o options) error {
 // onlySource picks the newest snapshot, unless the store holds several folders
 // and the choice would be a guess.
 func onlySource(store *backup.Store) (backup.Snapshot, error) {
-	snaps, problems, err := store.Snapshots()
+	snaps, problems, err := store.Heads()
 	if err != nil {
 		return backup.Snapshot{}, err
 	}
@@ -326,7 +330,7 @@ func onlySource(store *backup.Store) (backup.Snapshot, error) {
 			return backup.Snapshot{}, errors.New("this store holds several folders; run list, then choose one with -snapshot")
 		}
 	}
-	return newest, nil
+	return store.Snapshot(newest.ID)
 }
 
 func recoverIdentity(_ context.Context, o options) error {

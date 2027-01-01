@@ -11,6 +11,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/recovery"
+	"github.com/bclml/ownbook/src/store"
 )
 
 // Home is a folder that holds, or will hold, an identity.
@@ -79,12 +80,11 @@ func (h Home) save(id *identity.Identity) error {
 	if err := os.MkdirAll(h.dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
+	// In one step: half an identity would be worse than none.
+	if err := store.Replace(path, data); err != nil {
 		return fmt.Errorf("save identity: %w", err)
 	}
-	_, err = f.Write(data)
-	return errors.Join(err, f.Sync(), f.Close())
+	return nil
 }
 
 // Setup creates an identity and a backup store, and returns the code to print.

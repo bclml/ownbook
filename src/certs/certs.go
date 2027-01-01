@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bclml/ownbook/src/store"
 	"golang.org/x/crypto/acme"
 )
 
@@ -54,8 +55,9 @@ func Open(domain, dir string, say func(error)) (*Keeper, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return k, nil
 	}
-	if err != nil {
-		return nil, fmt.Errorf("certificate: %w", err)
+	if err != nil { // damaged, and a new one is free
+		say(fmt.Errorf("the certificate can't be read, so a new one is asked for: %w", err))
+		return k, nil
 	}
 	if cert.Leaf != nil && cert.Leaf.VerifyHostname(domain) == nil {
 		k.current = &cert
@@ -145,7 +147,7 @@ func (k *Keeper) key(name string) (*ecdsa.PrivateKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	return key, os.WriteFile(k.file(name), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der}), 0o600)
+	return key, store.Replace(k.file(name), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der}))
 }
 
 // renew orders a certificate. The caller has accepted Let's Encrypt's terms.
@@ -188,7 +190,7 @@ func (k *Keeper) renew(ctx context.Context) error {
 	for _, der := range chain {
 		out = append(out, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})...)
 	}
-	if err := os.WriteFile(k.file("certificate.pem"), out, 0o600); err != nil {
+	if err := store.Replace(k.file("certificate.pem"), out); err != nil {
 		return err
 	}
 	cert, err := tls.LoadX509KeyPair(k.file("certificate.pem"), k.file("certificate.key"))

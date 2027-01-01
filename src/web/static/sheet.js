@@ -53,7 +53,7 @@ const day = (v) => { const t = Date.parse(String(one(v)).slice(0, 10) + "T00:00Z
 const functions = {
   SUM: (...a) => numbers(a).reduce((x, y) => x + y, 0),
   AVERAGE: (...a) => { const n = numbers(a); return n.length ? n.reduce((x, y) => x + y, 0) / n.length : wrong("Nothing to average"); },
-  MIN: (...a) => numbers(a).reduce((x, y) => Math.min(x, y), Infinity), MAX: (...a) => numbers(a).reduce((x, y) => Math.max(x, y), -Infinity),
+  MIN: (...a) => { const n = numbers(a); return n.length ? n.reduce((x, y) => Math.min(x, y)) : 0; }, MAX: (...a) => { const n = numbers(a); return n.length ? n.reduce((x, y) => Math.max(x, y)) : 0; },
   COUNT: (...a) => numbers(a).length, COUNTA: (...a) => flat(a).filter((v) => v !== "").length,
   MEDIAN: (...a) => { const n = numbers(a).sort((x, y) => x - y); return n.length ? (n[(n.length - 1) >> 1] + n[n.length >> 1]) / 2 : wrong("No numbers"); },
   ROUND: (x, p) => round(number(x), number(p)), ABS: (x) => Math.abs(number(x)), SQRT: (x) => number(x) < 0 ? wrong("No root of a negative number") : Math.sqrt(number(x)),
@@ -188,8 +188,9 @@ const shifted = (typed, cols, rows) => !typed.startsWith("=") ? typed : typed.re
 
 // readTable reads lines pasted from another program, or a CSV file.
 function readTable(text, comma) {
+  text = text.replace(/\r\n?/g, "\n");
   const rows = [[]];
-  const re = new RegExp(`(?:"((?:[^"]|"")*)"|([^${comma}\\r\\n"]*))(${comma}|\\r?\\n|$)`, "y");
+  const re = new RegExp(`(?:"((?:[^"]|"")*)"|([^${comma}\\r\\n]*))(${comma}|\\r?\\n|$)`, "y");
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
     if (!m) break;

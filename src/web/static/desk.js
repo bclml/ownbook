@@ -62,6 +62,12 @@ function changed() {
   openPaper.timer = setTimeout(() => attempt(null, savePaper), 1500);
 }
 
+// quiet waits until a save that is under way has ended, so that what was typed
+// during it isn't left out.
+async function quiet(o) {
+  while (o.saving) await new Promise((done) => setTimeout(done, 100));
+}
+
 async function savePaper() {
   const o = openPaper;
   if (!o) return;
@@ -134,7 +140,11 @@ async function openDesk(id, owner = "") {
 
 async function closeDesk() {
   const o = openPaper;
-  if (o) { await savePaper(); clearTimeout(o.timer); }
+  if (o) {
+    await quiet(o);
+    await savePaper();
+    clearTimeout(o.timer);
+  }
   openPaper = null;
   $("#desk-body").replaceChildren();
   $("#desk-open").hidden = true;
@@ -195,6 +205,7 @@ function drawDue(books) {
 $("#desk-delete").onclick = (event) => {
   if (!confirm(`Delete "${openPaper.paper.title}" and its earlier versions?`)) return;
   attempt(event.target, async () => {
+    await quiet(openPaper);
     const { id } = openPaper.paper;
     clearTimeout(openPaper.timer);
     openPaper = null;
@@ -210,6 +221,7 @@ $("#desk-history").ontoggle = () => {
     $("#desk-earlier").replaceChildren(...(all.length ? all.map((p) => {
       const back = el("button", { type: "button", textContent: "Go back to this" });
       back.onclick = () => attempt(back, async () => {
+        await quiet(openPaper);
         await savePaper();
         openPaper.paper = await call("desk-back", { id: paper.id, version: p.version });
         openPaper.base = copyOf(openPaper.paper.body);
@@ -227,6 +239,7 @@ $("#desk-sharing").ontoggle = () => {
   $("#desk-people-none").hidden = friends.length > 0;
 };
 $("#desk-people").onchange = () => attempt(null, async () => {
+  await quiet(openPaper);
   await savePaper();
   const o = openPaper;
   await call("desk-share", { id: o.paper.id, with: ticked($("#desk-people")) });

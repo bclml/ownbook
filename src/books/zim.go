@@ -253,6 +253,9 @@ func (z *zim) cluster(n uint32) (data []byte, big bool, err error) {
 	data = append(data, body...)
 	z.mu.Lock()
 	defer z.mu.Unlock()
+	if _, already := z.opened[n]; already { // someone else opened it meanwhile
+		return data[1:], size == 8, nil
+	}
 	if z.recent = append(z.recent, n); len(z.recent) > keepLast {
 		delete(z.opened, z.recent[0])
 		z.recent = z.recent[1:]

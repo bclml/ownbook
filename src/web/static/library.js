@@ -96,8 +96,7 @@ function openItem(item, address = fileAddress(item)) {
   } else if (item.kind === "video" || item.kind === "music") {
     const player = el(item.kind === "video" ? "video" : "audio", { controls: true, autoplay: true, src: address });
     // Some browsers don't know every kind of video. The box may have a copy they do.
-    if (item.kind === "video" && item.id) player.onerror = () => { player.onerror = null; player.src = "/api/library/play?id=" + encodeURIComponent(item.id); };
-    player.onerror = plain;
+    player.onerror = item.kind === "video" && item.id ? () => { player.onerror = plain; player.src = "/api/library/play?id=" + encodeURIComponent(item.id); } : plain;
     stage.replaceChildren(player);
   } else {
     plain();
@@ -152,7 +151,8 @@ async function saveAs(item, to) {
 
 // turn moves to the next or previous item in the viewer.
 function turn(by) {
-  const next = shelf.items[shelf.items.indexOf(openedItem) + by];
+  const at = shelf.items.indexOf(openedItem); // not there for an album's or a found item
+  const next = at < 0 ? null : shelf.items[at + by];
   if (next) openItem(next);
 }
 $("#viewer-back").onclick = () => turn(-1);

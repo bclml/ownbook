@@ -13,27 +13,32 @@ import (
 	"github.com/bclml/ownbook/src/store"
 )
 
-// Fetch downloads an episode.
+// Fetch downloads an episode. Only one comes at a time, so it waits for its turn.
 func (s *Service) Fetch(ctx context.Context, show, episode string) error {
+	s.fetching.Lock()
+	defer s.fetching.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	s.mu.Lock()
 	address := ""
 	if o := s.show(show); o != nil {
 		for _, e := range o.Episodes {
 			if e.ID == episode {
+				if e.Here {
+					s.mu.Unlock()
+					return nil // it came while this waited
+				}
 				address = e.URL
 			}
 		}
 	}
-	busy := s.busy != ""
-	if address != "" && !busy {
+	if address != "" {
 		s.busy = episode
 	}
 	s.mu.Unlock()
 	if address == "" {
 		return errors.New("that episode is gone")
-	}
-	if busy {
-		return errors.New("another episode is being downloaded. Try again in a moment")
 	}
 	err := s.fetch(ctx, address, s.file(show, episode))
 	s.mu.Lock()
@@ -153,11 +158,8 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, show, episode st
 		return errors.New("that episode is gone")
 	}
 	w.Header().Set("Content-Type", e.Kind)
-	if e.Here {
-		in, err := os.Open(s.file(show, episode))
-		if err != nil {
-			return err
-		}
+	// A file that got lost is no reason to be silent: its maker has it too.
+	if in, err := os.Open(s.file(show, episode)); err == nil && e.Here {
 		defer in.Close()
 		http.ServeContent(w, r, "", e.Date, in)
 		return nil

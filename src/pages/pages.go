@@ -87,6 +87,7 @@ type Service struct {
 	log   *store.Log
 	pages map[string]Page
 	rules Rules
+	lines int // in the file when it was read
 }
 
 // Open reads the pages from path. Copies go in dir.
@@ -95,11 +96,19 @@ func Open(node *mesh.Node, path, dir string, lock store.Lock) (*Service, error) 
 	if err := s.read(); err != nil {
 		return nil, err
 	}
+	// Each visit adds a line, so the file is made short again now and then.
+	if s.lines > 2*len(s.pages)+1000 {
+		if err := s.Forget("none", time.Time{}); err != nil {
+			return nil, err
+		}
+	}
 	return s, s.serve()
 }
 
 func (s *Service) read() (err error) {
+	s.lines = 0
 	s.log, err = store.Open(s.path, s.lock, func(raw json.RawMessage) error {
+		s.lines++
 		var e event
 		if err := json.Unmarshal(raw, &e); err != nil {
 			return err

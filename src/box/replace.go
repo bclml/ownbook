@@ -7,7 +7,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/bclml/ownbook/src/home"
@@ -177,6 +179,20 @@ func (b *Box) friendReplaced(id string, in replacement) error {
 		moved.Card.Contact, moved.Card.Onion, moved.Secret, moved.Replace = s.Contact, "", in.Secret, s.Replace
 		st.Friends[to] = &moved
 		delete(st.Friends, id)
+		if o, ok := st.Keeping[id]; ok { // their backup here stays theirs
+			st.Keeping = maps.Clone(st.Keeping)
+			st.Keeping[to] = o
+			delete(st.Keeping, id)
+		}
+		if st.KeptBy.Friend == id {
+			st.KeptBy.Friend = to
+		}
+		st.Trusted.Former = slices.Clone(st.Trusted.Former)
+		for i, former := range st.Trusted.Former {
+			if former == id {
+				st.Trusted.Former[i] = to
+			}
+		}
 		if w := st.Trusted.Friends[id]; w != nil {
 			st.Trusted.Friends[to] = w
 			delete(st.Trusted.Friends, id)

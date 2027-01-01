@@ -121,6 +121,10 @@ func (c *Channel) Buy(ctx context.Context, viewer, what, code string) (string, e
 		c.mu.Unlock()
 		return "", errors.New("this can't be bought here")
 	}
+	if slices.ContainsFunc(c.s.Grants[hash(viewer)], func(g Grant) bool { return g.What == what && g.Sub != "" && g.good() && !g.Ends }) {
+		c.mu.Unlock()
+		return "", errors.New("you have this subscription already")
+	}
 	kind, id, _ := strings.Cut(what, ":")
 	p := Purchase{Viewer: hash(viewer), What: what, At: time.Now().UTC()}
 	var name string
@@ -335,7 +339,7 @@ func (c *Channel) Cancel(ctx context.Context, viewer, tier string) error {
 	}
 	id := hash(viewer)
 	c.mu.Lock()
-	i := slices.IndexFunc(c.s.Grants[id], func(g Grant) bool { return g.What == "tier:"+tier && g.Sub != "" })
+	i := slices.IndexFunc(c.s.Grants[id], func(g Grant) bool { return g.What == "tier:"+tier && g.Sub != "" && !g.Ends })
 	sub := ""
 	if i >= 0 {
 		sub = c.s.Grants[id][i].Sub

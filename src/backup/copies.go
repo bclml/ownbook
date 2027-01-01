@@ -17,24 +17,26 @@ func (s *Store) Check(ctx context.Context) ([]Problem, error) {
 
 // inspect returns the pieces that are missing or damaged.
 func (s *Store) inspect(ctx context.Context) ([]PieceID, []Problem, error) {
-	snaps, problems, err := s.Snapshots()
-	if err != nil {
-		return nil, nil, err
-	}
 	var bad []PieceID
-	err = eachPiece(ctx, snaps, func(id PieceID, f File) error {
+	var found []Problem
+	problems, err := s.eachPiece(ctx, nil, func(id PieceID, f File) error {
 		if _, err := s.Get(id); err != nil {
 			bad = append(bad, id)
-			problems = append(problems, Problem{f.Path, err.Error()})
+			found = append(found, Problem{f.Path, err.Error()})
 		}
 		return nil
 	})
-	return bad, problems, err
+	return bad, append(problems, found...), err
 }
 
-func eachPiece(ctx context.Context, snaps []Snapshot, do func(PieceID, File) error) error {
+// eachPiece calls do once for every piece, and also, if it isn't nil, for every
+// snapshot that can be read.
+func (s *Store) eachPiece(ctx context.Context, also func(Snapshot), do func(PieceID, File) error) ([]Problem, error) {
 	seen := map[PieceID]bool{}
-	for _, snap := range snaps {
+	return s.each(ctx, func(snap Snapshot) error {
+		if also != nil {
+			also(snap)
+		}
 		for _, f := range snap.Files {
 			for _, id := range f.Pieces {
 				if seen[id] {
@@ -49,33 +51,32 @@ func eachPiece(ctx context.Context, snaps []Snapshot, do func(PieceID, File) err
 				}
 			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 // CopyTo brings another store up to date with this one. Everything is verified
 // as it is read, so damage here is reported and never spreads to the copy.
 func (s *Store) CopyTo(ctx context.Context, to *Store) ([]Problem, error) {
-	snaps, problems, err := s.Snapshots()
-	if err != nil {
-		return nil, err
-	}
-	err = eachPiece(ctx, snaps, func(id PieceID, f File) error {
+	var found []Problem
+	var snaps []string
+	problems, err := s.eachPiece(ctx, func(snap Snapshot) { snaps = append(snaps, snap.ID) }, func(id PieceID, f File) error {
 		if to.Has(id) {
 			return nil
 		}
 		data, err := s.Get(id)
 		if err != nil {
-			problems = append(problems, Problem{f.Path, err.Error()})
+			found = append(found, Problem{f.Path, err.Error()})
 			return nil
 		}
 		return to.writePiece(id, data)
 	})
+	problems = append(problems, found...)
 	if err != nil {
 		return problems, err
 	}
-	for _, snap := range snaps {
-		if err := to.adopt(s, snap.ID); err != nil {
+	for _, id := range snaps {
+		if err := to.adopt(s, id); err != nil {
 			return problems, err
 		}
 	}
@@ -108,14 +109,8 @@ func (s *Store) adopt(from *Store, id string) error {
 // Repair replaces missing or damaged parts of this store with good ones from
 // another copy, and returns the problems that remain.
 func (s *Store) Repair(ctx context.Context, from *Store) ([]Problem, error) {
-	good, _, err := from.Snapshots()
-	if err != nil {
+	if _, err := from.each(ctx, func(snap Snapshot) error { return s.adopt(from, snap.ID) }); err != nil {
 		return nil, err
-	}
-	for _, snap := range good {
-		if err := s.adopt(from, snap.ID); err != nil {
-			return nil, err
-		}
 	}
 	bad, _, err := s.inspect(ctx)
 	if err != nil {
