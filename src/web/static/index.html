@@ -21,6 +21,7 @@
 <script src="music.js" defer></script>
 <script src="stories.js" defer></script>
 <script src="gear.js" defer></script>
+<script src="find.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -67,6 +68,7 @@
   <symbol id="i-bill" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></symbol>
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9 5.500 4h13L20 9M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M9 20v-5h6v5"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
   <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></symbol>
 </svg>
 
@@ -555,6 +557,30 @@
     </form>
   </section>
 
+  <section id="find">
+    <input id="find-words" type="search" placeholder="Search everything of yours" aria-label="Search everything of yours" autocomplete="off">
+    <p id="find-none" hidden>Nothing was found. All words must be in it.</p>
+    <div id="find-mine-box" hidden><h2>Documents, posts and messages</h2><ul id="find-mine" class="plain"></ul></div>
+    <div id="find-files-box" hidden><h2>Files</h2><div id="find-files" class="tiles"></div></div>
+    <div id="find-web-box" hidden><h2>Web pages</h2><ul id="find-web" class="plain orders"></ul></div>
+    <button type="button" id="find-friends" hidden>Ask friends too</button> <span class="small">Friends' boxes see the words you ask for.</span>
+    <ul id="find-theirs" class="plain orders"></ul>
+    <h2>Save a web page</h2>
+    <form id="find-save" class="row"><input name="url" type="url" required maxlength="2000" placeholder="https://" aria-label="Address of the page"><button>Save</button></form>
+    <div id="window-box" hidden>
+      <h2>Ownbook in its own window</h2>
+      <p>It has web tabs next to Ownbook. Pages you read there for a while can be found again here, and pages you visit often are kept for when the internet is out. It doesn't share anything with your other browser.</p>
+      <button type="button" id="window-open" class="go">Open the window</button>
+      <label class="check"><input type="checkbox" id="window-always">Always open Ownbook this way</label>
+    </div>
+    <details><summary>What is remembered</summary>
+      <p>Only pages you read in Ownbook's own window, and only on your box. Pages with a password or card field, banks, mail, checkouts and private windows are never remembered.</p>
+      <form id="find-rules"><label class="check"><input type="checkbox" name="on">Remember pages I read</label><label class="check"><input type="checkbox" name="copies">Keep a copy of pages I visit often</label>
+        <label>Room for copies, in GB<input name="room" type="number" min="0.1" max="1000" step="0.1" required></label>
+        <label>Never remember these sites, one per line<textarea name="blocked" rows="3" spellcheck="false" placeholder="example.com"></textarea></label><button>Save</button></form>
+      <button type="button" id="forget-hour">Forget the last hour</button> <button type="button" id="forget-all" class="quiet danger">Forget everything I read</button>
+    </details>
+  </section>
   <section id="gear">
     <div id="gear-now"></div>
     <h2>What can another computer do?</h2>

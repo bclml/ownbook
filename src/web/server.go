@@ -51,6 +51,7 @@ type Server struct {
 	brought     brought
 	machine     *machine.Machine // nil except on the Ownbook system
 	tools       Tools
+	window      window
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -90,6 +91,8 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.desk(mux)
 	s.shop(mux)
 	s.music(mux)
+	s.pages(mux)
+	s.browsing(mux, s.readerHere)
 	s.watching(mux)
 	// On the computer a box runs on, only the person who runs it; from another
 	// computer, the same, and only if the box has no screen of its own.

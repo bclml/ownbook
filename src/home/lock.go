@@ -165,6 +165,8 @@ const (
 	DeskFile     = "desk.log"
 	ShopFile     = "shop.log"
 	MusicFile    = "music.log"
+	PagesFile    = "pages.log"
+	PagesDir     = "pages" // copies of web pages
 )
 
 // Lock protects the files kept beside the identity.

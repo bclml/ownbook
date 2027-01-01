@@ -98,7 +98,9 @@ func runBox(ctx context.Context, o options) error {
 		defer os.Remove(o.home.Path(addressFile))
 	}
 	if !o.noBrowser {
-		openBrowser(page.URL())
+		if !page.PrefersWindow() || page.OpenWindow(ctx, "") != nil {
+			openBrowser(page.URL())
+		}
 	}
 	if o.system {
 		go works(ctx, page.URL(), o.out)

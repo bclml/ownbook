@@ -22,6 +22,7 @@ import (
 	"github.com/bclml/ownbook/src/music"
 	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
+	"github.com/bclml/ownbook/src/pages"
 	"github.com/bclml/ownbook/src/shop"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -65,6 +66,7 @@ type Box struct {
 	desk   *desk.Service
 	shop   *shop.Service
 	music  *music.Service
+	pages  *pages.Service
 	voice  *voice.Service
 	hello  *http.Server
 	door   *http.Server // for friends who come through Tor
@@ -193,6 +195,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.music, err = music.Open(b.node, h.Path(home.MusicFile), lock, b.track); err != nil {
 		return nil, err
 	}
+	if b.pages, err = pages.Open(b.node, h.Path(home.PagesFile), h.Path(home.PagesDir), lock); err != nil {
+		return nil, err
+	}
 	if b.voice, err = voice.Open(b.node, b.groups, func(from talk.PersonID) {
 		if err := b.talk.MissedCall(from); err != nil {
 			b.log.Error("could not note a missed call", "error", err)
@@ -265,6 +270,9 @@ func (b *Box) Close() error {
 	}
 	if b.shop != nil {
 		errs = append(errs, b.shop.Close())
+	}
+	if b.pages != nil {
+		errs = append(errs, b.pages.Close())
 	}
 	if b.music != nil {
 		errs = append(errs, b.music.Close())

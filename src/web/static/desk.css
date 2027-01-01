@@ -23,3 +23,4 @@
 .choice{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:4px 0}.choice[aria-pressed=true]{border-color:var(--accent)}.choice progress{width:35%}#post-poll{display:grid;gap:8px}
 @media(max-width:760px){#player{margin:0;bottom:62px}}
 .answer{border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:12px 0}.answer h3{margin:0}.answer li{display:flex;gap:10px;padding:3px 0}.answer .yes b{color:var(--good)}.answer .no b{color:var(--bad)}.hidden-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row-link{width:100%;text-align:left;font-weight:400;margin:0 0 6px;overflow-wrap:anywhere}.orders .tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.orders .tools>*{margin:0;min-height:36px;padding:4px 10px}
