@@ -122,6 +122,9 @@ func TestNASBecomesABox(t *testing.T) {
 	nas.set(func() { nas.trouble = "" })
 	check(t, pc.do("machine-keep", map[string]string{"volume": "v1"}, nil))
 	until(t, "the copy again", func() bool { s := status(); return s.Busy == "" && len(s.Inside) == 1 })
+	if s := status(); s.Waiting == nil || len(s.Waiting) != 0 { // the page breaks without a list
+		t.Errorf("%#v", s.Waiting)
+	}
 
 	// The owner looks at the old files.
 	check(t, pc.do("machine-show", map[string]string{"name": "volume1"}, nil))

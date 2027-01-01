@@ -219,7 +219,7 @@ func (b *Box) tell(ctx context.Context, c identity.Contact, path string, in, out
 }
 
 // pickUp asks a friend for messages that wait there for this person.
-func (b *Box) pickUp(ctx context.Context, c identity.Contact) error {
+func (b *Box) pickUp(ctx context.Context, c identity.Contact) (err error) {
 	id, err := c.Fingerprint()
 	if err != nil {
 		return err
@@ -231,18 +231,27 @@ func (b *Box) pickUp(ctx context.Context, c identity.Contact) error {
 	senders := map[string]sender{}
 	ask := collect{}
 	b.mu.Lock()
-	if time.Since(b.collected[id]) < collectEvery {
-		b.mu.Unlock()
-		return nil
-	}
-	b.collected[id] = time.Now()
 	for from, f := range b.settings.Friends {
 		if label, lock, err := holdKeys(f.Secret, from); err == nil && from != id && f.Switches.Allows(share.Messages) && len(ask.Labels) < maxNotes {
 			senders[label] = sender{from, lock}
 			ask.Labels = append(ask.Labels, label)
 		}
 	}
+	// A new friend's messages can only wait there once this friend knows that
+	// they may, so that doesn't wait for its turn.
+	if time.Since(b.collected[id]) < collectEvery && b.collectedFor[id] == len(ask.Labels) {
+		b.mu.Unlock()
+		return nil
+	}
+	b.collected[id], b.collectedFor[id] = time.Now(), len(ask.Labels)
 	b.mu.Unlock()
+	defer func() {
+		if err != nil { // ask again at the next visit
+			b.mu.Lock()
+			delete(b.collected, id)
+			b.mu.Unlock()
+		}
+	}()
 	for range 20 { // pages
 		var found []heldMessage
 		if err := b.tell(ctx, c, "/collect", ask, &found); err != nil {
@@ -322,11 +331,14 @@ func (b *Box) leaveWithFriends(ctx context.Context) error {
 					kept++
 				}
 			}
-			if kept >= holdCopies {
-				b.mu.Lock()
+			b.mu.Lock()
+			switch kept {
+			case 0: // nobody could take it just now
+				b.heldTried[held.ID] = time.Now().Add(10*b.opts.Every - holdAgain)
+			case holdCopies:
 				b.heldTried[held.ID] = time.Now().Add(holdFor / 2)
-				b.mu.Unlock()
 			}
+			b.mu.Unlock()
 		}
 	}
 	return errors.Join(errs...)

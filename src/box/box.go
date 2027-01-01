@@ -104,6 +104,7 @@ type Box struct {
 	guestsChanged bool
 	carriers      map[string]time.Time // helpers that carry for friends of this box
 	collected     map[string]time.Time // last time messages were picked up, by friend
+	collectedFor  map[string]int       // for how many senders that was
 	heldTried     map[string]time.Time // by held message
 	gaveAt        map[string]time.Time // last time a trusted friend's copy was brought up to date
 
@@ -162,7 +163,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, sign: id.Sign, log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
-		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
+		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, collectedFor: map[string]int{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}

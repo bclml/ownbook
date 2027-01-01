@@ -447,7 +447,8 @@ func (m *Machine) Status() Status {
 		out.Problem = err.Error()
 	}
 	if !s.Replaced {
-		out.Waiting, _ = m.waiting()
+		reasons, _ := m.waiting()
+		out.Waiting = append(out.Waiting, reasons...) // the page needs a list, also an empty one
 	}
 	return out
 }
