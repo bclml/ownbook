@@ -200,6 +200,39 @@ Similar to Discord, but run by the people in it.
 - Push-to-talk during a game needs a small desktop app, because a web page can't see keys pressed in another program.
 - Screen sharing comes later. It needs far more upload speed than voice.
 
+### Connected social media and online storage
+
+People already have years of photos, posts and files on other sites. Ownbook can bring them home, keep them backed up, and post to those sites from one place.
+
+**Bring everything home**
+
+- Import the archive a site gives its own users, such as Google Takeout or Facebook's and TikTok's "download your data". The person asks the site for it and gives the file to Ownbook, which sorts it into albums, posts and messages. This needs no permission from the site, no developer account and no payment, so it comes first.
+- Connect online storage such as Google Drive, OneDrive and Dropbox, and copy new and changed files regularly. Something deleted there stays in the backup.
+- Imported things are private until their owner shares them. Archives contain other people's messages, so those are never shared automatically.
+
+**Post from Ownbook**
+
+- Write once and choose where it goes: Ownbook friends, and any connected sites. Each choice is visible before posting, and nothing goes to another site without the person choosing it.
+- Show whether each site accepted the post. Later, show its comments and views and allow editing or deleting, where the site lets programs do that.
+- Ownbook uses each site's official connection. It never asks for the password of another site and never pretends to be a person using a browser, which can get an account blocked.
+- Access given by a site is kept in the person's locked section, leaves the box only to reach that site, and can be removed at any time.
+
+**What the sites allow (checked in December 2026, and they change it often)**
+
+| Site | Posting from another program |
+| :--- | :--- |
+| Facebook, own profile | Not allowed since 2018. Ownbook can prepare the post and open Facebook's share window |
+| Facebook Pages | Possible, after Facebook reviews the program |
+| TikTok | Private posts only, until TikTok has audited the program |
+| YouTube | Uploads stay private, until Google has audited the program |
+| X | Possible, but X charges for each post |
+
+Instagram, and the rules for connecting online storage, still need checking.
+
+These reviews are for a named developer. Ownbook has no company or central server behind it, so either the project applies once for everyone, or technical people register their own connection. Where a site says no, Ownbook prepares the text and pictures and opens the site's own page to finish.
+
+Order: import archives, then online storage, then posting.
+
 ### Homes on Starlink and other shared addresses
 
 Starlink's ordinary home plans share one public IPv4 address among many customers, so opening a port on the home router does nothing. Measured on one Starlink home on 2026-12-31:
