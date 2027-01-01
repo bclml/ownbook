@@ -3,6 +3,7 @@
 package places
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,10 +20,12 @@ type Folder struct {
 
 // Drive is somewhere a backup could go.
 type Drive struct {
-	Name  string `json:"name"`
-	Path  string `json:"path"`
-	Store string `json:"store"` // a folder that is free to use for a backup
-	Main  bool   `json:"main"`  // the drive this computer runs from
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Store  string `json:"store"`  // a folder that is free to use for a backup
+	Folder string `json:"folder"` // for everyone's backups
+	Main   bool   `json:"main"`   // the drive this computer runs from
+	Free   int64  `json:"free"`   // bytes, 0 if it is not known
 }
 
 // Home is where a person looks for their own folders: their home folder, or a
@@ -52,16 +55,34 @@ func Folders() []Folder {
 	return out
 }
 
-// Drives lists drives, other drives first, with a backup folder for a person.
+// littleRoom is too little for anyone's photos.
+const littleRoom = 20 << 30
+
+// Drives lists drives with a backup folder for a person, best choice first:
+// another drive than the one the computer runs from, with the most room.
 func Drives(person string) []Drive {
 	out := []Drive{}
 	folder := "Ownbook backup " + plain(person)
+	add := func(name, path string, main bool) {
+		free, _ := Free(path) // 0 if it is not known
+		out = append(out, Drive{Name: name, Path: path, Folder: filepath.Join(path, boxFolder), Store: unused(filepath.Join(path, folder)), Main: main, Free: free})
+	}
 	for _, path := range drives() {
-		out = append(out, Drive{Name: driveName(path), Path: path, Store: unused(filepath.Join(path, folder))})
+		add(driveName(path), path, false)
 	}
 	if own, err := roomy(); err == nil {
-		out = append(out, Drive{Name: thisComputer, Path: own, Store: unused(filepath.Join(own, folder)), Main: true})
+		add(thisComputer, own, true)
 	}
+	rank := func(d Drive) int {
+		switch {
+		case d.Free < littleRoom:
+			return 2
+		case d.Main:
+			return 1
+		}
+		return 0
+	}
+	slices.SortStableFunc(out, func(a, b Drive) int { return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(b.Free, a.Free)) })
 	return out
 }
 

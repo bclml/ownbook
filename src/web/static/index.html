@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
 <script src="ui.js" defer></script>
+<script src="where.js" defer></script>
 <script src="start.js" defer></script>
 <script src="replies.js" defer></script>
 <script src="social.js" defer></script>
@@ -55,6 +56,7 @@
   <symbol id="i-safe" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 3.500 8.500 8 10 4.500-1.500 8-5 8-10V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/></symbol>
   <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M3 13h18M17 15.500h.010"/></symbol>
   <symbol id="i-computer" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/></symbol>
@@ -146,12 +148,11 @@
     </div>
     <div data-step hidden>
       <h1>Where should backups go?</h1>
-      <p>Pick a different drive from the one your files are on.</p>
+      <p>Pick a different drive from the one your files are on. Everyone who uses this box gets a folder with their name there.</p>
       <div id="setup-drives" class="cards"></div>
-      <details><summary>Somewhere else</summary>
-        <label for="setup-store">Full path of an empty folder</label>
-        <input id="setup-store" name="store" required spellcheck="false">
-      </details>
+      <p class="small">Backups go in <b id="setup-place"></b></p>
+      <button type="button" id="setup-choose">Choose a folder</button>
+      <input id="setup-folder" name="folder" type="hidden">
       <label class="check"><input type="checkbox" id="setup-all"> Back up my documents, pictures, music and videos every day</label>
     </div>
     <button class="go">Next</button>
@@ -255,6 +256,12 @@
       <button type="button" id="free-all-files" class="quiet">Let Ownbook back up documents and other files too</button>
     </details>
     <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. Ownbook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
+    <div class="box-only or-machine" id="keep-in">
+    <h2>Where backups are kept</h2>
+    <p id="keep-place" class="path"></p>
+    <p id="keep-moving" role="status" hidden></p>
+    <button type="button" id="keep-choose" hidden>Choose another folder</button>
+    </div>
     <h2>Folders on this computer</h2>
     <div id="folders" class="cards"></div>
     <div class="box-only">
@@ -864,6 +871,13 @@
   <button type="button" id="picker-done" class="go">Done</button>
 </dialog>
 <div id="line-bar" role="status" hidden><b id="line-who"></b><button type="button" class="go" id="line-answer">Answer</button><button type="button" id="line-mute">Mute</button><div id="line-keys"></div><button type="button" class="danger" id="line-end">Hang up</button></div>
+<dialog id="where" class="dialog" aria-labelledby="where-title"><h2 id="where-title">Choose a folder</h2>
+  <p id="where-path" class="path"></p>
+  <div id="where-list" class="rows"></div>
+  <form id="where-new"><label for="where-name">New folder here</label><div class="together"><input id="where-name" name="name" maxlength="40" required spellcheck="false"><button>Make it</button></div></form>
+  <p id="where-problem" class="problems" role="alert"></p>
+  <div class="ends"><button type="button" id="where-cancel" class="quiet">Cancel</button><button type="button" id="where-take" class="go">Use this folder</button></div>
+</dialog>
 <dialog id="emergency" class="dialog"><h2>Use a real phone for this</h2><p>Ownbook can't tell emergency services where you are, so it never calls them. Your phone can.</p><a id="emergency-call" class="go"></a><button type="button" id="emergency-close" class="quiet">Close</button></dialog>
 <div id="ringing" role="alert" hidden><b id="ringing-name"></b><button type="button" class="go" id="ringing-answer">Answer</button><button type="button" class="quiet danger" id="ringing-decline">Decline</button></div>
 <div id="voice-bar" hidden><b id="voice-title"></b><ul id="voice-people" class="plain"></ul><div id="voice-pictures"></div><div class="row"><button type="button" id="voice-mute">Mute</button><button type="button" id="voice-deaf">Deafen</button><button type="button" id="voice-camera">Camera</button><button type="button" id="voice-screen">Share screen</button></div>

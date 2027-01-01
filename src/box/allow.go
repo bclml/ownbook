@@ -23,6 +23,8 @@ func (b *Box) KeepShared(ctx context.Context, author talk.PersonID, post, messag
 	if err != nil {
 		return "", err
 	}
+	b.storing.RLock()
+	defer b.storing.RUnlock()
 	store, err := b.mainStore()
 	if err != nil {
 		return "", err

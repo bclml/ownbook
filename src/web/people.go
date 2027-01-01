@@ -66,6 +66,7 @@ type entry struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Store    string `json:"store"`
+	Folder   string `json:"folder"` // for everyone's backups, from the first person
 	Code     string `json:"code"`
 	Join     string `json:"join"`
 	Old      string `json:"old"`
@@ -93,7 +94,14 @@ func (s *Server) people(mux *http.ServeMux) {
 			if len(s.house.People()) == 0 && s.machine == nil && !s.headless {
 				return entered{}, errors.New("set up the box on its own computer first")
 			}
-			in.Store = s.storeFor(in.Name)
+			in.Store = s.placeFor(in.Name)
+		} else if s.house.Folder() != "" {
+			in.Store = s.placeFor(in.Name)
+		} else if in.Folder != "" {
+			if err := full(in.Folder); err != nil {
+				return entered{}, err
+			}
+			in.Store = s.house.PlaceIn(in.Folder, in.Name)
 		}
 		if err := full(in.Store); err != nil {
 			return entered{}, err
@@ -103,7 +111,13 @@ func (s *Server) people(mux *http.ServeMux) {
 			return entered{}, err
 		}
 		// From here on the code must reach its owner, whatever else goes wrong.
-		return entered{Code: code.String(), Warning: s.begin(w, r, id, in)}, nil
+		warning := s.begin(w, r, id, in)
+		if in.Folder != "" && !homelink.Marked(r.Context()) {
+			if err := s.house.FirstFolder(in.Folder); err != nil && warning == "" {
+				warning = "The folder for backups was not remembered: " + err.Error()
+			}
+		}
+		return entered{Code: code.String(), Warning: warning}, nil
 	})
 	// These all end with the person signed in.
 	for path, do := range map[string]func(entry) error{

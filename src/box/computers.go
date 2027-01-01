@@ -53,6 +53,8 @@ func (b *Box) Latest(device, source string) ([]backup.File, error) {
 
 // PutPiece keeps a piece of a file that a computer is sending.
 func (b *Box) PutPiece(ctx context.Context, data []byte) (backup.PieceID, bool, error) {
+	b.storing.RLock()
+	defer b.storing.RUnlock()
 	store, err := b.mainStore()
 	if err != nil {
 		return "", false, err
@@ -62,6 +64,8 @@ func (b *Box) PutPiece(ctx context.Context, data []byte) (backup.PieceID, bool, 
 
 // AcceptBackup finishes a computer's backup. The caller vouches for its Device.
 func (b *Box) AcceptBackup(snap backup.Snapshot) error {
+	b.storing.RLock()
+	defer b.storing.RUnlock()
 	store, err := b.mainStore()
 	if err != nil {
 		return err

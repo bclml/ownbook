@@ -156,3 +156,10 @@ func (s *Store) Expect(ctx context.Context, m *Meter, folders []string) {
 		}
 	}
 }
+
+// Planned says what a job takes that isn't a backup of folders.
+func (m *Meter) Planned(files int, bytes int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.now.Of, m.now.Total = files, bytes
+}

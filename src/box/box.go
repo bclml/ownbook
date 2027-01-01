@@ -88,21 +88,24 @@ type Box struct {
 	wakeUp        chan struct{}
 	greetNow      chan struct{}
 
-	mu        sync.Mutex
-	settings  *settings
-	endpoints []string
-	outside   netip.AddrPort // as last reported from outside
-	onion     string
-	met       map[string]time.Time // last direct contact, by friend
-	searched  map[string]time.Time // last search through Tor, by friend
-	notes     map[string]note
-	wanted    map[string]time.Time // labels friends asked for, and when
-	helpers   map[string]*helper   // by friend
-	busy      bool                 // a backup or restore is running
-	arrived   int                  // see Status
-	meter     *backup.Meter        // of the backup that runs now
-	imported  *ImportResult
-	young     bool // new friends need approval
+	mu          sync.Mutex
+	settings    *settings
+	endpoints   []string
+	outside     netip.AddrPort // as last reported from outside
+	onion       string
+	met         map[string]time.Time // last direct contact, by friend
+	searched    map[string]time.Time // last search through Tor, by friend
+	notes       map[string]note
+	wanted      map[string]time.Time // labels friends asked for, and when
+	helpers     map[string]*helper   // by friend
+	busy        bool                 // a backup or restore is running
+	arrived     int                  // see Status
+	meter       *backup.Meter        // of the backup that runs now
+	storing     sync.RWMutex         // held for reading while something is added to the backup
+	moveNow     chan struct{}
+	moveProblem string
+	imported    *ImportResult
+	young       bool // new friends need approval
 
 	guests        map[string]guest // friends of friends, see carry.go
 	guestsChanged bool
@@ -169,7 +172,8 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, collectedFor: map[string]int{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
-		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
+		moveNow: make(chan struct{}, 1),
+		met:     map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	if err := b.afterReplacing(); err != nil {
 		return nil, err

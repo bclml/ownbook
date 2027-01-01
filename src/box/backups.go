@@ -26,7 +26,8 @@ type Status struct {
 	Plan          BackupPlan      `json:"plan"`
 	Last          BackupResult    `json:"last"`
 	Busy          bool            `json:"busy"`
-	Done          backup.Progress `json:"done"`    // of the backup that runs now
+	Done          backup.Progress `json:"done"` // of the backup that runs now
+	Moving        *Move           `json:"moving,omitempty"`
 	Arrived       int             `json:"arrived"` // backups from linked devices since the last start
 	Helper        bool            `json:"helper"`
 	HelperPending bool            `json:"helperPending"` // takes effect after a restart
@@ -49,8 +50,12 @@ func (b *Box) Status() Status {
 	router := b.router
 	router.On = b.settings.Router
 	plan.Folders, last.Problems = slices.Clone(plan.Folders), slices.Clone(last.Problems)
+	var moving *Move
+	if b.settings.Moving != "" {
+		moving = &Move{b.settings.Moving, b.moveProblem}
+	}
 	return Status{
-		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy, Arrived: b.arrived, Done: b.meter.Progress(),
+		Name: b.owner.Name(), Moving: moving, Plan: plan, Last: last, Busy: b.busy, Arrived: b.arrived, Done: b.meter.Progress(),
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
 		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, HomeOnly: b.settings.HomeOnly, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,
 	}
@@ -81,13 +86,18 @@ func CheckFolders(folders []string, hours int) ([]string, error) {
 	return clean, nil
 }
 
-// SetPlan checks and saves what to back up.
+// SetPlan checks and saves what to back up. Without a store, it stays where it
+// is; see MoveBackup to change that.
 func (b *Box) SetPlan(p BackupPlan) error {
 	folders, err := CheckFolders(p.Folders, p.Hours)
 	if err != nil {
 		return err
 	}
 	p.Folders = folders
+	keep := p.Store == ""
+	if keep {
+		p.Store = b.Status().Plan.Store
+	}
 	if !filepath.IsAbs(p.Store) {
 		return errors.New("the backup drive folder must be a full path")
 	}
@@ -109,6 +119,9 @@ func (b *Box) SetPlan(p BackupPlan) error {
 		if s.Backup.Second != p.Second {
 			s.Last.SecondCopy = time.Time{}
 		}
+		if keep {
+			p.Store = s.Backup.Store // it may have moved just now
+		}
 		s.Backup = p
 		return nil
 	})
@@ -118,6 +131,7 @@ func (b *Box) backupLoop(ctx context.Context) {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for {
+		b.moveIfAsked(ctx)
 		b.mu.Lock()
 		plan, started := b.settings.Backup, b.settings.Last.Started
 		b.mu.Unlock()
@@ -129,6 +143,7 @@ func (b *Box) backupLoop(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-b.moveNow:
 		case <-tick.C:
 		}
 	}

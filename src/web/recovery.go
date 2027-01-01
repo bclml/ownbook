@@ -120,7 +120,7 @@ func (s *Server) recovery(mux *http.ServeMux) {
 			again := s.brought.Problem != ""
 			s.mu.Unlock()
 			if !again {
-				in.Store = s.storeFor("moved " + time.Now().Format("2006-01-02"))
+				in.Store = s.placeFor("moved " + time.Now().Format("2006-01-02"))
 			}
 		}
 		return brought{Store: in.Store}, s.bring(in)

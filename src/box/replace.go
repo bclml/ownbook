@@ -281,6 +281,8 @@ func (b *Box) saveRecovery() error {
 	if len(sealed) == 0 || plan.Store == "" {
 		return nil
 	}
+	b.storing.RLock()
+	defer b.storing.RUnlock()
 	store, err := b.home.Open(plan.Store)
 	if err != nil {
 		return err

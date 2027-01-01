@@ -42,7 +42,7 @@ function choose(person) {
 }
 
 // For another computer, the box chooses where its own backups go.
-const setupSteps = () => [...document.querySelectorAll("#setup > [data-step]")].slice(0, page.remote ? 2 : 3);
+const setupSteps = () => [...document.querySelectorAll("#setup > [data-step]")].slice(0, page.remote || page.placed && inApp ? 2 : 3);
 
 // Setting up asks one thing at a time.
 function showStep(n) {
@@ -60,18 +60,24 @@ function showStep(n) {
 // offerDrives suggests where backups could go, best choice first.
 async function offerDrives(root, field, person) {
   const { drives } = await call("places?name=" + encodeURIComponent(person));
+  const setup = root.id === "setup-drives", place = (d) => setup ? d.folder : d.store;
   root.replaceChildren(...drives.map((d, i) =>
-    card("radio", "drive", d.store, i === 0, d.main ? "computer" : "drive", d.name, d.main ? "Lost if this device breaks" : "")));
-  if (drives.length) field.value = drives[0].store;
+    card("radio", "drive", place(d), i === 0, d.main ? "computer" : "drive", d.name, [d.free ? `${sizeText(d.free)} free` : "", d.main ? "Lost if this device breaks" : ""].filter(Boolean).join(". "))));
+  if (drives.length) field.value = place(drives[0]);
   // A copy on the same drive helps little and takes much room, so it isn't suggested.
-  const everything = (store) => { $("#setup-all").checked = !inApp && drives.some((d) => d.store === store && !d.main); };
-  if (root.id === "setup-drives") everything(field.value);
-  root.onchange = (event) => { field.value = event.target.value; if (root.id === "setup-drives") everything(field.value); };
+  const everything = (store) => { $("#setup-all").checked = !inApp && drives.some((d) => place(d) === store && !d.main); $("#setup-place").textContent = store; };
+  if (setup) everything(field.value);
+  root.onchange = (event) => { field.value = event.target.value; if (setup) everything(field.value); };
 }
 
 $("#setup").noValidate = true; // each step is checked by itself
 let backUpAll = false; // chosen while setting up
-onSubmit("#setup", async (form, { name, password, store, join }) => {
+$("#setup-choose").onclick = () => chooseFolder(async (path) => {
+  $("#setup-folder").value = path;
+  $("#setup-place").textContent = path;
+  $("#setup-drives").querySelectorAll("input").forEach((input) => { input.checked = false; });
+});
+onSubmit("#setup", async (form, { name, password, folder, join }) => {
   const parts = setupSteps();
   const wrong = [...parts[step].querySelectorAll("input")].find((input) => !input.validity.valid);
   if (wrong) {
@@ -81,9 +87,14 @@ onSubmit("#setup", async (form, { name, password, store, join }) => {
     return;
   }
   if (step === 0 && page.people.length && !join.trim()) throw new Error("Ask the person who runs this box for a join code.");
-  if (step === 1 && !page.remote) await offerDrives($("#setup-drives"), $("#setup-store"), name);
+  if (step === 1 && !page.remote) {
+    const where = [...parts[2].children].filter((part) => !part.matches(".check,h1")); // chosen already on a shared box
+    where.forEach((part) => { part.hidden = Boolean(page.placed); });
+    $("h1", parts[2]).textContent = page.placed ? "Back up your files?" : "Where should backups go?";
+    if (!page.placed) await offerDrives($("#setup-drives"), $("#setup-folder"), name);
+  }
   if (step < parts.length - 1) return showStep(step + 1);
-  const result = await call("setup", { name: name.trim(), password, store: store.trim(), join: join.trim().toUpperCase() });
+  const result = await call("setup", { name: name.trim(), password, folder, join: join.trim().toUpperCase() });
   backUpAll = !page.remote && !inApp && $("#setup-all").checked;
   form.reset();
   $("#code").textContent = result.code;

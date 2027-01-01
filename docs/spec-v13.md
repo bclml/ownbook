@@ -127,6 +127,7 @@ If a friend's box is off, the message waits on the sender's box. It can also wai
 Recovery restores identity and friends. Files come back from the second copy.
 
 **What must be true before advertising Ownbook as a backup system**
+- **One folder for everyone's backups:** whoever sets the box up picks a folder on a drive. Each person has a folder with their name in it, locked with their own key, and their library reads from it. Choosing another folder moves all backups there. Another drive gets a full copy that is read back before the old one goes, so one whole backup exists at every moment.
 - Files on one box are one copy, not a backup. Ownbook shows a clear warning until a second copy exists somewhere else.
 - Deleting a file on a phone never deletes the backup, and damaged or ransomed files never replace good earlier versions.
 - Ownbook regularly checks stored files for damage and restores a sample to prove that it works.

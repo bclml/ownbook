@@ -29,6 +29,8 @@ const signatureLabel = "ownbook signature"
 
 // keepFile puts one new file in the library.
 func (b *Box) keepFile(ctx context.Context, name, album string, in io.Reader) (string, error) {
+	b.storing.RLock()
+	defer b.storing.RUnlock()
 	store, err := b.mainStore()
 	if err != nil {
 		return "", err

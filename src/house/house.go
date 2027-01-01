@@ -53,6 +53,8 @@ type Person struct {
 	LimitGB int `json:"limitGB,omitempty"`
 	// LeaveBy is when someone who was asked to leave can be removed.
 	LeaveBy time.Time `json:"leaveBy,omitzero"`
+	// MoveTo is where their backup goes once they sign in, see folder.go.
+	MoveTo string `json:"moveTo,omitempty"`
 }
 
 type list struct {
@@ -61,6 +63,8 @@ type list struct {
 	// Young says which of those codes are for a young person, and whose care
 	// they are in.
 	Young map[string]string `json:"young,omitempty"`
+	// Folder is where everyone's backups are, see folder.go.
+	Folder string `json:"folder,omitempty"`
 }
 
 // House is the people who share a box, and their running sections.
@@ -174,7 +178,7 @@ func (h *House) save() error {
 func (h *House) change(edit func(*list) error) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins), maps.Clone(h.list.Young)}
+	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins), maps.Clone(h.list.Young), h.list.Folder}
 	err := edit(&h.list)
 	if err == nil {
 		err = h.save()
@@ -395,6 +399,9 @@ func (h *House) start(p Person, open home.Home) error {
 	h.mu.Lock()
 	h.boxes[p.ID] = b
 	h.mu.Unlock()
+	if err := h.follow(p, b); err != nil && opts.Logger != nil {
+		opts.Logger.Warn("move a backup to the others", "error", err) // it stays where it is
+	}
 	return nil
 }
 

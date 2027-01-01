@@ -128,6 +128,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.hardware(mux, "gear", running)
 	s.hardware(mux, "gear-here", running)
 	s.recovery(mux)
+	s.whereRoutes(mux)
 	s.online(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {

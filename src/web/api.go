@@ -51,6 +51,7 @@ type page struct {
 	Home      *homeStatus     `json:"home,omitempty"`
 	Browser   bool            `json:"browser"` // a device that has nothing but a browser
 	Machine   bool            `json:"machine"` // can change this machine
+	Placed    bool            `json:"placed"`  // there is a folder for everyone's backups
 	Asking    []box.Asking    `json:"asking"`  // my new friends who wait for an adult
 	Orders    int             `json:"orders"`  // in my shop, waiting for me
 	Approve   []house.Waiting `json:"approve"` // young people's new friends, for me to approve
@@ -139,6 +140,7 @@ func (s *Server) api(mux *http.ServeMux) {
 		answer(w, http.StatusOK, map[string]any{"versions": versions, "warning": warning})
 	})
 	act(s, mux, "plan", func(_ context.Context, b *box.Box, in box.BackupPlan) (none, error) {
+		in.Store = "" // moving it is something else, see folder.go
 		return none{}, b.SetPlan(in)
 	})
 	act(s, mux, "backup", func(_ context.Context, b *box.Box, _ none) (none, error) {
@@ -262,9 +264,12 @@ func known(s share.Switches) error {
 
 func (s *Server) page(ctx context.Context) (page, error) {
 	person, people := signedIn(ctx), append([]house.Person{}, s.house.People()...)
+	for i := range people {
+		people[i].MoveTo = "" // names a folder, which is nobody else's business
+	}
 	b, err := s.house.Box(person)
 	if err != nil {
-		return page{People: people, Remote: homelink.Marked(ctx), Browser: homelink.Browser(ctx)}, nil // not signed in
+		return page{People: people, Placed: s.house.Folder() != "", Remote: homelink.Marked(ctx), Browser: homelink.Browser(ctx)}, nil // not signed in
 	}
 	me, err := b.Owner().Fingerprint()
 	if err != nil {
@@ -296,6 +301,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	}
 	t := b.Talk()
 	return page{
+		Placed:   s.house.Folder() != "",
 		Browser:  homelink.Browser(ctx),
 		Sponsors: sponsors, Drives: drives,
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(), Saved: b.Talk().Saved(),

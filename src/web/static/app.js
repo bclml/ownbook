@@ -155,7 +155,7 @@ const backupState = (p = page) => p.here ?? p.status;
 function safety() {
   const { last, plan, busy, waiting } = backupState();
   if (busy) {
-    return { mood: "busy", text: backupState().done?.of ? "Backing up…" : "Looking at what is new…" };
+    return { mood: "busy", text: page.status?.moving && !page.here ? "Moving your backup…" : backupState().done?.of ? "Backing up…" : "Looking at what is new…" };
   }
   if (photosHidden() && plan.folders?.length) return { mood: "worried", text: photosHidden() === "some" ? "Only some of your photos are backed up." : "Your photos aren't backed up." };
   if (page.remote && !page.browser) {
@@ -209,6 +209,7 @@ function drawSafe() {
   if (!busy && !neverHappened(last.finished)) detail.append(" Last backup: ", when(last.finished), `, ${countFiles(last.files)}.`);
   $("#safe-problems").replaceChildren(...(busy ? [] : last.problems ?? []).map((p) => el("li", { textContent: p })));
   $("#safe-now").disabled = busy;
+  if (page.status) drawPlace(page.status);
   drawPhotos(plan, busy);
   drawProgress(busy, backupState().done);
 
@@ -225,7 +226,7 @@ function drawSafe() {
   const storeDrive = plan.store ? driveOf(plan.store) : null;
   const secondDrive = plan.second ? driveOf(plan.second) : null;
   const choices = places.drives.filter((d) => d !== storeDrive).map((d) =>
-    card("radio", "second", d === secondDrive ? plan.second : d.store, d === secondDrive, d.main ? "computer" : "drive", d.name));
+    card("radio", "second", d === secondDrive ? plan.second : d.store, d === secondDrive, d.main ? "computer" : "drive", d.name, d.free ? `${sizeText(d.free)} free` : ""));
   if (plan.second && (!secondDrive || secondDrive === storeDrive)) choices.push(card("radio", "second", plan.second, true, "drive", plan.second));
   choices.push(card("radio", "second", "", !plan.second, "none", "None"));
   $("#seconds").replaceChildren(...choices);

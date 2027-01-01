@@ -18,6 +18,8 @@ import (
 type settings struct {
 	Backup     BackupPlan            `json:"backup"`
 	Last       BackupResult          `json:"last"`
+	Moving     string                `json:"moving,omitempty"`   // where the backup goes, see moving.go
+	Leftover   string                `json:"leftover,omitempty"` // an old backup folder to remove
 	Servers    []Server              `json:"servers,omitempty"`
 	Helper     bool                  `json:"helper"`
 	Friends    map[string]*friend    `json:"friends"`           // by fingerprint
