@@ -19,4 +19,7 @@ head --bytes 60M /dev/urandom >"$at/photos/Beach/film.mp4"
 umount "$at"
 vgchange --quiet --activate n oldvg; mdadm --stop /dev/md77; losetup --detach "$la" "$lb"
 truncate --size 4G "$dir/big-drive.img"
-mkfs.ext4 -q -L BigDrive "$dir/big-drive.img"
+echo 'label: gpt
+type=linux' | sfdisk --quiet "$dir/big-drive.img" # with a part, as drives are sold
+l=$(losetup --partscan --find --show "$dir/big-drive.img"); udevadm settle
+mkfs.ext4 -q -L BigDrive "${l}p1"; losetup --detach "$l"

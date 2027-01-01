@@ -167,5 +167,6 @@ func (s *Service) Inside(host talk.PersonID, group string) (map[string][]Person,
 		return nil, err
 	}
 	var out map[string][]Person
-	return out, json.Unmarshal(data, &out)
+	err = json.Unmarshal(data, &out)
+	return out, err
 }

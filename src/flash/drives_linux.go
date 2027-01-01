@@ -33,15 +33,23 @@ func (d device) mounts() (all []string) {
 	return all
 }
 
+// look asks for NAME although it isn't used: without it lsblk doesn't put the
+// parts of a drive, and where they are mounted, inside that drive.
 func look(ctx context.Context) ([]device, error) {
-	out, err := exec.CommandContext(ctx, "lsblk", "--json", "--bytes", "--output", "PATH,TYPE,MODEL,SERIAL,SIZE,TRAN,MOUNTPOINTS").Output()
+	out, err := exec.CommandContext(ctx, "lsblk", "--json", "--bytes", "--output", "NAME,PATH,TYPE,MODEL,SERIAL,SIZE,TRAN,MOUNTPOINTS").Output()
 	if err != nil {
 		return nil, err
 	}
 	var list struct {
 		Devices []device `json:"blockdevices"`
 	}
-	return list.Devices, json.Unmarshal(out, &list)
+	if err := json.Unmarshal(out, &list); err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(list.Devices, func(d device) bool { return d.Kind == "part" }) {
+		return nil, errors.New("can't tell which part belongs to which drive")
+	}
+	return list.Devices, nil
 }
 
 // A drive that holds any part of this computer's own system is never offered.

@@ -289,7 +289,8 @@ func (c *Channel) Numbers() (out Numbers, err error) {
 	if err != nil {
 		return out, err
 	}
-	return out, json.Unmarshal(data, &out) // a copy, as it is used without the lock
+	err = json.Unmarshal(data, &out) // a copy, as it is used without the lock
+	return out, err
 }
 
 // CSV writes the numbers for a spreadsheet: "videos", "money" or "ads".

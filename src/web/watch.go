@@ -76,7 +76,8 @@ func (s *Server) watching(mux *http.ServeMux) {
 
 	act(s, mux, "watch-ad", func(ctx context.Context, b *box.Box, in watchRequest) (*channel.Ad, error) {
 		var ad *channel.Ad
-		return ad, b.Watch().Tell(ctx, in.Channel, "/api/ad?video="+safe(in.Video), nil, &ad)
+		err := b.Watch().Tell(ctx, in.Channel, "/api/ad?video="+safe(in.Video), nil, &ad)
+		return ad, err
 	})
 	act(s, mux, "watch-seen", func(ctx context.Context, b *box.Box, in struct {
 		Channel string `json:"channel"`

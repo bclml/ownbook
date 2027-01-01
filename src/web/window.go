@@ -209,7 +209,8 @@ func (s *Server) readerHere(r *http.Request) (*reader, error) {
 func readerAway(u *using, id string, session http.Header) *reader {
 	return &reader{
 		seen: func(ctx context.Context, in pages.Visit) (out seen, err error) {
-			return out, u.remote.Call(ctx, "pages-seen", session, in, &out)
+			err = u.remote.Call(ctx, "pages-seen", session, in, &out)
+			return out, err
 		},
 		keep: func(ctx context.Context, in pageRequest) error {
 			return u.remote.Call(ctx, "pages-copy", session, in, nil)

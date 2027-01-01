@@ -62,15 +62,18 @@ type device struct {
 	Children []device `json:"children"`
 }
 
+// devices asks for NAME although it isn't used: without it lsblk doesn't put the
+// parts of a disk inside that disk, but next to it.
 func devices(paths ...string) ([]device, error) {
-	out, err := command("lsblk", append([]string{"--json", "--bytes", "--output", "PATH,TYPE,FSTYPE,LABEL,UUID,SIZE,MODEL"}, paths...)...)
+	out, err := command("lsblk", append([]string{"--json", "--bytes", "--output", "NAME,PATH,TYPE,FSTYPE,LABEL,UUID,SIZE,MODEL"}, paths...)...)
 	if err != nil {
 		return nil, err
 	}
 	var list struct {
 		Devices []device `json:"blockdevices"`
 	}
-	return list.Devices, json.Unmarshal([]byte(out), &list)
+	err = json.Unmarshal([]byte(out), &list)
+	return list.Devices, err
 }
 
 func (d device) has(label string) bool {
@@ -87,6 +90,9 @@ func ours() (map[string]bool, error) {
 	_, moved := os.Stat(movedFile)
 	dos, _ := os.ReadFile(dosFile) // only there when it was started from DOS
 	for _, d := range list {
+		if d.Kind == "part" { // then no disk would be known by what is on it
+			return nil, errors.New("can't tell which part belongs to which disk")
+		}
 		mine := d.has(stickLabel) || slices.Contains(strings.Fields(string(dos)), filepath.Base(d.Path))
 		stick = stick || mine
 		out[d.Path] = mine || moved == nil && d.has(diskLabel)

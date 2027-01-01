@@ -101,7 +101,8 @@ func Take(file string) (Seed, error) {
 		return Seed{}, ErrNoSeed
 	}
 	var s Seed
-	return s, json.Unmarshal(data, &s)
+	err = json.Unmarshal(data, &s)
+	return s, err
 }
 
 // Used wipes the seed, which holds the new box's key.
