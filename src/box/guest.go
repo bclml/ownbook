@@ -66,10 +66,11 @@ func (b *Box) LinkFor(title string, items []string, hours int) (links.Link, erro
 // for its address, uses no Tor, and talks to friends' boxes only when they are
 // on the same network. Backups and the page work as always.
 func (b *Box) SetHomeOnly(on bool) error {
-	if err := b.change(func(s *settings) error { s.HomeOnly = on; return nil }); err != nil {
+	same := false
+	if err := b.change(func(s *settings) error { same, s.HomeOnly = s.HomeOnly == on, on; return nil }); err != nil {
 		return err
 	}
-	if b.opts.Restart != nil {
+	if b.opts.Restart != nil && !same {
 		time.AfterFunc(time.Second, b.opts.Restart) // so the page still gets its answer
 	}
 	return nil

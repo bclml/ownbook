@@ -74,7 +74,19 @@ func TestOneFolderOnAllComputers(t *testing.T) {
 		pc.Wake()
 		laptop.Wake()
 		time.Sleep(300 * time.Millisecond)
-		pc.Wake()
+		stop := make(chan struct{})
+		defer close(stop)
+		go func() { // a busy computer may need another round
+			for {
+				select {
+				case <-stop:
+					return
+				case <-time.After(2 * time.Second):
+					pc.Wake()
+					laptop.Wake()
+				}
+			}
+		}()
 		sameFolders(t, in("pc"), in("laptop"), want)
 	}
 	settle := func() { // a round on each side with nothing to do

@@ -133,6 +133,9 @@ func (s *Service) react(r Reaction) error {
 
 // room checks that a post can take another reply. The caller holds mu.
 func (s *Service) room(r Reaction) error {
+	if n, err := strconv.Atoi(r.Body); r.ID == voteID && !r.Removed && (err != nil || n < 0 || n >= len(s.posts[messageKey{r.Author, r.Post}].Poll)) {
+		return errors.New("that is not one of the choices")
+	}
 	all := s.reactions[messageKey{r.Author, r.Post}]
 	if _, known := all[r.key()]; known || r.Removed || r.ID == likeID || r.ID == voteID {
 		return nil

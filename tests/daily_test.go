@@ -310,4 +310,3 @@ func TestWhatComputersCanDo(t *testing.T) {
 		t.Error("an old and a new computer are the same")
 	}
 }
-

@@ -9,6 +9,8 @@ import (
 	"os"
 	"slices"
 	"time"
+
+	"github.com/bclml/ownbook/src/store"
 )
 
 // Fetch downloads an episode.
@@ -76,7 +78,7 @@ func (s *Service) fetch(ctx context.Context, address, path string) error {
 	if err = errors.Join(err, out.Close()); err != nil {
 		return errors.Join(err, os.Remove(path+".part"))
 	}
-	return os.Rename(path+".part", path)
+	return store.Again(func() error { return os.Rename(path+".part", path) })
 }
 
 func (s *Service) drop(show, episode string) error {

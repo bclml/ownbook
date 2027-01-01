@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"regexp"
 	"slices"
@@ -419,8 +420,13 @@ func (s *Service) ended(c *call, err error) {
 		p.Seconds = int(time.Since(c.talked).Seconds())
 	}
 	if len(c.record) > 8000 { // more than half a second
-		if s.lock.Write(s.voice(p.ID), voiceLabel, c.record) == nil {
-			p.Voice = true
+		lost := os.MkdirAll(s.dir, 0o700)
+		if lost == nil {
+			lost = s.lock.Write(s.voice(p.ID), voiceLabel, c.record)
+		}
+		p.Voice = lost == nil
+		if err == nil && lost != nil {
+			err = fmt.Errorf("a message could not be kept: %w", lost)
 		}
 	}
 	s.state.Past = append([]Past{p}, s.state.Past...)

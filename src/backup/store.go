@@ -18,6 +18,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/bclml/ownbook/src/store"
 )
 
 const (
@@ -142,7 +144,7 @@ func writeFile(path string, data []byte) error {
 	}
 	err = errors.Join(err, f.Close())
 	if err == nil {
-		err = os.Rename(f.Name(), path)
+		err = store.Again(func() error { return os.Rename(f.Name(), path) })
 	}
 	if err != nil {
 		os.Remove(f.Name())

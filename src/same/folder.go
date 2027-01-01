@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/store"
 )
 
 const (
@@ -183,6 +184,8 @@ func (r *round) look(dir string) {
 		switch {
 		case d.IsDir():
 			r.look(name)
+		case d.Type().IsRegular() && strings.HasPrefix(d.Name(), half):
+			_ = r.root.Remove(filepath.FromSlash(name)) // left by a power cut; the next round tries again
 		case d.Type().IsRegular() && !skipped(d.Name()) && goodName(name):
 			info, err := d.Info()
 			if err != nil {
@@ -307,10 +310,10 @@ func (r *round) fetch(name string, e Entry, was found, exists bool) error {
 		}
 	}
 	if err == nil {
-		err = r.root.Rename(part, local)
+		err = store.Again(func() error { return r.root.Rename(part, local) })
 	}
 	if err != nil {
-		return errors.Join(err, r.root.Remove(part))
+		return errors.Join(err, store.Again(func() error { return r.root.Remove(part) }))
 	}
 	info, err := r.root.Stat(local)
 	if err != nil {

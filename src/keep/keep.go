@@ -26,6 +26,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/bclml/ownbook/src/store"
 )
 
 const (
@@ -209,7 +211,7 @@ func save(to string, in io.Reader, size int64) error {
 		err = f.Sync()
 	}
 	if err = errors.Join(err, f.Close()); err == nil {
-		err = os.Rename(f.Name(), to)
+		err = store.Again(func() error { return os.Rename(f.Name(), to) })
 	}
 	if err != nil {
 		os.Remove(f.Name())

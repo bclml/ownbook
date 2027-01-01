@@ -105,7 +105,7 @@ func Replace(path string, data []byte) error {
 	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(path+".new", path)
+	return Again(func() error { return os.Rename(path+".new", path) })
 }
 
 // Encrypt locks a file that may still be plain.

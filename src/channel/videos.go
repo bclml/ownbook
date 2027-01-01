@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/store"
 )
 
 // Every video is stored locked, in pieces, with its own key. The channel signs
@@ -342,7 +343,7 @@ func (c *Channel) Import(id string, in io.ReadSeeker, size int64) error {
 	if err := os.WriteFile(c.file(id, ".pieces"), data, 0o600); err != nil {
 		return err
 	}
-	if err := os.Rename(out.Name(), c.file(id, ".locked")); err != nil {
+	if err := store.Again(func() error { return os.Rename(out.Name(), c.file(id, ".locked")) }); err != nil {
 		return err
 	}
 	return c.change(func(s *state) error {

@@ -78,6 +78,9 @@ type message struct {
 	} `json:"error"`
 }
 
+// Extra are more options for the browser. Tests hide its window with them.
+var Extra []string
+
 // Open starts the browser at an address. Dir holds its profile.
 func Open(dir, address string, sink Sink) (*Window, error) {
 	program := find()
@@ -88,7 +91,7 @@ func Open(dir, address string, sink Sink) (*Window, error) {
 		return nil, err
 	}
 	args := []string{"--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--disable-sync", "--remote-debugging-pipe"}
-	in, out, wait, err := start(program, append(args, address))
+	in, out, wait, err := start(program, append(append(args, Extra...), address))
 	if err != nil {
 		return nil, err
 	}
