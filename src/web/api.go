@@ -36,6 +36,7 @@ type page struct {
 	Home      *homeStatus     `json:"home,omitempty"`
 	Machine   bool            `json:"machine"` // can change this machine
 	Asking    []box.Asking    `json:"asking"`  // my new friends who wait for an adult
+	Orders    int             `json:"orders"`  // in my shop, waiting for me
 	Approve   []house.Waiting `json:"approve"` // young people's new friends, for me to approve
 }
 
@@ -237,7 +238,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	}
 	t := b.Talk()
 	return page{
-		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
+		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(),
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
 		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Asking: asking, Approve: approve,

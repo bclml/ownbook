@@ -163,6 +163,7 @@ const (
 	HistoryFile  = "history.log"
 	GroupsFile   = "groups.log"
 	DeskFile     = "desk.log"
+	ShopFile     = "shop.log"
 )
 
 // Lock protects the files kept beside the identity.

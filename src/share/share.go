@@ -14,6 +14,7 @@ const (
 	Calls    Feature = "calls"
 	Watch    Feature = "watch"  // creators' videos
 	Papers   Feature = "papers" // documents shared with them, one by one
+	Shop     Feature = "shop"   // what this person sells
 
 	// Hello lets friends' boxes tell each other their current internet address.
 	// It carries nothing personal and is always on between friends.
@@ -28,10 +29,10 @@ const (
 )
 
 // Each feature has its own port, because the network layer filters by port.
-var ports = map[Feature]uint16{Hello: 4700, Feed: 4701, Photos: 4702, Messages: 4703, Groups: 4704, Calls: 4705, GroupVoice: 4706, Watch: 4707, Home: 4708, Keep: 4709, Papers: 4710}
+var ports = map[Feature]uint16{Hello: 4700, Feed: 4701, Photos: 4702, Messages: 4703, Groups: 4704, Calls: 4705, GroupVoice: 4706, Watch: 4707, Home: 4708, Keep: 4709, Papers: 4710, Shop: 4711}
 
 // All lists every feature a person can switch, in display order.
-func All() []Feature { return []Feature{Feed, Photos, Messages, Groups, Calls, Watch, Papers} }
+func All() []Feature { return []Feature{Feed, Photos, Messages, Groups, Calls, Watch, Papers, Shop} }
 
 // Port is the overlay port a feature is served on.
 func (f Feature) Port() (uint16, error) {

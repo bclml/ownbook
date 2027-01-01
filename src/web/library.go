@@ -21,17 +21,7 @@ type importRequest struct {
 
 // library adds everything about photos, videos, documents and archives.
 func (s *Server) library(mux *http.ServeMux) {
-	read := func(path string, do func(*box.Box, http.ResponseWriter, *http.Request) error) {
-		mux.HandleFunc("GET /api/"+path, func(w http.ResponseWriter, r *http.Request) {
-			b, err := s.house.Box(signedIn(r.Context()))
-			if err == nil {
-				err = do(b, w, r)
-			}
-			if err != nil {
-				answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
-			}
-		})
-	}
+	read := func(path string, do func(*box.Box, http.ResponseWriter, *http.Request) error) { s.reads(mux, path, do) }
 	read("library", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
 		l, err := b.Library()
 		if err != nil {
@@ -149,4 +139,18 @@ var errNotSignedIn = errors.New("sign in first")
 type sharesFound struct {
 	Folders  []string `json:"folders"`
 	Password bool     `json:"password"` // it must be signed in to first
+}
+
+// reads adds something a browser shows or saves, from the signed-in person's
+// own section.
+func (s *Server) reads(mux *http.ServeMux, path string, do func(*box.Box, http.ResponseWriter, *http.Request) error) {
+	mux.HandleFunc("GET /api/"+path, func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.house.Box(signedIn(r.Context()))
+		if err == nil {
+			err = do(b, w, r)
+		}
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		}
+	})
 }

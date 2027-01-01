@@ -17,6 +17,7 @@
 <script src="writer.js" defer></script>
 <script src="sheet.js" defer></script>
 <script src="records.js" defer></script>
+<script src="shop.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -61,6 +62,7 @@
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8.500 8.500-8 8L4 12z"/><path d="M8 8h.010"/></symbol>
   <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3.100 3 7 3s7-1.300 7-3v-5"/></symbol>
   <symbol id="i-bill" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9 5.500 4h13L20 9M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M9 20v-5h6v5"/></symbol>
   <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></symbol>
 </svg>
 
@@ -477,6 +479,28 @@
     </div>
   </section>
 
+  <section id="shop">
+    <div id="shop-bought-box" hidden><h2>What I ordered</h2><ul id="shop-bought" class="plain orders"></ul></div>
+    <h2>From my friends</h2>
+    <p id="shop-none">Nothing for sale right now. You see a friend's shop when their box is on and they switched on "See my shop" for you.</p>
+    <div id="shop-windows"></div>
+    <div id="shop-sold-box" hidden><h2>Orders for me</h2><ul id="shop-sold" class="plain orders"></ul></div>
+    <h2>My shop</h2>
+    <p>Sell to your friends. Nobody takes a cut: they pay you directly, in the way you choose.</p>
+    <ul id="shop-mine" class="plain orders"></ul>
+    <button type="button" id="listing-new">Add something to sell</button>
+    <details><summary>Open my shop, and how to pay me</summary>
+      <form id="shop-front">
+        <label class="check"><input type="checkbox" name="open">My shop is open</label>
+        <label>About my shop<textarea name="about" rows="2" maxlength="5000"></textarea></label>
+        <label>How to pay me<textarea name="pay" rows="2" maxlength="5000" placeholder="Cash when you pick it up, or an e-transfer"></textarea></label>
+        <label>Payment page, if you have one<input name="payLink" type="url" placeholder="https://"></label>
+        <label>How they get it<textarea name="pickup" rows="2" maxlength="5000" placeholder="Pick up on weekends, or I mail it"></textarea></label>
+        <button>Save</button>
+      </form>
+    </details>
+  </section>
+
   <section id="letters">
     <details id="new-letter"><summary>New mail</summary>
       <form id="write">
@@ -650,6 +674,12 @@
   <a id="viewer-save" class="button" download>Save</a>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
+<dialog id="goods" class="dialog" aria-labelledby="goods-title"><h2 id="goods-title"></h2><div id="goods-photos"></div><p id="goods-price" class="name"></p><p id="goods-text" class="text"></p><p id="goods-how" class="text small"></p>
+  <form id="goods-order"><label id="goods-count">How many<input name="count" type="number" min="1" value="1"></label><label>A note for the seller<textarea name="note" rows="2" maxlength="5000"></textarea></label><button class="go">Order</button></form><button type="button" id="goods-close" class="quiet">Close</button></dialog>
+<dialog id="listing-box" class="dialog" aria-label="Something to sell"><form id="listing"><label>Name<input name="title" required maxlength="200"></label><label>About it<textarea name="text" rows="3" maxlength="5000"></textarea></label>
+  <div class="fields"><label>Price each, empty for free<input name="price" type="number" min="0" step="0.01"></label><label>Currency<input name="currency" required pattern="[A-Za-z]{3}" maxlength="3"></label><label>How many, empty for no limit<input name="left" type="number" min="0"></label></div>
+  <div id="listing-photos" class="tiles"></div><button type="button" id="listing-photo">Add a photo</button> <button type="button" id="listing-file"></button>
+  <label class="check"><input type="checkbox" name="hidden">Hide it for now</label><button class="go">Save</button></form><button type="button" id="listing-drop" class="quiet danger">Take it out</button> <button type="button" id="listing-close" class="quiet">Close</button></dialog>
 <dialog id="stage" aria-label="Slides" tabindex="-1"></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>

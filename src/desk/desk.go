@@ -15,13 +15,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
+	"github.com/bclml/ownbook/src/between"
 	"github.com/bclml/ownbook/src/mesh"
 	"github.com/bclml/ownbook/src/store"
 )
@@ -34,7 +34,7 @@ const (
 	maxPeople = 50
 
 	// Earlier versions are kept this far apart, and this many.
-	between = 10 * time.Minute
+	apart   = 10 * time.Minute
 	earlier = 20
 )
 
@@ -102,7 +102,7 @@ type kept struct {
 // put adds a version. It only depends on what the log holds, so that reading the
 // log again gives the same.
 func (k *kept) put(p Paper) {
-	if k.now.Version > 0 && (len(k.old) == 0 || k.now.Changed.Sub(k.old[len(k.old)-1].Changed) >= between) {
+	if k.now.Version > 0 && (len(k.old) == 0 || k.now.Changed.Sub(k.old[len(k.old)-1].Changed) >= apart) {
 		k.old = append(k.old, k.now)
 		if len(k.old) > earlier {
 			k.old = k.old[1:]
@@ -113,10 +113,10 @@ func (k *kept) put(p Paper) {
 
 // Service is a person's desk.
 type Service struct {
-	node   *mesh.Node
-	me     string
-	log    *store.Log
-	server *http.Server
+	node *mesh.Node
+	me   string
+	log  *store.Log
+	door *between.Door
 
 	mu     sync.Mutex
 	papers map[string]*kept
@@ -343,10 +343,7 @@ func (s *Service) GoBack(id string, version int) (Paper, error) {
 
 // Close stops serving and closes the log.
 func (s *Service) Close() error {
-	var err error
-	if s.server != nil {
-		err = s.server.Close()
-	}
+	err := s.door.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return errors.Join(err, s.log.Close())

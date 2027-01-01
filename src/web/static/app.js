@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", desk: "Documents", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -100,7 +100,7 @@ function show(moved = true) {
   $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title]) => {
     const link = el("a", { href: "#" + name }, icon(name), el("span", { textContent: title }));
     if (name === room) link.setAttribute("aria-current", "page");
-    const fresh = countNew(name);
+    const fresh = name === "shop" ? page.orders : countNew(name);
     if (fresh) link.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
     return link;
@@ -108,6 +108,7 @@ function show(moved = true) {
   if (moved && room === "watch") attempt(null, loadWatch);
   if (moved && room === "desk" && !openPaper) attempt(null, loadDesk);
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
+  if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") attempt(null, loadAlbums);
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);

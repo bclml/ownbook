@@ -26,7 +26,8 @@ func init() {
 		watch-settings watch-unfollow watch-refresh watch-keep channel-start channel-add
 		safety trusted help-number help-answer replace-begin replace-finish carrying holding qr
 		online-list online-connect online-finish online-remove online-copy
-		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back`) {
+		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back
+		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file`) {
 		fromHome["/api/"+name] = true
 	}
 }

@@ -182,3 +182,18 @@ func deviceAddress(r netip.Prefix, number uint16) netip.Addr {
 	a[14], a[15] = byte(number>>8), byte(number)
 	return netip.AddrFrom16(a)
 }
+
+// Sign puts this person's name under something, such as a word about a seller.
+// The label says what it is for, so that it can't be used as anything else.
+func (id *Identity) Sign(label string, data []byte) []byte {
+	return ed25519.Sign(id.key, statement(label, data))
+}
+
+// Signed reports whether this person signed it.
+func (c Contact) Signed(label string, data, signature []byte) bool {
+	return ed25519.Verify(ed25519.PublicKey(c.authority.PublicKey()), statement(label, data), signature)
+}
+
+func statement(label string, data []byte) []byte {
+	return append([]byte("ownbook signed\x00"+label+"\x00"), data...)
+}

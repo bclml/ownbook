@@ -21,6 +21,7 @@ import (
 	"github.com/bclml/ownbook/src/mesh"
 	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
+	"github.com/bclml/ownbook/src/shop"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/voice"
@@ -54,9 +55,11 @@ type Box struct {
 	owner  identity.Contact
 	node   *mesh.Node
 	issue  func(number uint16) (identity.Device, error)
+	sign   func(label string, data []byte) []byte
 	talk   *talk.Service
 	groups *groups.Service
 	desk   *desk.Service
+	shop   *shop.Service
 	voice  *voice.Service
 	hello  *http.Server
 	door   *http.Server // for friends who come through Tor
@@ -134,7 +137,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b := &Box{
-		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, log: opts.Logger,
+		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, sign: id.Sign, log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
@@ -177,6 +180,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	if b.desk, err = desk.Open(b.node, h.Path(home.DeskFile), lock); err != nil {
+		return nil, err
+	}
+	if err = b.openShop(); err != nil {
 		return nil, err
 	}
 	if b.voice, err = voice.Open(b.node, b.groups, func(from talk.PersonID) {
@@ -247,6 +253,9 @@ func (b *Box) Close() error {
 	}
 	if b.desk != nil {
 		errs = append(errs, b.desk.Close())
+	}
+	if b.shop != nil {
+		errs = append(errs, b.shop.Close())
 	}
 	if b.talk != nil {
 		errs = append(errs, b.talk.Close())
