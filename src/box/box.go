@@ -103,6 +103,7 @@ type Box struct {
 	keeper   *keep.Keeper
 	keepDoor *http.Server
 	keepNow  KeepStatus // progress and problem only
+	sending  sync.Mutex
 	quiet    []Quiet
 	oldLock  sync.Mutex
 	oldCopy  older.Progress

@@ -204,37 +204,52 @@ func (b *Box) keepLoop(ctx context.Context) {
 		case <-tick.C:
 		}
 		b.mu.Lock()
-		k, plan := b.settings.KeptBy, b.settings.Backup
+		k := b.settings.KeptBy
 		b.mu.Unlock()
-		if k.Friend == "" || plan.Store == "" || time.Since(k.Last) < sendEvery || time.Since(tried) < sendRetry || netinfo.Metered() {
+		if k.Friend == "" || time.Since(k.Last) < sendEvery || time.Since(tried) < sendRetry || netinfo.Metered() {
 			continue
 		}
-		friend, c, err := b.keeperBox(k.Friend, k.Mbps)
-		if err != nil || !b.node.Connected(c) {
+		if _, c, err := b.keeperBox(k.Friend, 0); err != nil || !b.node.Connected(c) {
 			continue
 		}
 		tried = time.Now()
-		if b.node.Relayed(c.DeviceAddress(boxNumber)) {
-			// It would use up what somebody else gives for messages and calls.
-			b.keepResult(errors.New("your boxes only reach each other through a helper, which is too much work for a backup"))
-			continue
-		}
-		err = friend.Send(ctx, plan.Store, b.keepProgress)
-		if ctx.Err() != nil {
-			return
-		}
-		b.keepResult(err)
-		if err == nil {
-			if err := b.change(func(s *settings) error {
-				if s.KeptBy.Friend == k.Friend {
-					s.KeptBy.Last = time.Now().UTC()
-				}
-				return nil
-			}); err != nil {
-				b.log.Warn("note the copy at a friend's", "error", err)
-			}
-		}
+		b.SendCopy(ctx) // the page shows a problem
 	}
+}
+
+// SendCopy brings the friend's copy up to date now.
+func (b *Box) SendCopy(ctx context.Context) error {
+	if !b.sending.TryLock() {
+		return errors.New("the copy is being sent already")
+	}
+	defer b.sending.Unlock()
+	b.mu.Lock()
+	k, store := b.settings.KeptBy, b.settings.Backup.Store
+	b.mu.Unlock()
+	if k.Friend == "" || store == "" {
+		return errors.New("choose a friend to keep it first")
+	}
+	friend, c, err := b.keeperBox(k.Friend, k.Mbps)
+	if err == nil && b.node.Relayed(c.DeviceAddress(boxNumber)) {
+		// It would use up what somebody else gives for messages and calls.
+		err = errors.New("your boxes only reach each other through a helper, which is too much work for a backup")
+	}
+	if err == nil {
+		err = friend.Send(ctx, store, b.keepProgress)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	b.keepResult(err)
+	if err != nil {
+		return err
+	}
+	return b.change(func(s *settings) error {
+		if s.KeptBy.Friend == k.Friend {
+			s.KeptBy.Last = time.Now().UTC()
+		}
+		return nil
+	})
 }
 
 // CanBring checks that a folder is free, or holds an unfinished copy.
