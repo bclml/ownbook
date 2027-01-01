@@ -216,7 +216,7 @@ func (s *Service) begin(w *work, seq uint16, p []byte) {
 	}
 	w.name, w.facts = name, fmt.Sprintf("%d %d %d", w.size, day, clock)
 	w.date = time.Date(1980+int(day>>9), time.Month(day>>5&15), int(day&31), int(clock>>11), int(clock>>5&63), int(clock&31)*2, 0, time.Local)
-	if w.have[name] == w.facts || w.size == 0 {
+	if w.have[name] == w.facts {
 		w.flag = 'S'
 		return
 	}

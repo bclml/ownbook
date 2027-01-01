@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"os/exec"
@@ -97,7 +98,10 @@ func TestRealDOS(t *testing.T) {
 	if len(all) == 0 {
 		t.Fatal("no backup arrived")
 	}
-	got := restoreAll(t, to, must(to.Snapshot(all[len(all)-1].ID)))
+	got := map[string]string{} // each run adds what is new
+	for _, h := range all {
+		maps.Copy(got, restoreAll(t, to, must(to.Snapshot(h.ID))))
+	}
 	for name, text := range files {
 		if kept, ok := got["B/"+name]; !ok || kept != text {
 			t.Errorf("%s: %d bytes of %d", name, len(kept), len(text))

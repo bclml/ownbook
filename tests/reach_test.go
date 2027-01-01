@@ -152,6 +152,12 @@ func TestDOSComputer(t *testing.T) {
 	if send(10, `C:\DOCS\LETTER.TXT`, long) != 'K' || send(20, "C:\\DOCS\\\x82T\x82.TXT", "summer") != 'K' {
 		t.Fatal("not kept")
 	}
+	if got := d.ask('F', u16(40), u32(0), u16(0x6000), u16(0x1e21), []byte{8}, []byte(`C:\EMPTY`)); got[3] != 'G' {
+		t.Errorf("%q", got)
+	}
+	if got := d.ask('E', u16(40), u32(0), u32(0)); got[3] != 'K' {
+		t.Errorf("an empty file was not kept: %q", got)
+	}
 	for i, name := range []string{`C:\..\EVIL`, `\\HOST\X`, `C:\A/B`, `C:\A:B`, ``} {
 		if got := send(uint16(100+10*i), name, "x"); got != 'N' {
 			t.Errorf("%q: %c", name, got)
@@ -162,7 +168,7 @@ func TestDOSComputer(t *testing.T) {
 	}
 	all, _ := must2(to.Heads())
 	got := restoreAll(t, to, must(to.Snapshot(all[len(all)-1].ID)))
-	if got["C/DOCS/LETTER.TXT"] != long || got["C/DOCS/éTé.TXT"] != "summer" {
+	if got["C/DOCS/LETTER.TXT"] != long || got["C/DOCS/éTé.TXT"] != "summer" || len(got) != 3 {
 		t.Errorf("%d files", len(got))
 	}
 	if send(30, `C:\DOCS\LETTER.TXT`, long) != 'S' {
