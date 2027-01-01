@@ -13,6 +13,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/bclml/yourbook/src/codes"
 )
 
 // Recovery with trusted friends. A random key locks the identity, and is split
@@ -99,7 +101,7 @@ func AskText(k *ecdh.PrivateKey) string {
 }
 
 func parseAsk(text string) (*ecdh.PublicKey, error) {
-	body, ok := strings.CutPrefix(strings.Join(strings.Fields(text), ""), askPrefix)
+	body, ok := strings.CutPrefix(codes.Clean(text), askPrefix)
 	if !ok {
 		return nil, fmt.Errorf("this is not a request for help; it starts with %s", askPrefix)
 	}
@@ -158,7 +160,7 @@ func Reply(ask string, plain []byte) (string, error) {
 
 // OpenReply opens what a friend sent back.
 func OpenReply(key []byte, text string) ([]byte, error) {
-	body, ok := strings.CutPrefix(strings.Join(strings.Fields(text), ""), replyPrefix)
+	body, ok := strings.CutPrefix(codes.Clean(text), replyPrefix)
 	if !ok || len(body) > maxReply {
 		return nil, fmt.Errorf("this is not a friend's answer; it starts with %s", replyPrefix)
 	}

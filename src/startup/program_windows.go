@@ -75,7 +75,7 @@ func InstallProgram() (string, error) {
 			return "", err
 		}
 	}
-	links, err := shortcuts()
+	links, err := shortcuts(name)
 	if err != nil {
 		return "", err
 	}
@@ -83,6 +83,10 @@ func InstallProgram() (string, error) {
 		if err := shortcut(link, path); err != nil {
 			return "", err
 		}
+	}
+	old, err := shortcuts(formerName)
+	if err = errors.Join(err, replaceFormer(path, old)); err != nil {
+		return "", err
 	}
 	tellWindows()
 	return path, nil
@@ -95,7 +99,7 @@ func Uninstall() error {
 		return err
 	}
 	errs := []error{unregister()}
-	for _, key := range []string{uninstallKey, clientKey, pageKey} {
+	for _, key := range []string{uninstallKey, clientKey, pageKey, formerPageKey} {
 		errs = append(errs, removeKey(key))
 	}
 	if k, err := registry.OpenKey(registry.CURRENT_USER, programsKey, registry.SET_VALUE); err == nil {
@@ -104,7 +108,7 @@ func Uninstall() error {
 		}
 		k.Close()
 	}
-	links, err := shortcuts()
+	links, err := shortcuts(name)
 	errs = append(errs, err)
 	for _, link := range links {
 		if err := os.Remove(link); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -112,14 +116,19 @@ func Uninstall() error {
 		}
 	}
 	tellWindows()
-	// A program can't delete itself while it runs. So the command line does, a
-	// little later. It only deletes the folder if nothing else is in it.
+	return errors.Join(append(errs, removeLater(path))...)
+}
+
+// removeLater deletes an installed program. One that runs can't be deleted, not
+// even by itself. So the command line does it, a little later. It only deletes
+// the folder if nothing else is in it.
+func removeLater(path string) error {
 	cmd := exec.Command("cmd.exe")
 	cmd.Dir = os.TempDir()
 	cmd.Env = append(os.Environ(), "YOURBOOK_PROGRAM="+path, "YOURBOOK_FOLDER="+filepath.Dir(path))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW,
 		CmdLine: `cmd.exe /d /v:on /c "ping -n 4 127.0.0.1 >nul & del /q "!YOURBOOK_PROGRAM!" "!YOURBOOK_PROGRAM!.old" & rd "!YOURBOOK_FOLDER!""`}
-	return errors.Join(append(errs, cmd.Start())...)
+	return cmd.Start()
 }
 
 // ChooseBrowser opens the place where a person makes YourBook the browser of
@@ -161,7 +170,7 @@ func removeKey(key string) error {
 	return errors.Join(append(errs, registry.DeleteKey(registry.CURRENT_USER, key))...)
 }
 
-func shortcuts() (links []string, err error) {
+func shortcuts(name string) (links []string, err error) {
 	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_Programs, windows.FOLDERID_Desktop} {
 		dir, err := windows.KnownFolderPath(id, 0)
 		if err != nil {

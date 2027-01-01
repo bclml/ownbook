@@ -28,6 +28,14 @@ func At(dir string) (Home, error) {
 			return Home{}, err
 		}
 		dir = filepath.Join(config, "yourbook")
+		// It was called Ownbook before. Whoever started then keeps that folder:
+		// moving it while an older version runs could lose something.
+		former := filepath.Join(config, "ownbook")
+		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+			if _, err := os.Stat(former); err == nil {
+				dir = former
+			}
+		}
 	}
 	dir, err := filepath.Abs(dir)
 	return Home{dir: dir}, err

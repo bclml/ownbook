@@ -108,7 +108,8 @@ func end(id uint32) error {
 	if err := windows.QueryFullProcessImageName(p, 0, &path[0], &n); err != nil {
 		return err
 	}
-	if !strings.Contains(strings.ToLower(filepath.Base(windows.UTF16ToString(path[:n]))), "yourbook") {
+	program := strings.ToLower(filepath.Base(windows.UTF16ToString(path[:n])))
+	if !strings.Contains(program, "yourbook") && !strings.Contains(program, "ownbook") { // its name until 0.1.6
 		return errors.New("another program uses YourBook's place on this computer: " + windows.UTF16ToString(path[:n]))
 	}
 	if err := windows.TerminateProcess(p, 0); err != nil {

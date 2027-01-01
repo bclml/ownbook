@@ -12,6 +12,8 @@ import (
 	"net/netip"
 	"strings"
 	"time"
+
+	"github.com/bclml/yourbook/src/codes"
 )
 
 // Someone can move their section straight to another box in the same home. The
@@ -73,7 +75,7 @@ func (g *Giving) Close() error {
 
 // Take understands a code from Give. Dial reaches that box and no other.
 func Take(typed string) (dial func(context.Context) (net.Conn, error), token string, err error) {
-	body, ok := strings.CutPrefix(strings.Join(strings.Fields(typed), ""), movePrefix)
+	body, ok := strings.CutPrefix(codes.Clean(typed), movePrefix)
 	c, err := parseCode(codePrefix + body)
 	if !ok || err != nil {
 		return nil, "", errors.New("that isn't a complete code for moving")

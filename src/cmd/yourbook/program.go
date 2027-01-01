@@ -34,6 +34,8 @@ func offerInstall() (string, error) {
 		question := "Install YourBook on this computer?\n\nIt gets an icon on your desktop and in the Start menu. Choose No to only open it this time."
 		if installed {
 			question = "Replace the YourBook that is installed with this one?\n\nEverything you keep in YourBook stays."
+		} else if startup.Former() {
+			question = "Ownbook is now called YourBook. Replace it with this one?\n\nEverything you keep in it stays."
 		} else if _, err := os.Stat(declined); err == nil {
 			return "", nil
 		}

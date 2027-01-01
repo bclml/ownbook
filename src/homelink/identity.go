@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bclml/yourbook/src/codes"
 	"github.com/bclml/yourbook/src/store"
 )
 
@@ -103,7 +104,7 @@ func (c code) String() string {
 
 func parseCode(typed string) (code, error) {
 	bad := errors.New("that isn't a complete code for connecting a computer")
-	body, ok := strings.CutPrefix(strings.Join(strings.Fields(typed), ""), codePrefix)
+	body, ok := strings.CutPrefix(codes.Clean(typed), codePrefix)
 	if !ok || len(body) > maxCode {
 		return code{}, bad
 	}

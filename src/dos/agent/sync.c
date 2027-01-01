@@ -335,7 +335,7 @@ static void send_file(const char *path, const struct find_t *f) {
 }
 
 static int skipped(const char *name) {
-    static const char *never[] = {"386SPART.PAR", "WIN386.SWP", "PAGEFILE.SYS", "YOURBOOK", 0};
+    static const char *never[] = {"386SPART.PAR", "WIN386.SWP", "PAGEFILE.SYS", "YOURBOOK", "OWNBOOK", 0};
     int i;
     for (i = 0; never[i]; i++) if (stricmp(name, never[i]) == 0) return 1;
     return 0;

@@ -2,7 +2,7 @@
 # The release stays a draft until someone looks at it and publishes it.
 #
 # Programs and systems install updates only from a list that is signed with the
-# project's release key. "ownbook release-key" makes that key once: its public
+# project's release key. "yourbook release-key" makes that key once: its public
 # half goes into src/update/update.go, and the other into the secret RELEASE_KEY.
 # Without it everything is still built, but nothing updates itself.
 name: release
@@ -161,6 +161,7 @@ jobs:
             # Without the app's key it is built elsewhere, and added with release-sign -with.
             if [ -f yourbook-android.apk ]; then gzip -9 <yourbook-android.apk >app-android.gz; files+=("app/android=app-android.gz"); fi
             ../sign release-sign -version "${GITHUB_REF_NAME#v}" "${files[@]}" <<<"$RELEASE_KEY" >yourbook-release.json
+            cp yourbook-release.json ownbook-release.json # versions before 0.1.6 look for the old name
             [ ! -s ../config/sponsors.json ] || ../sign sponsor-sign ../config/sponsors.json <<<"$RELEASE_KEY" >yourbook-sponsors.json
           fi
           sha256sum * >SHA256SUMS.txt

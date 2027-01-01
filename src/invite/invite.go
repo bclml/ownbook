@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bclml/yourbook/src/codes"
 	"github.com/bclml/yourbook/src/identity"
 )
 
@@ -73,7 +74,7 @@ func ParseReply(text string) (Code, identity.Contact, error) {
 
 func parse(text, prefix, other, mixedUp string) (Code, identity.Contact, error) {
 	fail := func(err error) (Code, identity.Contact, error) { return Code{}, identity.Contact{}, err }
-	text = strings.Join(strings.Fields(text), "") // chat apps may wrap long codes
+	text = codes.Clean(text)
 	if len(text) > maxCode {
 		return fail(errors.New("the code is too long"))
 	}

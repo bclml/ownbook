@@ -38,7 +38,7 @@ var Version = "0.0.0"
 
 // releaseKey is the public half of the key that signs releases. The other half
 // is in the project's secrets. Whoever builds their own YourBook makes their own
-// with "ownbook release-key"; without one nothing can be installed.
+// with "yourbook release-key"; without one nothing can be installed.
 var releaseKey = "HYW8v6ovVW8kWFoPFib8/A3E4q/Uq9GlqNqGkSA2AoQ="
 
 const (

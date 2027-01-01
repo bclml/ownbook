@@ -21,5 +21,8 @@ func Uninstall() error { return errOnlyWindows }
 // ChooseBrowser opens the place where a person chooses their browser.
 func ChooseBrowser() error { return errOnlyWindows }
 
+// Former reports whether the program is installed under its old name.
+func Former() bool { return false }
+
 // Installed reports whether this program is the installed one.
 func Installed() bool { return false }

@@ -15,7 +15,7 @@ import (
 func (b *Box) Watch() *watch.Service { return b.watch }
 
 // Channel is this person's own channel on this box, or nil. Only friends can
-// see it. A channel for everyone runs on a server: see "ownbook channel".
+// see it. A channel for everyone runs on a server: see "yourbook channel".
 func (b *Box) Channel() *channel.Channel {
 	b.mu.Lock()
 	defer b.mu.Unlock()

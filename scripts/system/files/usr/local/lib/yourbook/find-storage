@@ -9,6 +9,7 @@ seed=/boot/stick/ownbook-seed
 if [ -e /run/yourbook-dos ]; then
   # Started from DOS: its storage is one big file in the same folder.
   folder=/run/yourbook/dos/YOURBOOK
+  [ -e "$folder/DATA.IMG" ] || [ ! -e /run/yourbook/dos/OWNBOOK/DATA.IMG ] || folder=/run/yourbook/dos/OWNBOOK # its old name
   seed=$folder/YOURBOOK.SED
   if [ ! -e "$folder/DATA.IMG" ]; then
     free=$(df --output=avail -m "$folder" | tail -1)

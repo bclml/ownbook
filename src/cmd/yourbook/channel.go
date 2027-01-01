@@ -56,6 +56,11 @@ func runChannel(ctx context.Context, args []string, out io.Writer) error {
 	if *behind == "" && !*terms {
 		return errors.New("certificates come from Let's Encrypt: read its terms at https://letsencrypt.org/repository/, then add -accept-terms")
 	}
+	if _, err := os.Stat("ownbook-channel"); err == nil && *dir == "yourbook-channel" {
+		if _, err := os.Stat(*dir); err != nil {
+			*dir = "ownbook-channel" // from before the name changed
+		}
+	}
 	lock, err := serverLock(*dir)
 	if err != nil {
 		return err
