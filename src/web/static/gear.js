@@ -25,7 +25,7 @@ async function loadGear() {
 
 function drawGear(path, title, g) {
   const c = g.computer, box = el("section", {}, el("h2", { textContent: title }));
-  box.append(el("p", { textContent: [c.cpu, `${c.cores} cores`, c.memory ? `${inGB(c.memory)} of memory` : "", c.graphics, c.battery ? (c.onPower ? "plugged in" : "on its battery, so big jobs wait") : ""].filter(Boolean).join(", ") }));
+  box.append(el("p", { textContent: [c.cpu, `${c.cores} cores`, c.memory ? `${inGB(c.memory)} of memory` : "", c.graphics, c.celsius ? `${c.celsius} °C${c.celsius >= 88 ? ", so big jobs wait" : ""}` : "", c.battery ? (c.onPower ? "plugged in" : "on its battery, so big jobs wait") : ""].filter(Boolean).join(", ") }));
   const pick = el("select", { ariaLabel: `How much work ${title.toLowerCase()} gets` }, el("option", { value: "", textContent: `Automatic (${paces[c.suggests][0]})` }), ...Object.entries(paces).map(([value, [name]]) => el("option", { value, textContent: name })));
   pick.value = c.chosen ?? "";
   pick.onchange = () => attempt(pick, async () => { await call(path + "/pace", { pace: pick.value }); await loadGear(); });

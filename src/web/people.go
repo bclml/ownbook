@@ -90,7 +90,7 @@ func (s *Server) people(mux *http.ServeMux) {
 	handle(mux, "qr-read", readCode)
 	handle(mux, "setup", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
 		if homelink.Marked(r.Context()) {
-			if len(s.house.People()) == 0 && s.machine == nil {
+			if len(s.house.People()) == 0 && s.machine == nil && !s.headless {
 				return entered{}, errors.New("set up the box on its own computer first")
 			}
 			in.Store = s.storeFor(in.Name)

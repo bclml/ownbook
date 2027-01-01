@@ -668,12 +668,12 @@
     <details id="maker"><summary>Make a drive that turns a NAS or old PC into a box</summary>
       <p>The other computer starts from this drive. Nothing on its own disks is changed until you decide.</p>
       <form id="maker-form">
-        <h3>1. Connect a USB stick of 8 GB or more</h3>
+        <h3>1. Connect a USB stick or memory card of 8 GB or more</h3>
         <div id="maker-drives" class="cards"></div>
         <p id="maker-none" class="small">No USB stick or card found.</p>
         <button type="button" id="maker-again">Look again</button>
         <h3>2. What is it for?</h3>
-        <label>Computer<select name="kind"><option value="64">A NAS or PC (64-bit)</option><option value="32">An old 32-bit PC</option></select></label>
+        <label>Computer<select name="kind"><option value="64">A NAS or PC (64-bit)</option><option value="32">An old 32-bit PC</option><option value="pi">Raspberry Pi 3, 4 or 5 (use a memory card, or a USB drive)</option></select></label>
         <details><summary>Wi-Fi, or my own image file</summary>
           <p class="small">A cable is better. With Wi-Fi, the password is saved on the stick until the box starts for the first time.</p>
           <label>Name of the Wi-Fi<input name="wifi" maxlength="32" autocomplete="off"></label><label>Its password<input name="password" type="password" maxlength="63" autocomplete="off"></label>

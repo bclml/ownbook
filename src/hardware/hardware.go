@@ -34,8 +34,9 @@ type Computer struct {
 	Cores    int    `json:"cores"`
 	Memory   int64  `json:"memory"` // bytes; 0 if unknown
 	Graphics string `json:"graphics,omitempty"`
-	Battery  bool   `json:"battery"` // it has one
-	OnPower  bool   `json:"onPower"` // and it is plugged in, or has none
+	Battery  bool   `json:"battery"`           // it has one
+	OnPower  bool   `json:"onPower"`           // and it is plugged in, or has none
+	Celsius  int    `json:"celsius,omitempty"` // of its hottest part
 	Suggests Pace   `json:"suggests"`
 	Pace     Pace   `json:"pace"`             // in use
 	Chosen   Pace   `json:"chosen,omitempty"` // by the person, if they did
@@ -56,11 +57,14 @@ func Suggest(c Computer) Pace {
 const (
 	paceFile = "pace.json"
 	lookAt   = time.Minute // how long an answer about power stays true
+	tooHot   = 88          // °C; most processors slow down at 95 to 100
 )
 
 // Watch keeps looking at this computer.
 type Watch struct {
 	file string
+	// Lights lets this package use the machine's own status light.
+	Lights bool
 
 	mu     sync.Mutex
 	now    Computer
@@ -94,6 +98,7 @@ func (w *Watch) Now() Computer {
 	if time.Since(w.looked) > lookAt {
 		w.looked = time.Now()
 		lookPower(&w.now)
+		w.now.Celsius = hottest()
 	}
 	c := w.now
 	c.Suggests = Suggest(c)
@@ -104,10 +109,10 @@ func (w *Watch) Now() Computer {
 }
 
 // Wait reports whether background work should wait: on a light computer, or
-// while it runs on its battery.
+// while it runs on its battery or is too hot.
 func (w *Watch) Wait() bool {
 	c := w.Now()
-	return c.Pace == Light || !c.OnPower
+	return c.Pace == Light || !c.OnPower || c.Celsius >= tooHot
 }
 
 // Choose sets the pace. An empty one goes back to the suggestion.

@@ -117,7 +117,7 @@ func (s *Server) download(ctx context.Context, kind string, tell func(float64)) 
 func (s *Server) makeDrive(ctx context.Context, in gearRequest) (made, error) {
 	image := func(context.Context, func(float64)) (string, error) { return in.Image, nil }
 	if in.Image == "" {
-		kind := map[string]string{"": "stick/amd64", "64": "stick/amd64", "32": "stick/386"}[in.Kind]
+		kind := map[string]string{"": "stick/amd64", "64": "stick/amd64", "32": "stick/386", "pi": "stick/arm64"}[in.Kind]
 		if kind == "" {
 			return made{}, errors.New("choose the kind of computer")
 		}

@@ -1,0 +1,15 @@
+#!/bin/bash
+# pi-files SYSTEM STICK a|b: puts what a Raspberry Pi needs to start a copy of
+# the system into that copy's folder on the FAT part.
+set -euo pipefail
+system=$1; to=$2/$3
+mkdir -p "$to/overlays"
+cp "$(ls "$system"/boot/vmlinuz-* | tail -1)" "$to/vmlinuz"
+cp "$(ls "$system"/boot/initrd.img-* | tail -1)" "$to/initrd.img"
+trees=$(ls -d "$system"/usr/lib/linux-image-* | tail -1)
+cp "$trees"/broadcom/bcm271*.dtb "$to/"
+cp "$trees"/overlays/* "$to/overlays/"
+line="root=LABEL=ownbook-$3 ro quiet panic=10 raid=noautodetect systemd.volatile=state console=tty1"
+echo "$line" >"$to/cmdline.txt"
+echo "$line ownbook.try" >"$to/try.txt"
+sync

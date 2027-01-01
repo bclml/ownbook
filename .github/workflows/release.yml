@@ -1,14 +1,23 @@
-# Builds the programs people download, when a version is tagged (v1.2.3).
+# Builds everything that people download, when a version is tagged (v1.2.3).
+# The release stays a draft until someone looks at it and publishes it.
+#
+# Programs and systems install updates only from a list that is signed with the
+# project's release key. "ownbook release-key" makes that key once: its public
+# half goes into src/update/update.go, and the other into the secret RELEASE_KEY.
+# Without it everything is still built, but nothing updates itself.
 name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch: # builds everything without publishing, to try it
 permissions:
-  contents: write
+  contents: read
+env:
+  CGO_ENABLED: 0
 jobs:
-  build:
+  programs:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -17,14 +26,15 @@ jobs:
       - name: Build
         run: |
           mkdir out
-          for target in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 linux/arm; do
-            export GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0
+          version=${GITHUB_REF_NAME#v}; [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || version=0.0.0
+          for target in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/386 linux/arm64 linux/arm freebsd/amd64 freebsd/arm64 openbsd/amd64 netbsd/amd64; do
+            export GOOS=${target%/*} GOARCH=${target#*/} GOARM=6
             name=ownbook; [ "$GOOS" = windows ] && name=ownbook.exe
-            go build -trimpath -ldflags "-s -w" -o "$name" ./src/cmd/ownbook
-            zip "out/ownbook-${GITHUB_REF_NAME}-$GOOS-$GOARCH.zip" "$name" LICENSE README.md
+            go build -trimpath -ldflags "-s -w -X github.com/bclml/ownbook/src/update.Version=$version" -o "$name" ./src/cmd/ownbook
+            zip "out/ownbook-$GOOS-$GOARCH.zip" "$name" LICENSE README.md
+            gzip -9 <"$name" >"out/program-$GOOS-$GOARCH.gz"
             rm "$name"
           done
-          cd out && sha256sum * > SHA256SUMS.txt
       # Android only updates an app that was signed with the same key, so there
       # is no app in the release until the project's own key is in the secrets.
       - name: Android app
@@ -37,8 +47,111 @@ jobs:
           base64 -d <<<"$KEY" > "$RUNNER_TEMP/key"
           export KEYSTORE=$RUNNER_TEMP/key VERSION=${GITHUB_REF_NAME#v} VERSION_CODE=$GITHUB_RUN_NUMBER
           bash scripts/android.sh
-          cp bin/ownbook.apk "out/ownbook-$GITHUB_REF_NAME-android.apk"
-      - name: Publish
+          cp bin/ownbook.apk out/ownbook-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: programs, path: out, compression-level: 0 }
+
+  dos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: open-watcom/setup-watcom@v0
+        with: { version: "2.0" }
+      - name: Build
+        working-directory: src/dos/agent
+        run: |
+          wasm -q pkt.asm
+          wcl -q -ms -0 -os -wx -we -bt=dos -fe=OBSYNC.EXE sync.c pkt.obj
+          mkdir "$GITHUB_WORKSPACE/out"
+          gzip -9 <OBSYNC.EXE >"$GITHUB_WORKSPACE/out/dos-sync.gz"
+      - uses: actions/upload-artifact@v4
+        with: { name: dos, path: out, compression-level: 0 }
+
+  systems:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, go: amd64, on: ubuntu-latest }
+          - { arch: i386, go: "386", on: ubuntu-latest }
+          - { arch: arm64, go: arm64, on: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        env:
+          ARCH: ${{ matrix.arch }}
+          GOARCH: ${{ matrix.go }}
+          GO386: softfloat
+        run: |
+          version=${GITHUB_REF_NAME#v}; [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || version=0.0.0
+          go build -trimpath -ldflags "-s -w -X github.com/bclml/ownbook/src/update.Version=$version" -o ownbook ./src/cmd/ownbook
+          sudo apt-get update -q
+          more="grub-pc-bin grub-efi-amd64-bin grub2-common"
+          [ "$ARCH" != i386 ] || more="$more grub-efi-ia32-bin squashfs-tools loadlin"
+          [ "$ARCH" != arm64 ] || more="curl gpg"
+          sudo apt-get install -qy --no-install-recommends mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk $more
+          sudo --preserve-env=ARCH scripts/system/build.sh ownbook stick.img
+          mkdir out
+          gzip -6 <stick.img >"out/stick-$GOARCH.gz"
+          gzip -6 <stick.img.slot >"out/system-$GOARCH.gz"
+          [ ! -d stick.img.dos ] || (cd stick.img.dos && sudo zip -q -0 -r ../out/ownbook-dos-system.zip OWNBOOK)
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: "system-${{ matrix.arch }}", path: out, compression-level: 0 }
+
+  container:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          docker build -f config/Dockerfile --build-arg VERSION="$version" -t "ghcr.io/$GITHUB_REPOSITORY:$version" -t "ghcr.io/$GITHUB_REPOSITORY:latest" .
+          docker push --all-tags "ghcr.io/$GITHUB_REPOSITORY"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [programs, dos, systems]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Sign the list and publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --draft --title "Ownbook $GITHUB_REF_NAME"
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
+        run: |
+          go build -o sign ./src/cmd/ownbook
+          cd out
+          if [ -n "$RELEASE_KEY" ]; then
+            files=()
+            for f in program-*.gz; do t=${f#program-}; t=${t%.gz}; files+=("program/${t/-//}=$f"); done
+            for f in stick-*.gz system-*.gz; do t=${f%.gz}; files+=("${t/-//}=$f"); done
+            files+=("dos/sync=dos-sync.gz")
+            ../sign release-sign -version "${GITHUB_REF_NAME#v}" "${files[@]}" <<<"$RELEASE_KEY" >ownbook-release.json
+            [ ! -s ../config/sponsors.json ] || ../sign sponsor-sign ../config/sponsors.json <<<"$RELEASE_KEY" >ownbook-sponsors.json
+          fi
+          sha256sum * >SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" * --draft --title "Ownbook $GITHUB_REF_NAME"

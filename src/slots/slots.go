@@ -98,6 +98,12 @@ func Good() error {
 	if err != nil {
 		return err
 	}
+	if isPi() {
+		if err := piKeep(slot); err != nil {
+			return err
+		}
+		return os.WriteFile(goodFile, nil, 0o600)
+	}
 	all, err := read(notes)
 	if err != nil {
 		return err
@@ -119,7 +125,12 @@ func Install(ctx context.Context, image, _ string) error {
 	}
 	to := other(slot)
 	// From here until the end, the next start must use what is running now.
-	if err := write(notes, map[string]string{"slot": slot}); err != nil {
+	if isPi() {
+		err = piForget()
+	} else {
+		err = write(notes, map[string]string{"slot": slot})
+	}
+	if err != nil {
 		return err
 	}
 	device := ""
@@ -141,6 +152,9 @@ func Install(ctx context.Context, image, _ string) error {
 	// finished one. It gets its name last.
 	if out, err := exec.CommandContext(ctx, "e2label", device, "ownbook-"+to).CombinedOutput(); err != nil {
 		return fmt.Errorf("name the new system: %s", strings.TrimSpace(string(out)))
+	}
+	if isPi() {
+		return piTry(ctx, device, to)
 	}
 	return write(notes, map[string]string{"slot": slot, "try": to})
 }

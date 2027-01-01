@@ -77,6 +77,12 @@ func runBox(ctx context.Context, o options) error {
 		pageOptions.StoreFor = web.StoreIn(o.home.Path("backups"))
 		o.noBrowser = true
 	}
+	if o.container {
+		if err := showFirstCode(o); err != nil {
+			return errors.Join(err, people.Close(), listener.Close())
+		}
+		pageOptions.Headless, pageOptions.StoreFor, o.noBrowser = true, web.StoreIn(o.home.Path("backups")), true
+	}
 	page, err := web.New(people, listener.Addr(), pageOptions)
 	if err != nil {
 		return errors.Join(err, listener.Close())
@@ -134,9 +140,14 @@ func tools(o options, stop func()) web.Tools {
 	dir := o.home.Path("")
 	t := web.Tools{Watch: hardware.New(dir), Maker: flash.NewMaker(dir), Sponsors: sponsor.New(dir)}
 	if o.system {
-		t.Slot = slots.Running()
+		t.Slot, t.Watch.Lights = slots.Running(), true
 		t.Update = update.New(dir, "system/"+runtime.GOARCH, slots.Install)
-		t.Restart = func() error { return exec.Command("systemctl", "reboot").Run() }
+		t.Restart = slots.Restart
+		return t
+	}
+	if o.container {
+		t.Update = update.New(dir, update.Program(), nil) // a new image brings the new version
+		t.Restart = func() error { time.AfterFunc(time.Second, stop); return nil }
 		return t
 	}
 	t.Update = update.New(dir, update.Program(), update.ReplaceProgram)
@@ -186,6 +197,36 @@ func openBrowser(url string) {
 	if cmd := exec.Command(name, args...); cmd.Start() == nil {
 		go cmd.Wait()
 	}
+}
+
+// showFirstCode prints the code for the first computer, until it is used.
+func showFirstCode(o options) error {
+	file := o.home.Path(codeFile)
+	code, err := os.ReadFile(file)
+	if errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(o.home.Path("computer.key")); err == nil {
+			return nil // it was used
+		}
+		if err := os.MkdirAll(o.home.Path(""), 0o700); err != nil {
+			return err
+		}
+		text, err := homelink.Prepare(o.home.Path(""))
+		if err != nil {
+			return err
+		}
+		code = []byte(text)
+		err = store.Replace(file, code)
+		if err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	if !homelink.Unclaimed(o.home.Path("")) {
+		return os.Remove(file)
+	}
+	fmt.Fprintf(o.out, "On your own computer, open Ownbook, choose \"Use my household's box\", and enter this code. It works once:\n\n%s\n\n", code)
+	return nil
 }
 
 func startMachine(o options) (*machine.Machine, error) {

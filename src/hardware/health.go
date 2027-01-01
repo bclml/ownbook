@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -46,13 +47,22 @@ func (w *Watch) Look(ctx context.Context) []Disk {
 	defer w.health.Unlock()
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	found, err := withSmartctl(ctx)
-	if err != nil || len(found) == 0 {
+	found, asleep, err := withSmartctl(ctx)
+	if err != nil {
 		found = systemDisks(ctx)
 	}
 	w.mu.Lock()
+	for _, old := range w.disks { // a sleeping drive isn't woken up just to ask
+		if asleep > 0 && !slices.ContainsFunc(found, func(d Disk) bool { return d.Serial == old.Serial && d.Name == old.Name }) {
+			found = append(found, old)
+			asleep--
+		}
+	}
 	w.disks = found
 	w.mu.Unlock()
+	if w.Lights {
+		statusLight(slices.ContainsFunc(found, func(d Disk) bool { return d.Health == Worn || d.Health == Failing }))
+	}
 	return w.Disks()
 }
 
@@ -101,10 +111,10 @@ type report struct {
 
 // withSmartctl uses the program of smartmontools. The Ownbook system has it;
 // on other computers it is used if it is there.
-func withSmartctl(ctx context.Context) ([]Disk, error) {
+func withSmartctl(ctx context.Context) (all []Disk, asleep int, err error) {
 	out, err := exec.CommandContext(ctx, "smartctl", "--scan", "--json=c").Output()
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	var scan struct {
 		Devices []struct {
@@ -113,23 +123,24 @@ func withSmartctl(ctx context.Context) ([]Disk, error) {
 		} `json:"devices"`
 	}
 	if err := json.Unmarshal(out, &scan); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	all := []Disk{}
+	all = []Disk{}
 	for _, d := range scan.Devices {
 		// "standby" leaves a sleeping drive asleep. The exit code has a bit for
 		// each thing that is wrong with the drive, so only the answer counts.
 		out, _ := exec.CommandContext(ctx, "smartctl", "--json=c", "--all", "--nocheck=standby", "--device="+d.Type, d.Name).Output()
 		var r report
 		if json.Unmarshal(out, &r) != nil || r.Model == "" && r.Serial == "" {
+			asleep++
 			continue
 		}
 		all = append(all, judge(r))
 	}
-	if len(all) == 0 {
-		return nil, errors.New("no drive answered")
+	if len(all) == 0 && asleep == 0 {
+		return nil, 0, errors.New("no drive answered")
 	}
-	return all, nil
+	return all, asleep, nil
 }
 
 func judge(r report) Disk {

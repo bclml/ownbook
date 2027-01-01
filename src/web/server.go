@@ -53,6 +53,7 @@ type Server struct {
 	storeFor    func(person string) string
 	homeListen  string
 	brought     brought
+	headless    bool
 	machine     *machine.Machine // nil except on the Ownbook system
 	tools       Tools
 	window      window
@@ -69,7 +70,10 @@ type Options struct {
 	StoreFor func(person string) string
 	// Machine is set on the Ownbook system, which is run from another computer.
 	Machine *machine.Machine
-	Tools   Tools
+	// Headless is set where there is no screen, such as in a container. Then
+	// the person who runs the box does everything from another computer.
+	Headless bool
+	Tools    Tools
 }
 
 // New prepares the page for the people who share a box.
@@ -78,7 +82,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if !ok || !tcp.IP.IsLoopback() {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
 	}
-	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine, tools: o.Tools}
+	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine, headless: o.Headless, tools: o.Tools}
 	s.ear = speech.New(filepath.Join(h.Root(), "speech"))
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	files, err := fs.Sub(static, "static")

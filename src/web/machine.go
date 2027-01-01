@@ -109,4 +109,6 @@ func StoreIn(dir string) func(string) string {
 
 // elsewhere reports whether someone uses this box from another computer, when
 // it has a screen of its own.
-func (s *Server) elsewhere(ctx context.Context) bool { return homelink.Marked(ctx) && s.machine == nil }
+func (s *Server) elsewhere(ctx context.Context) bool {
+	return homelink.Marked(ctx) && s.machine == nil && !s.headless
+}

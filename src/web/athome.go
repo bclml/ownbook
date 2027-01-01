@@ -41,7 +41,7 @@ func init() {
 
 // device serves a linked computer, whose connection was already checked.
 func (s *Server) device(w http.ResponseWriter, r *http.Request) {
-	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && !strings.HasPrefix(r.URL.Path, bookPath) && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
+	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && !strings.HasPrefix(r.URL.Path, bookPath) && (s.machine == nil && !s.headless || !fromHomeOnMachine[r.URL.Path]) {
 		answer(w, http.StatusForbidden, map[string]string{"error": "that only works on the computer the box runs on"})
 		return
 	}

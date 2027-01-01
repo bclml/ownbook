@@ -2,7 +2,7 @@
 # Builds the Ownbook system: a disk image for a USB stick that turns a NAS or
 # another PC into an Ownbook box. Run it as root on Debian or Ubuntu:
 #
-#   [ARCH=amd64|i386] scripts/system/build.sh OWNBOOK-PROGRAM OUTPUT.img
+#   [ARCH=amd64|i386|arm64] scripts/system/build.sh OWNBOOK-PROGRAM OUTPUT.img
 #
 # For i386 it also makes OUTPUT.img.dos, a folder that starts from DOS.
 # It makes OUTPUT.img for a whole stick, and OUTPUT.img.slot, which holds only
@@ -14,11 +14,16 @@
 #   3  ext4   ownbook-b: room for the next version of the system (see src/slots)
 #   4  ext4   ownbook-data: the box's own files, until it has better storage
 #
+# arm64 is for the Raspberry Pi 3, 4 and 5. Their own firmware starts them, not
+# GRUB, so they use the kernel and firmware of Raspberry Pi, and the folders a
+# and b in the FAT part. Build it on an arm64 computer.
+#
 # The system itself is never changed while it runs. Everything that changes is
 # in memory or in the fourth part.
 #
 # Needs: mmdebstrap dosfstools e2fsprogs fdisk grub-common grub-pc-bin
-# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin
+# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin.
+# For arm64 instead of grub: curl gpg
 set -euo pipefail
 arch=${ARCH:-amd64}
 program=$(realpath "$1"); image=$(realpath -m "$2")
@@ -27,6 +32,7 @@ case $arch in
   amd64) release=trixie; kernel=linux-image-amd64; efi=x86_64-efi ;;
   # Debian 13 has no kernel for 32-bit computers any more; Debian 12 does.
   i386) release=bookworm; kernel=linux-image-686; efi=i386-efi ;;
+  arm64) release=trixie; kernel=linux-image-rpi-v8,raspi-firmware; efi= ;;
   *) echo "unknown ARCH $arch" >&2; exit 1 ;;
 esac
 packages=$kernel$(grep -v '^#' "$here/packages" | sed 's/^/,/' | tr -d '\n')
@@ -57,9 +63,14 @@ mkfs.ext4 -q -L ownbook-data "${loop}p4"
 mkdir "$work/root"
 mount "${loop}p2" "$work/root"
 
+sources=("deb http://deb.debian.org/debian $release main non-free-firmware"
+  "deb http://security.debian.org/debian-security $release-security main non-free-firmware")
+if [ "$arch" = arm64 ]; then
+  curl --fail --silent --show-error --location https://archive.raspberrypi.com/debian/raspberrypi.gpg.key | gpg --dearmor >"$work/pi.gpg"
+  sources+=("deb [signed-by=$work/pi.gpg] http://archive.raspberrypi.com/debian $release main")
+fi
 mmdebstrap --architectures="$arch" --variant=minbase --components=main,non-free-firmware --include="$packages" \
-  "$release" "$work/root" "deb http://deb.debian.org/debian $release main non-free-firmware" \
-  "deb http://security.debian.org/debian-security $release-security main non-free-firmware"
+  "$release" "$work/root" "${sources[@]}"
 
 cp -r "$here/files/." "$work/root/"
 install -m 755 "$program" "$work/root/usr/local/bin/ownbook"
@@ -84,11 +95,19 @@ in_root update-initramfs -u >/dev/null
 rm -rf "${work:?}/root/var/cache/apt/archives" "${work:?}/root/var/lib/apt/lists"
 
 mount "${loop}p1" "$work/root/boot/stick"
-mkdir -p "$work/root/boot/stick/grub"
 # The drive maker fills this in while it writes a stick. It is written first, so
 # it is in one piece. The size is SeedSize in src/flash.
 { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$work/root/boot/stick/ownbook-seed"
 sync
+if [ "$arch" = arm64 ]; then
+  # The firmware of the Pi reads config.txt, or tryboot.txt once after a restart
+  # that asks for it. That is how a new system gets one try. See src/slots.
+  stick=$work/root/boot/stick
+  cp "$work"/root/boot/firmware/{bootcode.bin,start*.elf,fixup*.dat} "$stick/"
+  /bin/bash "$work/root/usr/local/lib/ownbook/pi-files" "$work/root" "$stick" a
+  printf 'os_prefix=a/\narm_64bit=1\nkernel=vmlinuz\ninitramfs initrd.img followkernel\nenable_uart=1\ndtparam=sd_poll_once=on\n' >"$stick/config.txt"
+else
+mkdir -p "$work/root/boot/stick/grub"
 grub-editenv "$work/root/boot/stick/grub/grubenv" create
 grub-editenv "$work/root/boot/stick/grub/grubenv" set slot=a try=
 # The names in / are fixed links, so the start menu survives updates.
@@ -119,6 +138,7 @@ menuentry "Ownbook, system B" { start b }
 MENU
 grub-install --target=i386-pc --boot-directory="$work/root/boot/stick" --modules="part_msdos fat ext2" "$loop"
 grub-install --target=$efi --removable --no-nvram --efi-directory="$work/root/boot/stick" --boot-directory="$work/root/boot/stick"
+fi
 cp "$here/stick.txt" "$work/root/boot/stick/READ ME.txt"
 umount "$work/root/boot/stick"
 if [ "$arch" = i386 ]; then
