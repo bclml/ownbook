@@ -49,6 +49,7 @@ type Options struct {
 
 	Advertise          []string // extra host:port endpoints to publish
 	HideLocalAddresses bool     // do not publish this machine's own addresses
+	HomeOnly           bool     // only talk to addresses on the same network
 	RelayOnly          bool     // never connect directly, hiding this box's internet address from friends
 }
 

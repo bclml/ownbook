@@ -77,7 +77,7 @@ onSubmit("#checker", async (form, { words }) => drawAnswers(await call("gear/fin
 onSubmit("#checker-judge", async (form, v) => drawAnswers([await call("gear/judge", { bits: Number(v.bits), memory: Number(v.memory), bays: Number(v.bays || 0) })], ""));
 
 // The drive maker. It erases a drive, so the person types words first.
-const makeSteps = { waiting: "Your computer asks if Ownbook may write to the drive. Say yes there.", writing: "Writing the drive. Don't take it out.", checking: "Reading it back to check it.", done: "The drive is ready. Take it out, and start the other computer from it.", failed: "It didn't work." };
+const makeSteps = { downloading: "Downloading the system. This can take a while.", waiting: "Your computer asks if Ownbook may write to the drive. Say yes there.", writing: "Writing the drive. Don't take it out.", checking: "Reading it back to check it.", done: "The drive is ready. Take it out, and start the other computer from it.", failed: "It didn't work." };
 let makeDrives = [];
 $("#maker").ontoggle = () => { if ($("#maker").open) attempt(null, findDrives); };
 async function findDrives() {

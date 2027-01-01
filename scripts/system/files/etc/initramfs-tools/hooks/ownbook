@@ -7,9 +7,10 @@ to=${DESTDIR:?}
 mkdir -p "$to/usr/local/lib/ownbook" "$to/etc/udev/rules.d"
 cp /usr/local/lib/ownbook/protect-disk "$to/usr/local/lib/ownbook/"
 cp /etc/udev/rules.d/*.rules "$to/etc/udev/rules.d/"
-for program in blkid blockdev basename dirname readlink; do
+for program in blkid blockdev basename dirname readlink losetup; do
   copy_exec "$(command -v $program)" /usr/bin
 done
+manual_add_modules loop squashfs vfat nls_cp437 nls_ascii nls_utf8
 for script in local-top/mdadm local-block/mdadm local-block/lvm2 local-top/lvm2; do
   [ ! -e "$to/scripts/$script" ] || printf '#!/bin/sh\nexit 0\n' >"$to/scripts/$script"
 done

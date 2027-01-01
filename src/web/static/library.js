@@ -116,6 +116,8 @@ function openItem(item, address = fileAddress(item)) {
     return t;
   }));
   $("#viewer-share").hidden = !shareable(item);
+  drawDosGive(item);
+  $("#viewer-guest").hidden = !item.id || isYoung();
   $("#viewer-channel").hidden = item.kind !== "video";
   $("#viewer-save").href = fileAddress(item, true);
   const kinds = { video: ["mp4", "mp3"], music: ["mp3", "m4a", "wav"], photo: ["jpg", "png"] }[item.kind] ?? [], change = $("#viewer-change");
@@ -163,6 +165,7 @@ $("#viewer").onkeydown = (event) => {
   if (event.key === "ArrowRight") turn(1);
 };
 
+$("#viewer-guest").onclick = () => { $("#viewer").close(); guestFor([openedItem]); };
 $("#viewer-share").onclick = () => attempt(null, async () => {
   attachTo("post");
   attach(openedItem);

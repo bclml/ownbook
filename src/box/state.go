@@ -30,6 +30,7 @@ type settings struct {
 	Albums     []albums.Key          `json:"albums,omitempty"`     // shared with others on this box
 	SignIns    []servers.SignIn      `json:"signIns,omitempty"`
 	Router     bool                  `json:"router,omitempty"`
+	HomeOnly   bool                  `json:"homeOnly,omitempty"`
 	Keeping    map[string]keeping    `json:"keeping,omitempty"` // by friend
 	KeptBy     keptBy                `json:"keptBy"`
 	Care       Care                  `json:"care"`

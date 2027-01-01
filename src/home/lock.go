@@ -167,6 +167,8 @@ const (
 	MusicFile    = "music.log"
 	PhoneFile    = "phone.json"
 	PodcastFile  = "podcasts.json"
+	GuestFile    = "guests.json"
+	DosFile      = "dos.json"
 	PodcastDir   = "podcasts"
 	// SignatureFile is the picture that people put under PDFs.
 	SignatureFile = "signature"

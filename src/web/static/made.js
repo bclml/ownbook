@@ -147,8 +147,10 @@ $("#pdf-close").onclick = () => $("#pdf").close();
 // Many files at once: everything that the library shows now.
 const manyKinds = { video: ["mp4", "mp3"], music: ["mp3", "m4a", "wav"], photo: ["jpg", "png"] };
 function drawMany() {
-  const kinds = manyKinds[shelf.kind], box = $("#many");
-  box.hidden = !kinds || !shelf.total;
+  const kinds = manyKinds[shelf.kind];
+  $("#many").hidden = !shelf.total || !kinds && isYoung();
+  $("#many-guest").hidden = isYoung();
+  $("#many-kinds").hidden = !kinds;
   if (!kinds) return;
   $("#many-to").replaceChildren(...kinds.map((k) => el("option", { value: k, textContent: k.toUpperCase() })));
   $("#many-go").textContent = `Make copies of all ${shelf.total}`;
@@ -172,3 +174,49 @@ async function followMany(stop = false) {
   if (n.busy && roomNow() === "library") setTimeout(() => followMany().catch(() => {}), 2000);
 }
 $("#many-stop").onclick = (event) => attempt(event.target, () => followMany(true));
+
+// Links for people without Ownbook. They work at home in any browser, and
+// everywhere else in Tor Browser, because there is no central server.
+const isYoung = () => Boolean(page.people.find((p) => p.id === page.person)?.adult);
+let guestItems = [];
+function guestFor(items) {
+  guestItems = items;
+  $("#guest-form").reset();
+  $("#guest-form").hidden = false;
+  $("#guest-made").hidden = true;
+  $("#guest-what").textContent = `${countFiles(items.length)}. Photos and videos go without the place where they were taken. Your box must be on when someone looks, and anyone with the link can look.`;
+  $("#guest").showModal();
+}
+function guestWays(l) {
+  const way = (title, address, note) => {
+    const box = el("div", {}, el("b", { textContent: title }), el("p", { className: "small", textContent: note }));
+    if (!address) return box;
+    const copy = el("button", { type: "button", textContent: "Copy" });
+    copy.onclick = () => attempt(copy, async () => { if (!await copyText(address)) throw new Error("Select the link and copy it."); notice("Copied."); });
+    box.append(el("input", { readOnly: true, value: address, ariaLabel: title }), copy);
+    return box;
+  };
+  return [way("On your home network", l.home, l.home ? "For a visitor on your Wi-Fi, in any browser." : "This computer has no home network now."),
+    way("From anywhere", l.tor, l.tor ? "They open it in Tor Browser, which is free, from torproject.org. It can take a minute the first time." : "This needs the free Tor program next to Ownbook.")];
+}
+onSubmit("#guest-form", async (form, { title, hours }) => {
+  const link = await call("guest-link", { ids: guestItems.map((i) => i.id), title, hours: Number(hours) });
+  form.hidden = true;
+  $("#guest-made").replaceChildren(...guestWays(link));
+  $("#guest-made").hidden = false;
+  await loadGuests();
+});
+$("#guest-close").onclick = () => $("#guest").close();
+$("#many-guest").onclick = (event) => attempt(event.target, async () => {
+  if (shelf.total > 200) throw new Error("A link can hold 200 files. Choose an album, or search first.");
+  guestFor((await call("library?" + new URLSearchParams({ kind: shelf.kind, words: shelf.words, album: shelf.album, from: shelf.from, limit: 200 }))).items);
+});
+async function loadGuests() {
+  const links = await call("guests", {});
+  $("#guest-links").hidden = !links.length;
+  $("#guest-list").replaceChildren(...links.map((l) => {
+    const stop = el("button", { type: "button", className: "quiet danger", textContent: "Stop it now" });
+    stop.onclick = () => attempt(stop, async () => { await call("guest-stop", { id: l.id }); await loadGuests(); });
+    return el("li", {}, el("details", {}, el("summary", { textContent: `${l.title}, ${countFiles(l.files.length)}, until ${new Date(l.until).toLocaleString()}, opened ${l.opened} times` }), ...guestWays(l), stop));
+  }));
+}

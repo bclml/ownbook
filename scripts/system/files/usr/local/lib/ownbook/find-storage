@@ -5,6 +5,26 @@ set -euo pipefail
 stick=/run/ownbook/stick
 home=/srv/ownbook
 mkdir -p "$stick" "$home"
+seed=/boot/stick/ownbook-seed
+if [ -e /run/ownbook-dos ]; then
+  # Started from DOS: its storage is one big file in the same folder.
+  folder=/run/ownbook/dos/OWNBOOK
+  seed=$folder/OWNBOOK.SED
+  if [ ! -e "$folder/DATA.IMG" ]; then
+    free=$(df --output=avail -m "$folder" | tail -1)
+    size=$((free - 200)); most=4000
+    [ "$(blkid -s VERSION -o value "$(findmnt --noheadings --output SOURCE /run/ownbook/dos)")" = FAT32 ] || most=2000
+    [ "$size" -le "$most" ] || size=$most
+    [ "$size" -ge 300 ] || { echo "Ownbook needs 500 MB free on the DOS drive."; exit 1; }
+    echo "Making room for Ownbook on the DOS drive. This takes a few minutes."
+    dd if=/dev/zero of="$folder/DATA.NEW" bs=1M count="$size" status=none
+    mkfs.ext4 -q -F -L ownbook-data "$folder/DATA.NEW"
+    sync
+    mv "$folder/DATA.NEW" "$folder/DATA.IMG"
+  fi
+  part=$(losetup --find --show "$folder/DATA.IMG")
+  grown=/run/ownbook-dos # there is nothing to grow
+else
 system=$(findmnt --noheadings --output SOURCE /)
 parent=/dev/$(lsblk --noheadings --output PKNAME "$system" | head -1)
 part=${system%[23]}4 # the fourth part of the stick
@@ -15,6 +35,7 @@ if [ ! -e "$grown" ]; then
   partx --update "$parent" || true
   touch "$grown" || true
 fi
+fi
 e2fsck -p "$part" || [ $? -le 1 ]
 resize2fs "$part" >/dev/null 2>&1 || true
 mount -o noatime "$part" "$stick"
@@ -23,7 +44,7 @@ mkdir -p "$stick/home"
 # What was prepared for the first start is taken only once. Without it, the
 # machine makes its own code and shows it on the screen.
 if [ ! -e "$stick/home/computer.key" ] && [ ! -e "$stick/moved-to" ]; then
-  /usr/local/bin/ownbook first-start -from /boot/stick/ownbook-seed -to "$stick/home" -wifi "$stick/wifi.conf"
+  /usr/local/bin/ownbook first-start -from "$seed" -to "$stick/home" -wifi "$stick/wifi.conf"
 fi
 if [ -s "$stick/wifi.conf" ]; then
   for w in /sys/class/net/*/wireless; do

@@ -46,7 +46,7 @@ func (b *Box) routerLoop(ctx context.Context) {
 	defer tick.Stop()
 	for {
 		b.mu.Lock()
-		on := b.settings.Router
+		on := b.settings.Router && !b.settings.HomeOnly
 		b.mu.Unlock()
 		state := RouterStatus{}
 		if on {

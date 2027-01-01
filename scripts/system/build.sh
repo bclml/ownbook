@@ -4,6 +4,7 @@
 #
 #   [ARCH=amd64|i386] scripts/system/build.sh OWNBOOK-PROGRAM OUTPUT.img
 #
+# For i386 it also makes OUTPUT.img.dos, a folder that starts from DOS.
 # It makes OUTPUT.img for a whole stick, and OUTPUT.img.slot, which holds only
 # the system and updates boxes that already run it.
 #
@@ -17,7 +18,7 @@
 # in memory or in the fourth part.
 #
 # Needs: mmdebstrap dosfstools e2fsprogs fdisk grub-common grub-pc-bin
-# grub-efi-amd64-bin, and grub-efi-ia32-bin for i386
+# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin
 set -euo pipefail
 arch=${ARCH:-amd64}
 program=$(realpath "$1"); image=$(realpath -m "$2")
@@ -62,7 +63,7 @@ mmdebstrap --architectures="$arch" --variant=minbase --components=main,non-free-
 
 cp -r "$here/files/." "$work/root/"
 install -m 755 "$program" "$work/root/usr/local/bin/ownbook"
-chmod 755 "$work/root/usr/local/lib/ownbook/"* "$work/root/etc/initramfs-tools/hooks/ownbook"
+chmod 755 "$work/root/usr/local/lib/ownbook/"* "$work/root/etc/initramfs-tools/hooks/ownbook" "$work/root/etc/initramfs-tools/scripts/local-top/ownbook-dos"
 in_root() { chroot "$work/root" "$@"; }
 echo ownbook >"$work/root/etc/hostname"
 echo "Ownbook system" >"$work/root/etc/ownbook-system"
@@ -120,6 +121,17 @@ grub-install --target=i386-pc --boot-directory="$work/root/boot/stick" --modules
 grub-install --target=$efi --removable --no-nvram --efi-directory="$work/root/boot/stick" --boot-directory="$work/root/boot/stick"
 cp "$here/stick.txt" "$work/root/boot/stick/READ ME.txt"
 umount "$work/root/boot/stick"
+if [ "$arch" = i386 ]; then
+  dos=$image.dos/OWNBOOK
+  mkdir -p "$dos"
+  cp "$(readlink -f "$work/root/vmlinuz")" "$dos/VMLINUZ" 2>/dev/null || cp "$work"/root/boot/vmlinuz-* "$dos/VMLINUZ"
+  cp "$work"/root/boot/initrd.img-* "$dos/INITRD"
+  mksquashfs "$work/root" "$dos/SYSTEM.SQF" -quiet -no-progress -comp zstd -e boot
+  for f in "$here/../dos/"*; do sed 's/$/\r/' "$f" >"$dos/$(basename "$f")"; done
+  loadlin=$(dpkg -L loadlin | grep -i 'loadlin\.exe' | head -1)
+  case $loadlin in *.gz) zcat "$loadlin" ;; *) cat "$loadlin" ;; esac >"$dos/LOADLIN.EXE"
+  { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$dos/OWNBOOK.SED"
+fi
 umount "$work/root"
 e2fsck -fp "${loop}p2" || [ $? -le 1 ]
 # It is called ownbook-new until it is in its place and was checked.

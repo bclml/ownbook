@@ -19,6 +19,7 @@ const (
 	marker     = "/etc/ownbook-system" // exists only on the Ownbook system
 	stickLabel = "ownbook-data"        // the stick's own storage
 	diskLabel  = "ownbook-disks"       // the storage made by Replace
+	dosFile    = "/run/ownbook-dos"    // the drive and part the system is on, by name
 	movedFile  = "/run/ownbook/stick/moved-to"
 	holdAt     = "/run/ownbook/hold"
 	oldAt      = "/run/ownbook/old"
@@ -84,8 +85,9 @@ func ours() (map[string]bool, error) {
 	}
 	out, stick := map[string]bool{}, false
 	_, moved := os.Stat(movedFile)
+	dos, _ := os.ReadFile(dosFile) // only there when it was started from DOS
 	for _, d := range list {
-		mine := d.has(stickLabel)
+		mine := d.has(stickLabel) || slices.Contains(strings.Fields(string(dos)), filepath.Base(d.Path))
 		stick = stick || mine
 		out[d.Path] = mine || moved == nil && d.has(diskLabel)
 	}

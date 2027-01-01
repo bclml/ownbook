@@ -143,6 +143,12 @@ func (n *Node) render() (string, error) {
 			lighthouse["remote_allow_ranges"] = ranges
 		}
 	}
+	if n.opts.HomeOnly {
+		lighthouse["remote_allow_list"] = section{
+			"0.0.0.0/0": false, "10.0.0.0/8": true, "172.16.0.0/12": true, "192.168.0.0/16": true, "169.254.0.0/16": true, "127.0.0.0/8": true,
+			"::/0": false, "fc00::/7": true, "fe80::/10": true, "::1/128": true,
+		}
+	}
 	if len(n.opts.Advertise) > 0 {
 		lighthouse["advertise_addrs"] = n.opts.Advertise
 	}

@@ -14,7 +14,9 @@ import (
 
 	"github.com/bclml/ownbook/src/channel"
 	"github.com/bclml/ownbook/src/desk"
+	"github.com/bclml/ownbook/src/dos"
 	"github.com/bclml/ownbook/src/groups"
+	links "github.com/bclml/ownbook/src/guest"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/keep"
@@ -122,6 +124,8 @@ type Box struct {
 	sending   sync.Mutex
 	quiet     []Quiet
 	batch     Batch
+	links     *links.Service
+	dos       *dos.Service
 	stopBatch context.CancelFunc
 	oldLock   sync.Mutex
 	oldCopy   older.Progress
@@ -149,6 +153,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.HomeOnly {
+		opts.STUN, opts.Onions, s.Helper = "", nil, false
+	}
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, sign: id.Sign, log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
@@ -160,7 +167,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b.node, err = mesh.Start(mesh.Options{
-		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger, Board: b.answerBoard,
+		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger, Board: b.answerBoard, HomeOnly: s.HomeOnly,
 	})
 	if err != nil {
 		return nil, err
@@ -205,6 +212,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	if b.casts, err = podcast.Open(h.Path(home.PodcastFile), h.Path(home.PodcastDir), lock, channel.Internet()); err != nil {
+		return nil, err
+	}
+	if err = b.openGuests(); err != nil {
+		return nil, err
+	}
+	if err = b.openDos(); err != nil {
 		return nil, err
 	}
 	if b.pages, err = pages.Open(b.node, h.Path(home.PagesFile), h.Path(home.PagesDir), lock); err != nil {
@@ -273,6 +286,12 @@ func (b *Box) Close() error {
 		errs = append(errs, b.casts.Close())
 	}
 	b.BatchNow(true)
+	if b.dos != nil {
+		errs = append(errs, b.dos.Close())
+	}
+	if b.links != nil {
+		errs = append(errs, b.links.Close())
+	}
 	if b.phone != nil {
 		errs = append(errs, b.phone.Close())
 	}

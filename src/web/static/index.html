@@ -26,6 +26,7 @@
 <script src="ask.js" defer></script>
 <script src="line.js" defer></script>
 <script src="made.js" defer></script>
+<script src="dos.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
 <script src="machine.js" defer></script>
@@ -294,7 +295,8 @@
     </div>
     <div id="shelf-kinds" class="choices"></div>
     <p id="shelf-empty" hidden></p>
-    <details id="many" hidden><summary>Change all of these into another kind</summary><div class="row"><select id="many-to" aria-label="Kind of file"></select><button type="button" id="many-go"></button></div></details>
+    <details id="many" hidden><summary>Do something with all of these</summary><button type="button" id="many-guest">Make a link to all of these, for someone without Ownbook</button><div class="row" id="many-kinds"><select id="many-to" aria-label="Kind of file"></select><button type="button" id="many-go"></button></div></details>
+    <details id="guest-links" hidden><summary>Links for people without Ownbook</summary><ul id="guest-list" class="plain orders"></ul></details>
     <p id="many-state" class="small" role="status"></p><button type="button" id="many-stop" hidden>Stop</button>
     <div id="shelf"></div>
     <button type="button" id="shelf-more" hidden>Show more</button>
@@ -658,6 +660,11 @@
         <label>Places for 3.5" drives<input name="bays" type="number" min="0" max="99" value="1"></label></div><button>Check</button></form>
     </details>
     <div id="checker-found" aria-live="polite"></div>
+    <details id="dos"><summary>Back up a computer that still runs DOS</summary>
+      <p>Ownbook makes a small disk for it. It needs a network card with its packet driver. The connection is not locked, because these computers are too slow for that, so use it only on your own home network.</p>
+      <ul id="dos-list" class="plain orders"></ul>
+      <form id="dos-form" class="row"><input name="title" required maxlength="40" placeholder="Name, such as Workshop 486" aria-label="Name of the computer"><button>Add it</button></form>
+      <p class="small">A 32-bit computer with 512 MB or more can start the whole Ownbook system from DOS instead, and keep its DOS files. Download ownbook-dos-system.zip from <a href="https://github.com/bclml/ownbook/releases/latest" target="_blank" rel="noreferrer noopener">the releases page</a> and copy its folder to C:.</p></details>
     <details id="maker"><summary>Make a drive that turns a NAS or old PC into a box</summary>
       <p>The other computer starts from this drive. Nothing on its own disks is changed until you decide.</p>
       <form id="maker-form">
@@ -725,6 +732,8 @@
         <p class="small">On the other computer, start Ownbook and choose "Use my household's box". The code works once, for one hour.</p>
       </div>
     </div>
+    <label class="check"><input type="checkbox" id="home-only"> Stay inside my home network</label>
+    <p class="small">Your box then doesn't connect to friends over the internet, in either direction. Backing up and your other computers at home work as always. Things you ask for, such as podcasts, maps or your accounts elsewhere, still use the internet.</p>
     <h2>Helping friends</h2>
     <label class="check"><input type="checkbox" id="helper"> Help friends connect</label>
     <p class="small">Your computer helps friends, and people they invite, find each other. They learn its internet address. It can't read anything they send.</p>
@@ -820,6 +829,8 @@
   <button type="button" id="viewer-back">Previous</button>
   <button type="button" id="viewer-next">Next</button>
   <button type="button" id="viewer-share">Post to friends</button>
+  <span id="viewer-dos" class="row" hidden></span>
+  <button type="button" id="viewer-guest" hidden>Link for someone without Ownbook</button>
   <button type="button" id="viewer-channel" hidden>Add to my channel</button>
   <a id="viewer-save" class="button" download>Save</a>
   <select id="viewer-change" aria-label="Save as another kind of file"></select>
@@ -849,6 +860,9 @@
   <button type="button" id="pdf-close" class="quiet">Close</button></dialog>
 <dialog id="sign" class="dialog"><h2>Your signature</h2><p class="small">It stays on your box, locked. Sign with a finger, a pen or the mouse.</p><canvas id="sign-pad" width="700" height="200"></canvas>
   <div class="row"><button type="button" class="go" id="sign-save">Keep it</button><button type="button" id="sign-again">Again</button><button type="button" id="sign-close" class="quiet">Close</button></div></dialog>
+<dialog id="guest" class="dialog" aria-labelledby="guest-title"><h2 id="guest-title">A link for someone without Ownbook</h2><p id="guest-what" class="small"></p>
+  <form id="guest-form"><label>Name that they see<input name="title" required maxlength="100"></label><label>It works for<select name="hours"><option value="24">a day</option><option value="168" selected>a week</option><option value="720">30 days</option><option value="2160">90 days</option></select></label><button class="go">Make the link</button></form>
+  <div id="guest-made" hidden></div><button type="button" id="guest-close" class="quiet">Close</button></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>
 <dialog id="voicemail" class="ask" aria-labelledby="voicemail-title"><h2 id="voicemail-title"></h2><p>You can leave a voice message. They hear it when they're back.</p>

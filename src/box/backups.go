@@ -32,6 +32,7 @@ type Status struct {
 	Servers       []ServerStatus `json:"servers"`
 	Router        RouterStatus   `json:"router"`
 	Care          Care           `json:"care"`
+	HomeOnly      bool           `json:"homeOnly"`
 	Quiet         []Quiet        `json:"quiet"`
 	Keep          KeepStatus     `json:"keep"`
 	Imported      *ImportResult  `json:"imported,omitempty"` // since the last start
@@ -49,7 +50,7 @@ func (b *Box) Status() Status {
 	return Status{
 		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
-		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,
+		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, HomeOnly: b.settings.HomeOnly, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,
 	}
 }
 

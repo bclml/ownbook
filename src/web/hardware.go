@@ -98,28 +98,31 @@ func (s *Server) hardware(mux *http.ServeMux, name string, may func(*http.Reques
 	add("/make-stop", func(context.Context, gearRequest) (any, error) { return none{}, t.Maker.Stop() })
 }
 
+// download gets a file of the newest release, if it isn't here yet.
+func (s *Server) download(ctx context.Context, kind string, tell func(float64)) (string, error) {
+	r, err := s.tools.Update.Latest()
+	if err != nil {
+		if err := s.tools.Update.Look(ctx); err != nil {
+			return "", err
+		}
+		if r, err = s.tools.Update.Latest(); err != nil {
+			return "", err
+		}
+	}
+	return s.tools.Update.Get(ctx, r, kind, tell)
+}
+
 // makeDrive prepares a stick for a new box. The code it returns is the only way
 // into that box.
 func (s *Server) makeDrive(ctx context.Context, in gearRequest) (made, error) {
-	image := in.Image
-	if image == "" {
+	image := func(context.Context, func(float64)) (string, error) { return in.Image, nil }
+	if in.Image == "" {
 		kind := map[string]string{"": "stick/amd64", "64": "stick/amd64", "32": "stick/386"}[in.Kind]
 		if kind == "" {
 			return made{}, errors.New("choose the kind of computer")
 		}
-		r, err := s.tools.Update.Latest()
-		if err != nil {
-			if err := s.tools.Update.Look(ctx); err != nil {
-				return made{}, err
-			}
-			if r, err = s.tools.Update.Latest(); err != nil {
-				return made{}, err
-			}
-		}
-		if image, err = s.tools.Update.Get(ctx, r, kind, func(float64) {}); err != nil {
-			return made{}, err
-		}
-	} else if info, err := os.Stat(image); err != nil || !info.Mode().IsRegular() {
+		image = func(ctx context.Context, tell func(float64)) (string, error) { return s.download(ctx, kind, tell) }
+	} else if info, err := os.Stat(in.Image); err != nil || !info.Mode().IsRegular() {
 		return made{}, errors.New("that file was not found")
 	}
 	code, files, err := homelink.PrepareFiles()

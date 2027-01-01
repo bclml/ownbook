@@ -1,0 +1,8 @@
+VMLINUZ
+initrd=INITRD
+root=/dev/loop0
+ro
+ownbook.dos
+raid=noautodetect
+systemd.volatile=state
+panic=10

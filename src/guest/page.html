@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.Title}}</title><link rel="stylesheet" href="page.css"></head>
+<body><h1>{{.Title}}</h1><p>This link works until {{.Until.Format "2 January 2006, 15:04"}} (UTC). Anyone who has it can look.</p>
+<main>{{range $n, $f := .Files}}<figure>{{if eq $f.Kind "photo"}}<a href="{{$n}}"><img src="{{$n}}" alt="{{$f.Name}}" loading="lazy"></a>{{else if eq $f.Kind "video"}}<video src="{{$n}}" controls preload="none"></video>{{else if eq $f.Kind "music"}}<audio src="{{$n}}" controls preload="none"></audio>{{end}}<figcaption><a href="{{$n}}" download>{{$f.Name}}</a></figcaption></figure>{{end}}</main>
+<footer>Sent from someone's own Ownbook box.</footer></body></html>

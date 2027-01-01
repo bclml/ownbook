@@ -1,12 +1,16 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"strconv"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/dos"
+	"github.com/bclml/ownbook/src/guest"
 	"github.com/bclml/ownbook/src/podcast"
 )
 
@@ -16,6 +20,8 @@ type madeRequest struct {
 	To      string   `json:"to"`
 	Stop    bool     `json:"stop"`
 	Picture []byte   `json:"picture"`
+	Title   string   `json:"title"`
+	Hours   int      `json:"hours"`
 }
 
 type castRequest struct {
@@ -61,6 +67,46 @@ func (s *Server) made(mux *http.ServeMux) {
 	})
 	act(s, mux, "library-batch-now", func(_ context.Context, b *box.Box, in madeRequest) (box.Batch, error) {
 		return b.BatchNow(in.Stop), nil
+	})
+
+	act(s, mux, "guests", func(_ context.Context, b *box.Box, _ none) ([]guest.Link, error) { return b.Guests().Links(), nil })
+	act(s, mux, "guest-link", func(_ context.Context, b *box.Box, in madeRequest) (guest.Link, error) {
+		return b.LinkFor(in.Title, in.IDs, in.Hours)
+	})
+	act(s, mux, "guest-stop", func(_ context.Context, b *box.Box, in madeRequest) (none, error) {
+		return none{}, b.Guests().Stop(in.ID)
+	})
+	act(s, mux, "home-only", func(_ context.Context, b *box.Box, in recoveryRequest) (none, error) {
+		return none{}, b.SetHomeOnly(in.On)
+	})
+
+	act(s, mux, "dos", func(_ context.Context, b *box.Box, _ none) ([]dos.Computer, error) { return b.Dos().Computers(), nil })
+	act(s, mux, "dos-add", func(_ context.Context, b *box.Box, in madeRequest) (dos.Computer, error) {
+		return b.Dos().Add(in.Title)
+	})
+	act(s, mux, "dos-remove", func(_ context.Context, b *box.Box, in madeRequest) (none, error) {
+		return none{}, b.Dos().Remove(in.ID)
+	})
+	act(s, mux, "dos-give", func(_ context.Context, b *box.Box, in madeRequest) (none, error) {
+		return none{}, b.GiveDos(in.To, in.ID)
+	})
+	s.reads(mux, "dos-disk", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		path, err := s.download(r.Context(), "dos/sync", func(float64) {})
+		if err != nil {
+			return err
+		}
+		program, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		var disk bytes.Buffer
+		if err := b.Dos().Disk(&disk, r.URL.Query().Get("id"), program); err != nil {
+			return err
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="ownbook-dos.zip"`)
+		_, _ = disk.WriteTo(w)
+		return nil
 	})
 
 	act(s, mux, "podcasts", func(_ context.Context, b *box.Box, _ none) (out casts, _ error) {

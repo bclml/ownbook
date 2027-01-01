@@ -167,7 +167,7 @@ func (s *seeded) Read(p []byte) (int, error) {
 
 // Progress is how far writing got.
 type Progress struct {
-	Step    string  `json:"step"` // waiting, writing, checking, done, failed
+	Step    string  `json:"step"` // downloading, waiting, writing, checking, done, failed
 	Part    float64 `json:"part"`
 	Problem string  `json:"problem,omitempty"`
 }
@@ -306,13 +306,18 @@ type Maker struct {
 	tell string
 	stop string
 	last Progress
+	// cancel stops a download.
+	cancel context.CancelFunc
 }
 
 // NewMaker keeps its notes in dir.
 func NewMaker(dir string) *Maker { return &Maker{dir: dir} }
 
-// Start checks the words and starts the helper. The image must already be here.
-func (m *Maker) Start(ctx context.Context, image string, d Drive, words string, s Seed) error {
+// Image gets the image to write. It can take long, and tells how far it is.
+type Image func(ctx context.Context, tell func(float64)) (string, error)
+
+// Start checks the words, gets the image, and starts the helper.
+func (m *Maker) Start(ctx context.Context, image Image, d Drive, words string, s Seed) error {
 	if !strings.EqualFold(strings.TrimSpace(words), EraseWords) {
 		return fmt.Errorf("type %q to go on", EraseWords)
 	}
@@ -340,22 +345,23 @@ func (m *Maker) Start(ctx context.Context, image string, d Drive, words string, 
 	if err != nil {
 		return err
 	}
-	o := Order{Image: image, Drive: d, Seed: seed, Tell: filepath.Join(work, "progress"), Stop: filepath.Join(work, "stop")}
-	data, err := json.Marshal(o)
-	file := filepath.Join(work, "order")
-	if err == nil {
-		err = os.WriteFile(file, data, 0o600)
-	}
-	if err != nil {
-		return errors.Join(err, os.RemoveAll(work))
-	}
-	m.busy, m.tell, m.stop, m.last = true, o.Tell, o.Stop, Progress{Step: "waiting"}
+	o := Order{Drive: d, Seed: seed, Tell: filepath.Join(work, "progress"), Stop: filepath.Join(work, "stop")}
+	ctx, m.cancel = context.WithCancel(ctx)
+	m.busy, m.tell, m.stop, m.last = true, o.Tell, o.Stop, Progress{Step: "downloading"}
 	go func() {
-		err := asAdministrator(ctx, self, "write-drive", file)
+		err := m.get(ctx, image, &o, filepath.Join(work, "order"))
+		if err == nil {
+			err = asAdministrator(ctx, self, "write-drive", filepath.Join(work, "order"))
+		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		p := m.read()
-		if p.Step != "done" && p.Step != "failed" {
+		if p.Step == "downloading" {
+			p = Progress{Step: "failed", Problem: "it was stopped before anything was erased"}
+			if err != nil && ctx.Err() == nil {
+				p.Problem = err.Error()
+			}
+		} else if p.Step != "done" && p.Step != "failed" {
 			p = Progress{Step: "failed", Problem: "the computer did not allow it, or it was stopped"}
 			if err != nil && p.Problem == "" {
 				p.Problem = err.Error()
@@ -365,6 +371,28 @@ func (m *Maker) Start(ctx context.Context, image string, d Drive, words string, 
 		_ = os.RemoveAll(work) // it holds the new box's key
 	}()
 	return nil
+}
+
+func (m *Maker) get(ctx context.Context, image Image, o *Order, file string) (err error) {
+	o.Image, err = image(ctx, func(part float64) {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		m.last.Part = part
+	})
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(o)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	m.last = Progress{Step: "waiting"}
+	return os.WriteFile(file, data, 0o600)
 }
 
 func (m *Maker) read() Progress { // the caller holds mu
@@ -390,6 +418,10 @@ func (m *Maker) Stop() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if !m.busy {
+		return nil
+	}
+	if m.last.Step == "downloading" {
+		m.cancel()
 		return nil
 	}
 	return os.WriteFile(m.stop, nil, 0o600)
