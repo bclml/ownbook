@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"path/filepath"
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
@@ -27,7 +28,7 @@ type using struct {
 func (s *Server) use(remote *homelink.Remote) error {
 	var u *using
 	if remote != nil {
-		agent, err := linked.Start(s.house.Root(), remote, s.idle)
+		agent, err := linked.Start(s.house.Root(), remote, s.able())
 		if err != nil {
 			return err
 		}
@@ -47,8 +48,34 @@ func (s *Server) use(remote *homelink.Remote) error {
 	return nil
 }
 
-// idle is when this computer has room for big jobs.
-func (s *Server) idle() bool { return s.tools.Watch == nil || s.tools.Watch.Ready() }
+// able is what this computer can do for a box it helps.
+func (s *Server) able() linked.Able {
+	return linked.Able{
+		Calm:   func() bool { return s.tools.Watch == nil || s.tools.Watch.Calm() },
+		Strong: func() bool { return s.tools.Watch == nil || s.tools.Watch.Ready() },
+		Hear:   s.ear.Hear,
+		Hears:  s.ear.Ready,
+		Place: func() string {
+			if s.copyIn != "" {
+				return s.copyIn
+			}
+			drives := places.Drives("")
+			if len(drives) == 0 {
+				return ""
+			}
+			return places.Inside(drives[0].Folder, "Copy of my box", nil)
+		},
+		Free: func(folder string) int64 {
+			for ; filepath.Dir(folder) != folder; folder = filepath.Dir(folder) { // it may not exist yet
+				if free, err := places.Free(folder); err == nil {
+					return free
+				}
+			}
+			free, _ := places.Free(folder)
+			return free
+		},
+	}
+}
 
 func away(w http.ResponseWriter, why string) {
 	answer(w, http.StatusBadGateway, map[string]any{"error": why, "away": true})

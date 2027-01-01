@@ -2,21 +2,15 @@ package linked
 
 import (
 	"context"
-	"errors"
-	"io"
 	"net/http"
-	"time"
 
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/convert"
 	"github.com/bclml/ownbook/src/same"
 )
 
 // This file is for what this computer does together with the box: the folder
-// that is the same everywhere, and making smaller videos for a slow box.
-
-const jobsEvery = 10 * time.Minute
+// that is the same everywhere, and whether this computer helps the box.
 
 // Join lets this computer take part in something, such as box.SameFolder.
 // Session is the person's sign-in.
@@ -59,18 +53,15 @@ func (a *Agent) fetch(ctx context.Context, path string, pass http.Header, id bac
 	return out.Data, err
 }
 
-// SetHelping makes this computer do big jobs for the box, or stops that.
+// SetHelping makes this computer help the box, or stops that, see helping.go.
 func (a *Agent) SetHelping(ctx context.Context, person string, session http.Header, on bool) error {
-	if on && !convert.Quick(ctx) {
-		return errors.New("this computer can't do that quickly: it needs the free program FFmpeg and a graphics chip that works with video")
-	}
 	if err := a.Join(ctx, person, session, box.BigJobs, on); err != nil {
 		return err
 	}
 	return a.change(person, func(p *Plan) { p.Helping = on })
 }
 
-// Helping reports whether this computer does big jobs for someone.
+// Helping reports whether this computer helps someone's box.
 func (a *Agent) Helping(person string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -88,59 +79,3 @@ func (a *Agent) helpers() (out []string) {
 	}
 	return out
 }
-
-func (a *Agent) jobs() {
-	for {
-		select {
-		case <-a.ctx.Done():
-			return
-		case <-time.After(jobsEvery):
-		}
-		for _, person := range a.helpers() {
-			for a.ctx.Err() == nil && (a.Idle == nil || a.Idle()) {
-				more, err := a.job(person)
-				if err != nil || !more {
-					break
-				}
-			}
-		}
-	}
-}
-
-// job makes one smaller video.
-func (a *Agent) job(person string) (more bool, err error) {
-	ctx, pass := a.ctx, a.pass(person)
-	var next struct{ Job *box.Job }
-	if err := a.remote.Call(ctx, "upload/job-next", pass, struct{}{}, &next); err != nil || next.Job == nil {
-		return false, err
-	}
-	job := next.Job
-	get := func(id backup.PieceID) ([]byte, error) { return a.fetch(ctx, "upload/job-piece", pass, id) }
-	answer := struct {
-		ID   string       `json:"id"`
-		File *backup.File `json:"file"`
-	}{ID: job.ID}
-	out, clean, err := convert.Change(ctx, func() (io.ReadSeekCloser, error) { return noClose{backup.OpenWith(get, job.File)}, nil }, "mp4")
-	if err != nil {
-		// The network may have failed in the middle, so make sure that the box
-		// is still there before giving up on this video for good.
-		if ctx.Err() != nil || errors.Is(err, convert.ErrMissing) || len(job.File.Pieces) == 0 {
-			return false, err
-		}
-		if _, lost := get(job.File.Pieces[len(job.File.Pieces)-1]); lost != nil {
-			return false, lost
-		}
-	} else {
-		defer clean()
-		f := backup.File{Path: job.ID + ".mp4", Size: -1, Modified: time.Now().UTC()}
-		if _, err := backup.Fill(ctx, &f, out, a.pieces(pass, nil)); err != nil {
-			return false, err
-		}
-		answer.File = &f
-	}
-	return true, a.remote.Call(ctx, "upload/job-done", pass, answer, nil)
-}
-
-type noClose struct{ *backup.Reader }
-
-func (noClose) Close() error { return nil }

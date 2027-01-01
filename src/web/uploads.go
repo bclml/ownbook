@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/bclml/ownbook/src/backup"
@@ -21,6 +22,9 @@ const maxListing = 256 << 20
 // maxStudioPart is a little more than the studio sends at once.
 const maxStudioPart = 16 << 20
 
+// maxLearned is for all the words of a long document.
+const maxLearned = 32 << 20
+
 // maxAdded is the biggest single file that can be added from a browser.
 const maxAdded = 64 << 30
 
@@ -34,6 +38,8 @@ func limitFor(path string) int64 {
 		return 2 << 20
 	case "/api/pages-copy":
 		return maxCopy
+	case "/api/upload/job-done":
+		return maxLearned
 	case "/api/upload/finish", "/api/upload/folder-put":
 		return maxListing
 	}
@@ -80,6 +86,30 @@ func (s *Server) uploads(mux *http.ServeMux) {
 		device, _ := homelink.From(ctx)
 		return b.AwayCard(device.ID, in.Fresh)
 	})
+	// live shows everyone's backups to whoever runs the box, and only their own
+	// to others. It tells how much, and never which files.
+	act(s, mux, "live", func(ctx context.Context, own *box.Box, _ none) ([]box.Live, error) {
+		out := []box.Live{}
+		for _, p := range s.house.People() {
+			b, err := s.house.Box(p.ID)
+			if err != nil || b != own && !s.runner(ctx) {
+				continue
+			}
+			for _, l := range b.Live() {
+				l.Person, l.Name = p.ID, p.Name
+				out = append(out, l)
+			}
+		}
+		slices.SortStableFunc(out, func(x, y box.Live) int {
+			if x.Busy == y.Busy {
+				return 0
+			} else if x.Busy {
+				return -1
+			}
+			return 1
+		})
+		return out, nil
+	})
 	act(s, mux, "snapshot", func(_ context.Context, b *box.Box, in named) (backup.Snapshot, error) {
 		return b.Snapshot(in.ID)
 	})
@@ -111,13 +141,25 @@ func (s *Server) uploads(mux *http.ServeMux) {
 			}
 			return b.Latest(d.ID, in.Source)
 		},
-		"POST /api/upload/piece": func(b *box.Box, _ homelink.Device, r *http.Request) (any, error) {
+		"POST /api/upload/piece": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
 			data, err := io.ReadAll(r.Body)
 			if err != nil {
 				return nil, err
 			}
+			b.Arriving(d.ID, d.Name, len(data))
 			id, fresh, err := b.PutPiece(r.Context(), data)
 			return map[string]any{"id": id, "new": fresh}, err
+		},
+		"POST /api/upload/progress": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
+			var in struct {
+				Done backup.Progress `json:"done"`
+				Over bool            `json:"over"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+				return nil, err
+			}
+			b.Progress(d.ID, d.Name, in.Done, in.Over)
+			return none{}, nil
 		},
 		"POST /api/upload/same": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
 			var in box.SameRequest

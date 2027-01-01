@@ -85,7 +85,7 @@ func runBox(ctx context.Context, o options) error {
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
-	pageOptions := web.Options{HomeListen: o.homeListen, Tools: about}
+	pageOptions := web.Options{HomeListen: o.homeListen, Tools: about, CopyIn: o.copyIn}
 	if o.system {
 		if pageOptions.Machine, err = startMachine(o); err != nil {
 			return errors.Join(err, people.Close(), listener.Close())

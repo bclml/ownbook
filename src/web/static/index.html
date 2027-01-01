@@ -29,6 +29,7 @@
 <script src="line.js" defer></script>
 <script src="made.js" defer></script>
 <script src="together.js" defer></script>
+<script src="live.js" defer></script>
 <script src="dos.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
@@ -250,6 +251,7 @@
     <div class="app-only box-only"><p>This phone isn't linked to a computer, so its backup stays on this phone.</p><button type="button" class="go link-phone">Link to my computer</button></div>
     <button type="button" id="photos-start" class="go" hidden>Back up my photos</button>
     <ul id="safe-problems" class="problems"></ul>
+    <div id="live" hidden><h2 id="live-title"></h2><ul id="live-list"></ul></div>
     <button id="safe-now" class="go">Back up now</button>
     <details id="free" class="app-only remote-only"><summary>Make room on this phone</summary>
       <p>Remove things from this phone after they are backed up. Your box first reads its own copy back and compares it. Everything stays in your library.</p>
@@ -296,7 +298,6 @@
       <p id="same-state" role="status"></p><ul id="same-problems" class="problems"></ul>
       <div id="same-many" class="warning" hidden><p>Most of this folder was deleted on this computer. Delete it on all your computers?</p><button type="button" id="same-back" class="go">No, bring it back</button><button type="button" id="same-delete">Yes, delete everywhere</button></div>
       <button type="button" id="same-stop" class="quiet" hidden>Stop on this computer</button>
-      <label class="check remote-only"><input type="checkbox" id="same-help"> Let this computer make smaller copies of videos, if my box is too slow for it</label>
     </div>
     <div>
     <details><summary>Is my backup still good?</summary>
@@ -669,6 +670,11 @@
     <form id="books-add" class="row"><input name="path" required spellcheck="false" autocomplete="off" placeholder="Where the .zim file is on this computer" aria-label="Where the .zim file is on this computer"><button>Add</button></form><p id="books-folder" class="small"></p>
     <h2>Save a web page</h2>
     <form id="find-save" class="row"><input name="url" type="url" required maxlength="2000" placeholder="https://" aria-label="Address of the page"><button>Save</button></form>
+    <div id="browse-box" hidden>
+      <h2>Ownbook is your browser too</h2>
+      <p>Open websites here instead of in Chrome. It shares nothing with your other browser, and you can save a page in Ownbook from its menu.</p>
+      <button type="button" id="browse" class="go">Browse the web</button>
+    </div>
     <div id="window-box" hidden>
       <h2>Ownbook is your browser too</h2>
       <p>Open websites in tabs next to Ownbook. Pages you read there for a while can be found again here, and pages you visit often are kept for when the internet is out. It shares nothing with your other browser.</p>
@@ -782,6 +788,9 @@
       </div>
     </div>
     <div class="app-only box-only"><h2>Link this phone to my computer</h2><p>Your photos are then backed up there, and you use the same account as on the computer.</p><button type="button" class="link-phone">Link to my computer</button></div>
+    <div id="help-box" class="remote-only"><h2>Two computers, one box</h2>
+      <label class="check"><input type="checkbox" id="same-help"> Let this computer help my box</label>
+      <p class="small">It reads files so that search finds more, turns speech into text, makes smaller videos, and keeps a locked copy of your backup. Your box picks what it is good at.</p></div>
     <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
     <h2>If you lose your box</h2>
     <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>

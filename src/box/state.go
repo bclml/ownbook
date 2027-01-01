@@ -35,6 +35,7 @@ type settings struct {
 	HomeOnly   bool                  `json:"homeOnly,omitempty"`
 	Keeping    map[string]keeping    `json:"keeping,omitempty"` // by friend
 	KeptBy     keptBy                `json:"keptBy"`
+	CopyAt     copyAt                `json:"copyAt,omitzero"` // the helper with the second copy, see team.go
 	Care       Care                  `json:"care"`
 	NoHolding  bool                  `json:"noHolding,omitempty"`
 	Trusted    trusted               `json:"trusted"`

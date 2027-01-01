@@ -30,6 +30,7 @@ type smartState struct {
 	Scenes []smart.Scene `json:"scenes"`
 	Speech speech.Status `json:"speech"`
 	May    bool          `json:"may"`
+	Helped bool          `json:"helped"` // another computer understands speech
 }
 
 type smartRequest struct {
@@ -43,12 +44,20 @@ type smartRequest struct {
 	Scene   smart.Scene `json:"scene"`
 }
 
+// hear turns speech into text, on a computer that helps the box if one can.
+func (s *Server) hear(ctx context.Context, b *box.Box, wav []byte) (string, error) {
+	if text, ok := b.HearElsewhere(ctx, wav); ok {
+		return text, nil
+	}
+	return s.ear.Hear(ctx, wav)
+}
+
 // asking adds requests in plain words, and the lights and plugs at home.
 func (s *Server) asking(mux *http.ServeMux) {
 	things, ear := smart.Open(filepath.Join(s.house.Root(), "smart.json")), s.ear
 	act(s, mux, "ask", func(ctx context.Context, b *box.Box, in askRequest) (out asked, err error) {
 		if len(in.Sound) > 0 {
-			if in.Words, err = ear.Hear(ctx, in.Sound); err != nil {
+			if in.Words, err = s.hear(ctx, b, in.Sound); err != nil {
 				return out, err
 			}
 			if in.Words == "" {
@@ -74,9 +83,12 @@ func (s *Server) asking(mux *http.ServeMux) {
 		}
 		return out, nil
 	})
-	act(s, mux, "smart", func(ctx context.Context, _ *box.Box, _ none) (out smartState, _ error) {
+	act(s, mux, "smart", func(ctx context.Context, b *box.Box, _ none) (out smartState, _ error) {
 		out.Things, out.Scenes = things.List()
 		out.Speech, out.May = ear.Status(), s.runner(ctx)
+		for _, m := range b.Team() {
+			out.Helped = out.Helped || m.Can.Hears
+		}
 		return out, nil
 	})
 	act(s, mux, "smart-do", func(ctx context.Context, _ *box.Box, in smartRequest) (none, error) {

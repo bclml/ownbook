@@ -113,10 +113,10 @@ func (s *Server) togetherHere(u *using, who func(*http.Request) (string, http.He
 // Each works only for what its person switched on there.
 func forComputers() map[string]func(*box.Box, homelink.Device, *http.Request) (any, error) {
 	type request struct {
-		Epoch string       `json:"epoch"`
-		Since int64        `json:"since"`
-		ID    string       `json:"id"`
-		File  *backup.File `json:"file"`
+		Epoch string      `json:"epoch"`
+		Since int64       `json:"since"`
+		ID    string      `json:"id"`
+		Can   *box.Skills `json:"can"` // not sent by older helpers
 	}
 	only := func(what string, do func(*box.Box, homelink.Device, *http.Request, request) (any, error)) func(*box.Box, homelink.Device, *http.Request) (any, error) {
 		return func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
@@ -124,7 +124,7 @@ func forComputers() map[string]func(*box.Box, homelink.Device, *http.Request) (a
 				return nil, errors.New("switch this on again on this computer")
 			}
 			var in request
-			if r.URL.Path != "/api/upload/folder-put" {
+			if r.URL.Path != "/api/upload/folder-put" && r.URL.Path != "/api/upload/job-done" {
 				if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 					return nil, err
 				}
@@ -150,15 +150,42 @@ func forComputers() map[string]func(*box.Box, homelink.Device, *http.Request) (a
 			}
 			return data(b.Piece(backup.PieceID(in.ID)))
 		}),
-		"POST /api/upload/job-next": only(box.BigJobs, func(b *box.Box, d homelink.Device, r *http.Request, _ request) (any, error) {
-			job, err := b.NextJob(r.Context(), d.ID)
+		"POST /api/upload/job-next": only(box.BigJobs, func(b *box.Box, d homelink.Device, r *http.Request, in request) (any, error) {
+			if in.Can == nil {
+				job, err := b.NextJob(r.Context(), d.ID)
+				return map[string]*box.Job{"job": job}, err
+			}
+			job, err := b.Work(r.Context(), d.ID, d.Name, *in.Can)
 			return map[string]*box.Job{"job": job}, err
 		}),
 		"POST /api/upload/job-piece": only(box.BigJobs, func(b *box.Box, d homelink.Device, _ *http.Request, in request) (any, error) {
 			return data(b.JobPiece(d.ID, backup.PieceID(in.ID)))
 		}),
-		"POST /api/upload/job-done": only(box.BigJobs, func(b *box.Box, d homelink.Device, _ *http.Request, in request) (any, error) {
-			return none{}, b.JobDone(d.ID, in.ID, in.File)
+		"POST /api/upload/job-done": only(box.BigJobs, func(b *box.Box, d homelink.Device, r *http.Request, _ request) (any, error) {
+			var done box.Done
+			if err := json.NewDecoder(r.Body).Decode(&done); err != nil {
+				return nil, err
+			}
+			return none{}, b.JobDone(d.ID, done)
+		}),
+		"POST /api/upload/job-listen": only(box.BigJobs, func(b *box.Box, d homelink.Device, r *http.Request, in request) (any, error) {
+			if in.Can == nil || !in.Can.Hears {
+				return nil, errors.New("this computer can't understand speech")
+			}
+			return map[string]*box.Job{"job": b.Listen(r.Context(), d.ID, d.Name, *in.Can)}, nil
+		}),
+		"POST /api/upload/copy-list": only(box.BigJobs, func(b *box.Box, d homelink.Device, _ *http.Request, in request) (any, error) {
+			if in.Can == nil {
+				return nil, errors.New("how much room is there?")
+			}
+			files, err := b.CopyList(d.ID, d.Name, *in.Can)
+			return map[string][]string{"files": files}, err
+		}),
+		"POST /api/upload/copy-file": only(box.BigJobs, func(b *box.Box, d homelink.Device, _ *http.Request, in request) (any, error) {
+			return data(b.CopyFile(d.ID, in.ID))
+		}),
+		"POST /api/upload/copy-done": only(box.BigJobs, func(b *box.Box, d homelink.Device, _ *http.Request, _ request) (any, error) {
+			return none{}, b.CopyDone(d.ID)
 		}),
 	}
 }

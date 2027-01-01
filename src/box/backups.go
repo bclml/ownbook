@@ -38,12 +38,17 @@ type Status struct {
 	HomeOnly      bool            `json:"homeOnly"`
 	Quiet         []Quiet         `json:"quiet"`
 	Keep          KeepStatus      `json:"keep"`
+	Team          []Mate          `json:"team"`               // computers that help, see team.go
+	CopyAt        *copyAt         `json:"copyAt,omitempty"`   // the one with the second copy
 	Imported      *ImportResult   `json:"imported,omitempty"` // since the last start
 }
 
 // Status describes the box now.
 func (b *Box) Status() Status {
-	kept := b.keepStatus()
+	kept, team := b.keepStatus(), b.Team()
+	for i := range team {
+		team[i].Can.Free = 0 // it changes all the time, and the page would be drawn again
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	plan, last := b.settings.Backup, b.settings.Last
@@ -54,7 +59,12 @@ func (b *Box) Status() Status {
 	if b.settings.Moving != "" {
 		moving = &Move{b.settings.Moving, b.moveProblem}
 	}
+	var copied *copyAt
+	if at := b.settings.CopyAt; !at.Last.IsZero() && plan.Second == "" {
+		copied = &at
+	}
 	return Status{
+		Team: team, CopyAt: copied,
 		Name: b.owner.Name(), Moving: moving, Plan: plan, Last: last, Busy: b.busy, Arrived: b.arrived, Done: b.meter.Progress(),
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
 		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, HomeOnly: b.settings.HomeOnly, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,

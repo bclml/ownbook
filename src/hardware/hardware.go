@@ -115,6 +115,13 @@ func (w *Watch) Wait() bool {
 	return c.Pace == Light || !c.OnPower || c.Celsius >= tooHot
 }
 
+// Calm reports whether this computer has power and isn't too hot. It is for a
+// computer that helps another, where even a light one is there to work.
+func (w *Watch) Calm() bool {
+	c := w.Now()
+	return c.OnPower && c.Celsius < tooHot
+}
+
 // Choose sets the pace. An empty one goes back to the suggestion.
 func (w *Watch) Choose(p Pace) error {
 	if p != "" && !known(p) {

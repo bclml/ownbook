@@ -38,7 +38,7 @@ func startMachine(t *testing.T, root, homeListen string, m *machine.Machine) *co
 	h := openHouse(t, root)
 	s := must(web.New(h, l.Addr(), web.Options{
 		HomeListen: homeListen, StoreFor: func(name string) string { return filepath.Join(root, "stores", name) },
-		Machine: m,
+		Machine: m, CopyIn: filepath.Join(root, "copy"),
 	}))
 	check(t, s.DoorProblem())
 	server := httptest.NewUnstartedServer(s)

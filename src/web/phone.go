@@ -53,7 +53,7 @@ func (s *Server) phone(mux *http.ServeMux) {
 		return none{}, b.Phone().SetGreeting(half(in.Sound))
 	})
 	act(s, mux, "phone-text", func(ctx context.Context, b *box.Box, in phoneRequest) (none, error) {
-		return none{}, b.Phone().ToText(ctx, in.ID, func(ctx context.Context, samples []byte) (string, error) { return s.ear.Hear(ctx, twice(samples)) })
+		return none{}, b.Phone().ToText(ctx, in.ID, func(ctx context.Context, samples []byte) (string, error) { return s.hear(ctx, b, twice(samples)) })
 	})
 	act(s, mux, "phone-of", func(ctx context.Context, b *box.Box, in phoneRequest) (phoneRequest, error) {
 		number, err := b.Phone().Number(ctx, in.ID)

@@ -118,3 +118,14 @@ function ownbookPhotos() {
   if (news && backupState().plan.folders?.length) $("#safe-now").click();
 }
 $("#free").ontoggle = () => { if ($("#free").open) attempt(null, lookForRoom); };
+
+// The phone's own browser, next to this page.
+$("#browse").onclick = () => inApp.browse();
+$("#browse-box").hidden = !inApp?.browse;
+// The app calls this with a page that someone chose to save while browsing. It
+// says whether it took it.
+function ownbookKeep(url) {
+  if (!page?.ready || $("#app").hidden) return false;
+  attempt(null, async () => { await call("pages-save", { url }); notice("Saved. You find it again with Search."); });
+  return true;
+}

@@ -175,6 +175,7 @@ onSubmit("#link", async (form, { code }) => {
   }
   notice(known ? "Linked, and signed in." : "Linked.");
   if (inApp) await startPhotos();
+  else await askToHelp();
 });
 function askToLink() {
   $("#link-title").textContent = inApp ? "Link to your computer" : "Use your household's box";

@@ -456,6 +456,8 @@ Each part has one of these states:
 | Signed updates, sponsor cards, drive maker | Automatic tests; switched on since 0.1.3 |
 | Hardware room, drive health, pace | Used on one Windows computer |
 | The browser | Used on one Windows 11 computer, and an automatic test there |
+| The browser on a phone | Used on a simulated phone; a real one **next** |
+| Several computers as one box | Automatic tests, and two copies of Ownbook on one computer; real old computers **next** |
 
 **Next:** the two-family trial, then an independent security review before anyone is told to rely on it.
 
@@ -467,6 +469,7 @@ Each part has one of these states:
 - **Changing files:** videos, sound and pictures, many at once. Text in scanned papers can be read and searched.
 - **Maps and books offline:** street maps of a chosen region, and whole websites packed as ZIM files.
 - **Browser:** on Windows, Ownbook is a browser with its own tabs, address bar and downloads, made with the web engine that comes with Windows. Its first tab is Ownbook. Elsewhere it borrows a browser that is installed, with a separate profile; an own one for Mac and Linux is **next**.
+- **Browser on a phone:** the Android app is a browser too, with tabs, favourites and downloads, and Android can use it instead of Chrome. Websites run apart from Ownbook, with cookies of their own. Its menu saves a page in Ownbook. What someone visits stays on the phone. It uses Android's own web engine.
 - **Web pages:** the browser remembers what someone read, so they can find it again. Bank, login and mail pages are left out. Friends can search only what was offered to them.
 - **Music and podcasts,** with playlists that friends may listen to.
 - **Shop:** sell to friends, with downloads, pick-up and opinions that the buyer signs. Payment is arranged between the two people.
@@ -476,7 +479,9 @@ Each part has one of these states:
 
 ### Devices
 - **Checker:** says what a computer, NAS or Raspberry Pi is good for.
-- **Pace:** Ownbook suggests light, standard or full for each computer. Light ones skip big jobs. A stronger computer at home can make smaller videos for a slow box.
+- **Pace:** Ownbook suggests light, standard or full for each computer. Light ones skip big jobs.
+- **Several computers as one box:** any computer at home can help the box with one switch. The box gives each one what it is good at: reading files for search, turning speech into text, making smaller videos, or keeping a second copy of the whole backup, which goes to the one with the most free room. The copy stays locked, and nothing in it is deleted. A helper always asks and the box only answers, so it may be switched off at any time. It sees only the files of the person who linked it.
+- **Who is being backed up now:** the Backup page lists each person and device with its progress. Whoever runs the box sees everyone, others see themselves. It never shows which files.
 - **Drive maker:** writes a stick for a new box on any desktop computer. It offers only removable drives, and checks what it wrote.
 - **System:** for 64-bit and 32-bit PCs and NAS models, and the Raspberry Pi 3, 4 and 5. It keeps two copies of itself, and goes back to the old one if a new one doesn't start.
 - **DOS:** a 32-bit computer can start the system from a folder on its DOS disk, and nothing there is changed. An older one can send files to a box at home. That connection is not encrypted.

@@ -19,6 +19,7 @@ func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
 		whoami greet news versions library library/file library/small library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
 		together upload/folder-news upload/folder-put upload/folder-piece upload/job-next upload/job-piece upload/job-done
+		upload/job-listen upload/copy-list upload/copy-file upload/copy-done upload/progress live
 		upload/ready upload/latest upload/piece upload/finish upload/same
 		helper invite join accept switches remove post unpost post-save react media mail-file voice-message send send-voice young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say

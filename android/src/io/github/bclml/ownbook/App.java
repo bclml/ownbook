@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.webkit.WebView;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,11 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (getProcessName().endsWith(":browser")) {
+            // Websites get cookies and storage of their own, away from Ownbook's page.
+            WebView.setDataDirectorySuffix("browser");
+            return;
+        }
         NotificationManager notes = getSystemService(NotificationManager.class);
         notes.createNotificationChannel(new NotificationChannel(RUNNING, "Ownbook is running", NotificationManager.IMPORTANCE_MIN));
         notes.createNotificationChannel(new NotificationChannel(MESSAGES, "Messages and mail", NotificationManager.IMPORTANCE_DEFAULT));

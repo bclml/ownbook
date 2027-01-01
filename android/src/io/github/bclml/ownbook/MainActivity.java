@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
-import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -35,12 +34,11 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -88,8 +86,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false); // friends' voices
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
-        // Only Ownbook's own page ever loads here; everything else opens in the
-        // browser. So only that page can use the bridge.
+        // Only Ownbook's own page ever loads here; everything else opens in
+        // BrowserActivity. So only that page can use the bridge.
         web.addJavascriptInterface(new Bridge(), "OwnbookApp");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
@@ -137,6 +135,7 @@ public class MainActivity extends Activity {
         visible = true;
         waitForPage(); // it has a new address if it started again
         tellPhotos(); // perhaps allowed in the settings just now
+        keepPage();
     }
 
     @Override
@@ -153,7 +152,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private final Runnable check = this::waitForPage;
+    private final Runnable check = this::waitForPage, keepLater = this::keepPage;
 
     private void waitForPage() {
         root.removeCallbacks(check);
@@ -187,6 +186,24 @@ public class MainActivity extends Activity {
 
     private void tellPhotos() {
         web.evaluateJavascript("if (typeof ownbookPhotos === 'function') ownbookPhotos()", null);
+    }
+
+    /** Saves the page that someone chose to keep in BrowserActivity. Other apps can't write that file. */
+    private void keepPage() {
+        File file = new File(getFilesDir(), BrowserActivity.KEEP);
+        try {
+            String address = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            web.evaluateJavascript("typeof ownbookKeep === 'function' && ownbookKeep(" + JSONObject.quote(address) + ")", done -> {
+                if ("true".equals(done)) {
+                    file.delete();
+                } else if (visible) {
+                    root.removeCallbacks(keepLater);
+                    root.postDelayed(keepLater, 1000); // the page isn't ready yet
+                }
+            });
+        } catch (IOException e) {
+            // there is none
+        }
     }
 
     /** Android asks only a few times. After that, only its settings help. */
@@ -247,7 +264,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static boolean ours(Uri u) {
+    static boolean ours(Uri u) {
         return "http".equals(u.getScheme()) && App.WEB.equals(u.getAuthority());
     }
 
@@ -261,7 +278,7 @@ public class MainActivity extends Activity {
             boolean number = "tel".equals(u.getScheme()); // such as an emergency number
             if (number || "https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
                 try {
-                    startActivity(new Intent(number ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u));
+                    startActivity(number ? new Intent(Intent.ACTION_DIAL, u) : new Intent(Intent.ACTION_VIEW, u, MainActivity.this, BrowserActivity.class));
                 } catch (ActivityNotFoundException e) {
                     say("There is no app to open that.");
                 }
@@ -354,18 +371,6 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
     }
 
-    private static HttpURLConnection fetch(String address) throws IOException {
-        if (!ours(Uri.parse(address))) {
-            throw new IOException("not from here");
-        }
-        HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
-        c.setRequestProperty("Cookie", CookieManager.getInstance().getCookie(App.ORIGIN));
-        if (c.getResponseCode() != 200) {
-            throw new IOException("the box could not give that file");
-        }
-        return c;
-    }
-
     /** Saves something from the library in the phone's Downloads. */
     private void save(String url, String disposition, String kind) {
         say("Saving to Downloads.");
@@ -374,7 +379,7 @@ public class MainActivity extends Activity {
             v.put(MediaStore.Downloads.DISPLAY_NAME, URLUtil.guessFileName(url, disposition, kind));
             v.put(MediaStore.Downloads.IS_PENDING, 1);
             Uri to = null;
-            try (InputStream in = fetch(url).getInputStream()) {
+            try (InputStream in = Sharing.fetch(url).getInputStream()) {
                 to = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 try (OutputStream out = getContentResolver().openOutputStream(to)) {
                     in.transferTo(out);
@@ -398,7 +403,7 @@ public class MainActivity extends Activity {
         public void share(String text, String items) {
             new Thread(() -> {
                 try {
-                    send(text, new JSONArray(items));
+                    Sharing.send(MainActivity.this, text, new JSONArray(items));
                 } catch (Exception e) {
                     say("That could not be shared.");
                 }
@@ -422,6 +427,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void talking(boolean on) {
             startForegroundService(new Intent(MainActivity.this, BoxService.class).setAction(BoxService.TALK).putExtra("on", on));
+        }
+
+        @JavascriptInterface
+        public void browse() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, BrowserActivity.class)));
         }
 
         @JavascriptInterface
@@ -455,43 +465,5 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
             });
         }
-    }
-
-    private void send(String text, JSONArray items) throws Exception {
-        File folder = ShareProvider.folder(this);
-        folder.mkdirs();
-        for (File old : folder.listFiles()) {
-            old.delete();
-        }
-        ArrayList<Uri> files = new ArrayList<>();
-        boolean videos = false;
-        for (int i = 0; i < items.length(); i++) {
-            JSONObject item = items.getJSONObject(i);
-            boolean video = "video".equals(item.getString("kind"));
-            videos |= video;
-            String name = "ownbook-" + (i + 1) + (video ? ".mp4" : ".jpg");
-            try (InputStream in = fetch(App.ORIGIN + "/api/library/shared?id=" + Uri.encode(item.getString("id"))).getInputStream();
-                    OutputStream out = new FileOutputStream(new File(folder, name))) {
-                in.transferTo(out);
-            }
-            files.add(ShareProvider.address(name));
-        }
-        Intent intent = new Intent(files.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
-        intent.setType(files.isEmpty() ? "text/plain" : videos ? (files.size() == 1 ? "video/mp4" : "*/*") : "image/jpeg");
-        intent.putExtra(Intent.EXTRA_TEXT, text);
-        if (files.size() > 1) {
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, files);
-        } else if (files.size() == 1) {
-            intent.putExtra(Intent.EXTRA_STREAM, files.get(0));
-        }
-        if (!files.isEmpty()) {
-            ClipData clip = ClipData.newRawUri("", files.get(0));
-            for (Uri u : files.subList(1, files.size())) {
-                clip.addItem(new ClipData.Item(u));
-            }
-            intent.setClipData(clip);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        }
-        runOnUiThread(() -> startActivity(Intent.createChooser(intent, "Share with")));
     }
 }

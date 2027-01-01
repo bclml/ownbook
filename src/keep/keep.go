@@ -41,6 +41,35 @@ var changing = []string{"section", "recovery.sealed", "ownbook-backup"}
 
 var fixed = regexp.MustCompile(`^(pieces/([0-9a-f]{2})/([0-9a-f]{64})|snapshots/[0-9]{8}T[0-9]{6}\.[0-9]{3}Z-[A-Z2-7]{8})$`)
 
+// Good reports whether a name is a file of a backup folder, and safe as a path.
+func Good(name string) bool { return goodName(name) }
+
+// Save puts a file in a backup folder, complete or not at all.
+func Save(dir, name string, in io.Reader) error {
+	if !goodName(name) {
+		return errors.New("that isn't part of a backup")
+	}
+	return save(filepath.Join(dir, filepath.FromSlash(name)), in, -1)
+}
+
+// Changes reports whether a file must be copied every time.
+func Changes(name string) bool { return slices.Contains(changing, name) }
+
+// Names lists what a complete copy of a folder needs, in the order to copy it:
+// a list of files only goes once everything in it is there.
+func Names(dir string) ([]string, error) {
+	var snapshots, all []string
+	err := names(dir, func(name string) error {
+		if strings.HasPrefix(name, "snapshots/") {
+			snapshots = append(snapshots, name)
+		} else {
+			all = append(all, name)
+		}
+		return nil
+	})
+	return append(append(all, snapshots...), changing...), err
+}
+
 // goodName is the only way a name from outside becomes a path.
 func goodName(name string) bool {
 	if slices.Contains(changing, name) {

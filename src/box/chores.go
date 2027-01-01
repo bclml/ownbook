@@ -165,12 +165,16 @@ func (b *Box) TextIn(ctx context.Context, id string) (string, error) {
 		return "", err
 	}
 	defer in.Close()
+	return textOf(ctx, i.Kind, i.Path(), in)
+}
+
+func textOf(ctx context.Context, kind media.Kind, path string, in io.ReadSeeker) (string, error) {
 	text, err := "", error(nil)
-	switch {
-	case i.Kind == media.Photo:
+	switch kind {
+	case media.Photo:
 		text, err = convert.Text(ctx, in)
-	case i.Kind == media.Document:
-		if text, err = media.Words(i.Path(), in); err != nil || strings.TrimSpace(text) == "" {
+	case media.Document:
+		if text, err = media.Words(path, in); err != nil || strings.TrimSpace(text) == "" {
 			if _, err = in.Seek(0, io.SeekStart); err == nil {
 				text, err = convert.Scanned(ctx, in)
 			}

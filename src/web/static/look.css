@@ -45,6 +45,13 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 .blank svg{width:150px;height:110px;color:var(--tone);stroke-width:2.2}
 .blank b{color:var(--ink);font-size:18px}.blank p{margin:0}
 
+#live{background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:var(--lift);margin:16px 0;max-width:640px}#live h2{margin:0 0 6px}
+#live-list{list-style:none;margin:0;padding:0}#live-list li{display:flex;gap:14px;align-items:center;padding:10px 0}#live-list li>div:last-child{flex:1;min-width:0}#live-list li+li{border-top:1px solid var(--line)}
+#live-list li>div>span:last-child{display:block}#live-list progress{display:block;width:100%;height:10px;margin:6px 0;border:0;border-radius:8px;overflow:hidden;appearance:none;background:var(--line)}#live-list progress::-webkit-progress-bar{background:var(--line)}#live-list progress::-webkit-progress-value{background:var(--tone);transition:width .6s}#live-list progress::-moz-progress-bar{background:var(--tone)}
+#live-list progress:indeterminate{animation:glow 1.4s ease-in-out infinite alternate}@keyframes glow{to{background:var(--tone)}}
+
+#home-devices small{display:block;font-weight:400}
+
 /* Before signing in. */
 #start{max-width:520px;padding:24px 20px 40px}
 #start>section,#start>form{background:var(--card);border-radius:28px;padding:32px;box-shadow:var(--lift)}

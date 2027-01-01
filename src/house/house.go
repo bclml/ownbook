@@ -223,6 +223,9 @@ func (h *House) freePort() uint16 {
 	_, text, _ := net.SplitHostPort(h.opts.Listen)
 	first, _ := strconv.ParseUint(text, 10, 16)
 	port := uint16(first)
+	if port == 0 {
+		return 0 // any free one, each time
+	}
 	for slices.ContainsFunc(h.list.People, func(p Person) bool { return p.Port == port }) {
 		port++
 	}

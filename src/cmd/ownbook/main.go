@@ -51,7 +51,7 @@ type options struct {
 	home                                  home.Home
 	person                                string
 	name, store, to, from, snapshot, path string
-	listen, web, homeListen               string
+	listen, web, homeListen, copyIn       string
 	noBrowser, noTor, system, withParent  bool
 	container, quiet                      bool
 	args                                  []string
@@ -136,6 +136,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.path, "path", "", "file or folder inside the snapshot")
 	flags.StringVar(&o.listen, "listen", defaultListen, "address for friends' boxes (run only)")
 	flags.StringVar(&o.web, "web", defaultWeb, "address of your page (run only)")
+	flags.StringVar(&o.copyIn, "copy-in", "", "folder for the copy of a box that this computer helps, instead of the drive with the most room (run only)")
 	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.quiet, "quiet", false, "do not open your page, and show only the icon next to the clock (run only)")

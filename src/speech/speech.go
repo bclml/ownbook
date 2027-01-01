@@ -171,6 +171,9 @@ func (m *meter) Write(p []byte) (int, error) {
 // What the program writes for sounds that aren't words.
 var noises = regexp.MustCompile(`\[[^\]]*\]|\([^)]*\)|♪`)
 
+// Ready reports whether it can.
+func (e *Ear) Ready() bool { return tools.Find(program) != "" && e.model() != "" }
+
 // Hear turns a short recording into text. It must be a WAV file with one
 // channel of 16000 samples a second; the page makes it so.
 func (e *Ear) Hear(ctx context.Context, wav []byte) (string, error) {

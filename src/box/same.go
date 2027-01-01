@@ -9,6 +9,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/convert"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
 	"github.com/bclml/ownbook/src/same"
 )
@@ -57,13 +58,28 @@ func (h sameHost) PutChanges(ctx context.Context, changes []same.Change) (same.D
 	return h.box.same.Put(ctx, h.device, changes)
 }
 
-// Job is a video that needs a smaller copy, which this box is too slow to make.
+// Job is something a helper does for this box, see team.go.
 type Job struct {
-	ID   string      `json:"id"`
-	File backup.File `json:"file"`
+	ID    string      `json:"id"`
+	Kind  string      `json:"kind,omitempty"`
+	File  backup.File `json:"file"`
+	Of    string      `json:"of,omitempty"`   // the media.Kind of the file
+	Path  string      `json:"path,omitempty"` // its name, which tells how to read it
+	Sound []byte      `json:"sound,omitempty"`
+}
+
+// Done is how a job went. Without what was asked for, it can't be done.
+type Done struct {
+	ID   string        `json:"id"`
+	Kind string        `json:"kind"`
+	File *backup.File  `json:"file"`
+	Fact *library.Fact `json:"fact"`
+	Text string        `json:"text"`
+	OK   bool          `json:"ok"` // with Text
 }
 
 type given struct {
+	kind   string
 	device string
 	until  time.Time
 	pieces map[backup.PieceID]bool
@@ -74,8 +90,39 @@ type jobs struct {
 	given map[string]given
 }
 
-// NextJob gives a linked computer something to do, or nil. It may then read
-// that video, and nothing else.
+// give lets a helper read one file, and nothing else. It reports false if
+// another has it now.
+func (b *Box) give(device, kind string, i *library.Item) bool {
+	b.jobs.mu.Lock()
+	defer b.jobs.mu.Unlock()
+	if b.jobs.given == nil {
+		b.jobs.given = map[string]given{}
+	}
+	for id, g := range b.jobs.given {
+		if g.device == device || time.Now().After(g.until) {
+			delete(b.jobs.given, id) // a computer that asks again has stopped with its last one
+		}
+	}
+	if _, busy := b.jobs.given[i.ID]; busy {
+		return false
+	}
+	g := given{kind, device, time.Now().Add(jobTime), map[backup.PieceID]bool{}}
+	for _, p := range i.File().Pieces {
+		g.pieces[p] = true
+	}
+	b.jobs.given[i.ID] = g
+	return true
+}
+
+// isGiven reports whether a helper works on something now.
+func (b *Box) isGiven(id string) bool {
+	b.jobs.mu.Lock()
+	defer b.jobs.mu.Unlock()
+	g, ok := b.jobs.given[id]
+	return ok && time.Now().Before(g.until)
+}
+
+// NextJob gives a linked computer a video to make smaller, or nil.
 func (b *Box) NextJob(ctx context.Context, device string) (*Job, error) {
 	if convert.Quick(ctx) {
 		return nil, nil // the box is as good at it
@@ -88,32 +135,16 @@ func (b *Box) NextJob(ctx context.Context, device string) (*Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	b.jobs.mu.Lock()
-	defer b.jobs.mu.Unlock()
-	if b.jobs.given == nil {
-		b.jobs.given = map[string]given{}
-	}
-	for id, g := range b.jobs.given {
-		if g.device == device || time.Now().After(g.until) {
-			delete(b.jobs.given, id) // a computer that asks again has stopped with its last one
-		}
-	}
 	for _, i := range l.Videos() {
 		if i.Linked || media.ShownAs(i.Name) != "" && i.Size < bigVideo {
-			continue
-		}
-		if _, busy := b.jobs.given[i.ID]; busy {
 			continue
 		}
 		if _, done := b.smallerVideo(store, i.ID); done {
 			continue
 		}
-		g := given{device, time.Now().Add(jobTime), map[backup.PieceID]bool{}}
-		for _, p := range i.File().Pieces {
-			g.pieces[p] = true
+		if b.give(device, jobVideo, i) {
+			return &Job{ID: i.ID, File: i.File()}, nil
 		}
-		b.jobs.given[i.ID] = g
-		return &Job{i.ID, i.File()}, nil
 	}
 	return nil, nil
 }
@@ -132,16 +163,26 @@ func (b *Box) JobPiece(device string, id backup.PieceID) ([]byte, error) {
 	return b.Piece(id)
 }
 
-// JobDone takes the smaller copy. Without a file, it can't be made.
-func (b *Box) JobDone(device, id string, f *backup.File) error {
+// JobDone takes what a helper made.
+func (b *Box) JobDone(device string, in Done) error {
+	if in.Kind == JobHear {
+		b.Heard(device, in.ID, in.Text, in.OK)
+		return nil
+	}
+	id, f := in.ID, in.File
 	b.jobs.mu.Lock()
 	g, ok := b.jobs.given[id]
 	if ok && g.device == device {
 		delete(b.jobs.given, id)
 	}
 	b.jobs.mu.Unlock()
-	if !ok || g.device != device {
+	if !ok || g.device != device || g.kind != in.Kind {
 		return errors.New("another computer does this now")
+	}
+	b.did(device)
+	if in.Kind != jobVideo {
+		b.learnedBy(in.Kind, id, in.Fact)
+		return nil
 	}
 	i, store, err := b.item(id)
 	if err != nil {

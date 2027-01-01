@@ -139,6 +139,7 @@ function show(moved = true) {
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }
+  if (moved && room === "safe") loadLive().catch(() => {});
   if (moved && (room === "safe" || room === "house")) loadSame().catch(() => {});
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
@@ -177,6 +178,7 @@ function safety() {
   if (page.status.care.problems?.length) return { mood: "worried", text: "Part of your backup can't be read. See below." };
   if (page.status.quiet?.length) return { mood: "worried", text: `${page.status.quiet[0].name} stopped backing up.` };
   if (!neverHappened(page.status.keep.last) && page.status.keep.by) return { mood: "good", text: "Backed up, with a copy at a friend's home." };
+  if (!plan.second && page.status.copyAt) return { mood: "good", text: `Backed up, with a copy on ${page.status.copyAt.name}.` };
   if (!plan.second || neverHappened(last.secondCopy)) return { mood: "", text: "Backed up, but only on one drive." };
   return { mood: "good", text: "Backed up on two drives." };
 }
@@ -333,7 +335,7 @@ function drawHouse() {
     $("#home-devices").replaceChildren(...home.devices.map((d) => {
       const remove = el("button", { type: "button", className: "quiet danger", textContent: "Remove" });
       remove.onclick = () => attempt(remove, async () => { await call("home-remove", { id: d.id }); await refresh(); });
-      return el("li", {}, el("span", {}, d.name), remove);
+      return el("li", {}, el("span", {}, d.name, el("small", { className: "small", textContent: whatItDoes(d.id) })), remove);
     }));
   }
   $("#home-only").checked = page.status.homeOnly;

@@ -137,6 +137,8 @@ type Box struct {
 	dos       *dos.Service
 	same      *same.Book
 	jobs      jobs
+	team      team
+	live      live
 	stopBatch context.CancelFunc
 	oldLock   sync.Mutex
 	oldCopy   older.Progress
@@ -172,8 +174,8 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, collectedFor: map[string]int{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
-		moveNow: make(chan struct{}, 1),
-		met:     map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
+		moveNow: make(chan struct{}, 1), team: newTeam(),
+		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	if err := b.afterReplacing(); err != nil {
 		return nil, err

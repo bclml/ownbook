@@ -35,7 +35,8 @@ type Plan struct {
 	Hours   int              `json:"hours"`
 	Last    box.BackupResult `json:"last"`
 	Pass    string           `json:"pass,omitempty"`
-	Helping bool             `json:"helping,omitempty"` // with big jobs, see together.go
+	Helping bool             `json:"helping,omitempty"` // the box, see helping.go
+	Copy    string           `json:"copy,omitempty"`    // folder with a copy of the whole backup
 	// Leaving lists files, by folder, that may be removed here, see free.go.
 	Leaving map[string][]string `json:"leaving,omitempty"`
 }
@@ -58,8 +59,7 @@ type Agent struct {
 	ctx    context.Context
 	tasks  sync.WaitGroup
 	one    sync.Mutex // one backup or import at a time
-	// Idle says whether this computer has time for big jobs.
-	Idle func() bool
+	able   Able
 
 	mu       sync.Mutex
 	plans    map[string]*Plan // by person
@@ -72,9 +72,9 @@ type Agent struct {
 }
 
 // Start loads the plans and begins backing up when they are due.
-func Start(dir string, remote *homelink.Remote, idle func() bool) (*Agent, error) {
+func Start(dir string, remote *homelink.Remote, able Able) (*Agent, error) {
 	a := &Agent{
-		Idle: idle,
+		able: able,
 		dir:  dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, done: map[string]*backup.Meter{}, tried: map[string]time.Time{},
 		waiting: map[string]string{}, imported: map[string]*box.ImportResult{}, freeing: map[string]*Freeing{},
 	}
@@ -87,7 +87,9 @@ func Start(dir string, remote *homelink.Remote, idle func() bool) (*Agent, error
 	}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	a.tasks.Go(a.loop)
-	a.tasks.Go(a.jobs)
+	a.tasks.Go(func() { a.each(a.listen) })
+	a.tasks.Go(func() { a.each(a.work) })
+	a.tasks.Go(func() { a.each(a.keep) })
 	return a, nil
 }
 
@@ -273,6 +275,7 @@ func (a *Agent) run(person string) {
 	a.mu.Lock()
 	a.done[person] = meter
 	a.mu.Unlock()
+	defer a.tell(person, meter)()
 	for _, folder := range folders {
 		if _, previous, err := a.previous(person, folder); err == nil {
 			meter.Expect(a.ctx, folder, previous)
@@ -298,6 +301,34 @@ func (a *Agent) run(person string) {
 		a.mu.Lock()
 		a.waiting[person] = err.Error()
 		a.mu.Unlock()
+	}
+}
+
+// tell lets the box show how far this backup is, until the returned function
+// is called. An older box doesn't know this, which is fine.
+func (a *Agent) tell(person string, meter *backup.Meter) (end func()) {
+	pass := a.pass(person)
+	say := func(over bool) {
+		ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+		defer cancel()
+		_ = a.remote.Call(ctx, "upload/progress", pass, map[string]any{"done": meter.Progress(), "over": over}, nil)
+	}
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			say(false)
+			select {
+			case <-stop:
+				return
+			case <-time.After(3 * time.Second):
+			}
+		}
+	}()
+	return func() {
+		close(stop)
+		<-stopped
+		say(true)
 	}
 }
 
