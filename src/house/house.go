@@ -44,11 +44,16 @@ type Person struct {
 	Moved       bool   `json:"moved,omitempty"` // lives on another box now
 	Port        uint16 `json:"port"`
 	Fingerprint string `json:"fingerprint,omitempty"`
+	// Adult is who approves a young person's new friends.
+	Adult string `json:"adult,omitempty"`
 }
 
 type list struct {
 	People []Person             `json:"people"`
 	Joins  map[string]time.Time `json:"joins"` // expiry, by hash of the code
+	// Young says which of those codes are for a young person, and whose care
+	// they are in.
+	Young map[string]string `json:"young,omitempty"`
 }
 
 // House is the people who share a box, and their running sections.
@@ -159,7 +164,7 @@ func (h *House) save() error {
 func (h *House) change(edit func(*list) error) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins)}
+	before := list{slices.Clone(h.list.People), maps.Clone(h.list.Joins), maps.Clone(h.list.Young)}
 	err := edit(&h.list)
 	if err == nil {
 		err = h.save()
@@ -216,8 +221,8 @@ func joinHash(code string) string {
 }
 
 // JoinCode lets one more person have a section. Only whoever runs the box can
-// make one.
-func (h *House) JoinCode(by string) (string, error) {
+// make one. With young set, they will approve that person's new friends.
+func (h *House) JoinCode(by string, young bool) (string, error) {
 	code := rand.Text()
 	return code, h.change(func(l *list) error {
 		p, err := l.find(by)
@@ -228,10 +233,17 @@ func (h *House) JoinCode(by string) (string, error) {
 			return errors.New("only the person who runs this box can let others join")
 		}
 		maps.DeleteFunc(l.Joins, func(_ string, until time.Time) bool { return time.Now().After(until) })
+		maps.DeleteFunc(l.Young, func(hash, _ string) bool { _, ok := l.Joins[hash]; return !ok })
 		if len(l.Joins)+len(l.People) >= maxPeople {
 			return errors.New("this box is full")
 		}
 		l.Joins[joinHash(code)] = time.Now().Add(joinLife).UTC()
+		if young {
+			if l.Young == nil {
+				l.Young = map[string]string{}
+			}
+			l.Young[joinHash(code)] = by
+		}
 		return nil
 	})
 }
@@ -303,9 +315,10 @@ func (h *House) enter(join, password string, fill func(home.Home) error) (string
 			}
 		}
 		l.People = append(l.People, Person{
-			ID: id, Name: who.Contact().Name(), Runner: len(l.People) == 0, Port: h.freePort(), Fingerprint: fingerprint,
+			ID: id, Name: who.Contact().Name(), Runner: len(l.People) == 0, Port: h.freePort(), Fingerprint: fingerprint, Adult: l.Young[joinHash(join)],
 		})
 		delete(l.Joins, joinHash(join))
+		delete(l.Young, joinHash(join))
 		return nil
 	})
 }
@@ -346,6 +359,7 @@ func (h *House) start(p Person, open home.Home) error {
 		return err
 	}
 	opts.Listen = net.JoinHostPort(host, fmt.Sprint(p.Port))
+	opts.Young = p.Adult != ""
 	b, err := box.Start(open, opts)
 	if err != nil {
 		return err
@@ -378,6 +392,11 @@ func (h *House) MoveOut(ctx context.Context, id, password, dir string) error {
 	}
 	if p.Moved {
 		return errors.New("this section has already moved")
+	}
+	for _, other := range h.People() {
+		if other.Adult == id {
+			return fmt.Errorf("you approve new friends for %s; stop that in Settings first", other.Name)
+		}
 	}
 	// Stop first, so that no message arrives after the copy is made.
 	if err := h.stop(id); err != nil {

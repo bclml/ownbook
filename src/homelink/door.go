@@ -3,6 +3,7 @@ package homelink
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -40,6 +41,8 @@ type Device struct {
 type doorState struct {
 	On      bool     `json:"on"`
 	Devices []Device `json:"devices"`
+	// First is the hash of the code made by Prepare, until it is used.
+	First string `json:"first,omitempty"`
 }
 
 // Door is where a box lets in computers at home. It is shut until opened.
@@ -79,7 +82,7 @@ func NewDoor(dir, listen string, handler http.Handler) (*Door, error) {
 func (d *Door) change(edit func(*doorState) error) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	next := doorState{d.state.On, slices.Clone(d.state.Devices)}
+	next := doorState{d.state.On, slices.Clone(d.state.Devices), d.state.First}
 	if err := edit(&next); err != nil {
 		return err
 	}
@@ -251,13 +254,20 @@ func (d *Door) link(w http.ResponseWriter, r *http.Request, pin string) {
 	d.mu.Lock()
 	until, ok := d.tokens[in.Token]
 	delete(d.tokens, in.Token) // works once, whatever happens next
+	first := d.state.First != "" && subtle.ConstantTimeCompare([]byte(hashToken(in.Token)), []byte(d.state.First)) == 1
 	d.mu.Unlock()
-	if !ok || time.Now().After(until) {
+	if !first && (!ok || time.Now().After(until)) {
 		http.Error(w, "this code was used already, or is too old", http.StatusForbidden)
 		return
 	}
 	if err := d.change(func(s *doorState) error {
 		s.Devices = slices.DeleteFunc(s.Devices, func(v Device) bool { return v.ID == pin })
+		if first {
+			if s.First == "" { // someone else was quicker
+				return errors.New("used already")
+			}
+			s.First = ""
+		}
 		s.Devices = append(s.Devices, Device{ID: pin, Name: cleanName(in.Name), Added: time.Now().UTC()})
 		return nil
 	}); err != nil {

@@ -21,6 +21,7 @@ type settings struct {
 	Friends map[string]*friend    `json:"friends"`          // by fingerprint
 	Invites map[string]openInvite `json:"invites"`          // by token
 	Passes  map[string]string     `json:"passes,omitempty"` // hashes, by linked computer
+	Asking  map[string]*friend    `json:"asking,omitempty"` // wait for an adult, by fingerprint
 }
 
 // BackupPlan says what to back up, where to, and how often.

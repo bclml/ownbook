@@ -1,0 +1,13 @@
+#!/bin/sh
+# Write-protects a disk unless it is the stick. The stick is known by the
+# label of its system part; when in doubt, the disk is protected.
+name=${1##*/}
+disk=$name
+[ -e "/sys/class/block/$name/partition" ] && disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/$name")")")
+for part in /sys/class/block/"$disk"/"$disk"*; do
+  [ -e "$part/partition" ] || continue
+  if [ "$(blkid -p -s LABEL -o value "/dev/${part##*/}" 2>/dev/null)" = ownbook-system ]; then
+    exit 0
+  fi
+done
+exec blockdev --setro "/dev/$name"

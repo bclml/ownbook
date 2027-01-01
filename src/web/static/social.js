@@ -151,8 +151,26 @@ function drawLetters() {
   if (!page.mail.length) $("#mailbox").replaceChildren(el("p", { textContent: "No mail yet." }));
 }
 
+// drawApprovals shows friends who wait for an adult, to both sides.
+function drawApprovals() {
+  const adult = page.people.find((p) => p.id === page.people.find((q) => q.id === page.person)?.adult);
+  $("#adult-note").hidden = !adult;
+  if (adult) $("#adult-note").textContent = `${adult.name} approves your new friends. They see each new friend's name, but not your messages or posts.`;
+  $("#asking").replaceChildren(...page.asking.map((a) => el("li", {}, a.name + " ", el("span", { className: "small", textContent: "Waiting for approval" }))));
+  $("#approve").hidden = !page.approve.length;
+  $("#approve-list").replaceChildren(...page.approve.map((a) => {
+    const answer = (text, yes) => {
+      const button = el("button", { type: "button", className: yes ? "" : "quiet danger", textContent: text });
+      button.onclick = () => attempt(button, async () => { await call("young-answer", { young: a.young, friend: a.id, yes }); await refresh(); });
+      return button;
+    };
+    return el("li", {}, el("span", {}, `${a.youngName} wants to add ${a.name} `), answer("Approve", true), answer("Turn away", false));
+  }));
+}
+
 // drawFriends draws each friend with the switches for what they may do.
 function drawFriends() {
+  drawApprovals();
   const open = new Set([...document.querySelectorAll(".friend details[open]")].map((d) => d.dataset.key));
   $("#people").replaceChildren(...page.friends.map((f) => {
     const switches = el("div", {}, ...page.features.map((name) => checkbox(featureNames[name], "feature", name, Boolean(f.switches[name]))));

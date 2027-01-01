@@ -89,7 +89,7 @@ func (s *Server) people(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/places", s.places)
 	handle(mux, "setup", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
 		if homelink.Marked(r.Context()) {
-			if len(s.house.People()) == 0 {
+			if len(s.house.People()) == 0 && s.machine == nil {
 				return entered{}, errors.New("set up the box on its own computer first")
 			}
 			in.Store = s.storeFor(in.Name)
@@ -152,9 +152,21 @@ func (s *Server) people(mux *http.ServeMux) {
 		return none{}, nil
 	})
 
-	act(s, mux, "join-code", func(ctx context.Context, _ *box.Box, _ none) (entered, error) {
-		code, err := s.house.JoinCode(signedIn(ctx))
+	act(s, mux, "join-code", func(ctx context.Context, _ *box.Box, in struct {
+		Young bool `json:"young"`
+	}) (entered, error) {
+		code, err := s.house.JoinCode(signedIn(ctx), in.Young)
 		return entered{Code: code}, err
+	})
+	act(s, mux, "young-answer", func(ctx context.Context, _ *box.Box, in struct {
+		Young  string `json:"young"`
+		Friend string `json:"friend"`
+		Yes    bool   `json:"yes"`
+	}) (none, error) {
+		return none{}, s.house.Answer(signedIn(ctx), in.Young, in.Friend, in.Yes)
+	})
+	act(s, mux, "grown-up", func(ctx context.Context, _ *box.Box, in named) (none, error) {
+		return none{}, s.house.GrownUp(signedIn(ctx), in.ID)
 	})
 	act(s, mux, "password", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
 		return none{}, s.house.ChangePassword(signedIn(ctx), in.Old, in.Password)

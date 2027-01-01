@@ -1,0 +1,3 @@
+# Write-protects every disk, and every part of one, the moment it is found,
+# except the stick. See protect-disk. This also runs while the system starts.
+ACTION=="add", SUBSYSTEM=="block", KERNEL!="loop*|ram*|zram*|dm-*|md*|sr*", RUN+="/usr/local/lib/ownbook/protect-disk $env{DEVNAME}"

@@ -18,14 +18,14 @@ func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
 		whoami versions library library/file library/small snapshot piece computer-pass
 		upload/ready upload/latest upload/piece upload/finish
-		helper invite join accept switches remove post unpost media send`) {
+		helper invite join accept switches remove post unpost media send young-answer grown-up`) {
 		fromHome["/api/"+name] = true
 	}
 }
 
 // device serves a linked computer, whose connection was already checked.
 func (s *Server) device(w http.ResponseWriter, r *http.Request) {
-	if !fromHome[r.URL.Path] {
+	if !fromHome[r.URL.Path] && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
 		answer(w, http.StatusForbidden, map[string]string{"error": "that only works on the computer the box runs on"})
 		return
 	}
@@ -41,7 +41,7 @@ type homeStatus struct {
 
 // homeStatus is only for whoever runs the box.
 func (s *Server) homeStatus(ctx context.Context) *homeStatus {
-	if homelink.Marked(ctx) || !s.runner(ctx) {
+	if s.elsewhere(ctx) || !s.runner(ctx) {
 		return nil
 	}
 	on, devices := s.door.Status()

@@ -7,11 +7,14 @@ import (
 	"net"
 	"net/http"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/tor"
 	"github.com/bclml/ownbook/src/web"
@@ -36,7 +39,15 @@ func runBox(ctx context.Context, o options) error {
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
-	page, err := web.New(people, listener.Addr(), web.Options{HomeListen: o.homeListen})
+	pageOptions := web.Options{HomeListen: o.homeListen}
+	if o.system {
+		if pageOptions.Machine, err = startMachine(o); err != nil {
+			return errors.Join(err, people.Close(), listener.Close())
+		}
+		pageOptions.StoreFor = web.StoreIn(o.home.Path("backups"))
+		o.noBrowser = true
+	}
+	page, err := web.New(people, listener.Addr(), pageOptions)
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
@@ -71,4 +82,29 @@ func openBrowser(url string) {
 	if cmd := exec.Command(name, args...); cmd.Start() == nil {
 		go cmd.Wait()
 	}
+}
+
+func startMachine(o options) (*machine.Machine, error) {
+	computer, err := machine.ThisComputer()
+	if err != nil {
+		return nil, err
+	}
+	return machine.Start(o.home.Path(""), computer)
+}
+
+// preparedFolder is where the Ownbook system looks for it on the stick.
+const preparedFolder = "ownbook-first-start"
+
+func prepare(_ context.Context, o options) error {
+	if o.to == "" {
+		return errors.New("-to is required: the drive letter or folder of the USB stick")
+	}
+	code, err := homelink.Prepare(filepath.Join(o.to, preparedFolder))
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(o.out, "The stick is ready. Keep this code, and don't share it:\n\n%s\n\n", code)
+	fmt.Fprintln(o.out, "Start the NAS from the stick. Then open Ownbook on this computer, choose")
+	fmt.Fprintln(o.out, "\"Use my household's box\", and enter the code.")
+	return nil
 }

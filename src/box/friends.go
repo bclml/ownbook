@@ -134,16 +134,26 @@ func (b *Box) add(c identity.Contact, code invite.Code, s share.Switches, also f
 	card := code.Card
 	card.Endpoints = netinfo.Clean(card.Endpoints, identity.Overlay)
 	card.Helpers = cleanHelpers(card.Helpers)
-	f := &friend{Card: card, Switches: s.Clone(), Secret: code.Token}
+	f, asking := &friend{Card: card, Switches: s.Clone(), Secret: code.Token}, false
 	if err := b.change(func(st *settings) error {
 		if also != nil {
 			if err := also(st); err != nil {
 				return err
 			}
 		}
+		if _, known := st.Friends[id]; b.young && !known {
+			if len(st.Asking) >= maxInvites {
+				return errors.New("too many friends are waiting for approval")
+			}
+			if st.Asking == nil {
+				st.Asking = map[string]*friend{}
+			}
+			st.Asking[id], asking = f, true
+			return nil
+		}
 		st.Friends[id] = f
 		return nil
-	}); err != nil {
+	}); err != nil || asking {
 		return err
 	}
 	defer b.Wake()

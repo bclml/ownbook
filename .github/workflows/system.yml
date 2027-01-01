@@ -1,0 +1,37 @@
+name: system
+on:
+  push:
+    paths: [scripts/system/**, tests/system/**, src/machine/**, src/olddisks/**, src/homelink/**, .github/workflows/system.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: CGO_ENABLED=0 go build -trimpath -o ownbook ./src/cmd/ownbook
+      - name: Install the tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk \
+            grub-pc-bin grub-efi-amd64-bin grub2-common qemu-system-x86 ovmf mdadm lvm2 btrfs-progs
+      - name: Build the stick
+        run: sudo scripts/system/build.sh ownbook stick.img
+      - name: Make the disks of an old NAS
+        run: sudo bash tests/system/old_nas.sh disks
+      - name: Prepare the stick
+        run: |
+          mkdir fat
+          sudo mount -o loop,offset=1048576,sizelimit=536870912 stick.img fat
+          sudo ./ownbook prepare -to fat | grep '^ownbook-home:' > code
+          sudo umount fat
+      - name: Turn the old NAS into a box
+        run: sudo python3 tests/system/turn_nas_into_box.py ./ownbook stick.img disks "$(cat code)"
+      - name: What the machine said
+        if: always()
+        run: tail -n 150 machine.log || true

@@ -35,7 +35,11 @@ Or use the backup by itself:
   ownbook restore  -store DIR -to DIR [-snapshot ID] [-path PATH]
   ownbook recover  -store DIR                  get your identity back with the printed code
 
-Every command also accepts -home DIR, the folder that holds your identity.
+Before changing the system of a NAS or another computer:
+  ownbook old-disks                            keep an exact copy of its disks
+  ownbook prepare  -to DIR                     get a USB stick with the Ownbook system ready
+
+The backup commands also accept -home DIR, the folder that holds your identity.
 If several people share this box, add -person NAME.
 `
 
@@ -44,7 +48,7 @@ type options struct {
 	person                                string
 	name, store, to, from, snapshot, path string
 	listen, web, homeListen               string
-	noBrowser, noTor                      bool
+	noBrowser, noTor, system              bool
 	args                                  []string
 	in                                    io.Reader
 	out                                   io.Writer
@@ -64,9 +68,12 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		fmt.Fprint(out, usage)
 		return nil
 	}
+	if args[0] == "old-disks" {
+		return oldDisks(ctx, args[1:], in, out)
+	}
 	commands := map[string]func(context.Context, options) error{
 		"setup": setup, "backup": doBackup, "list": list, "copy": doCopy,
-		"run": runBox, "check": check, "repair": repair, "restore": restore, "recover": recoverIdentity,
+		"run": runBox, "prepare": prepare, "check": check, "repair": repair, "restore": restore, "recover": recoverIdentity,
 	}
 	command, ok := commands[args[0]]
 	if !ok {
@@ -87,12 +94,13 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
 	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
+	flags.BoolVar(&o.system, "system", false, "this is the Ownbook system for a NAS (run only)")
 	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
 	o.args = flags.Args()
-	if o.store == "" && args[0] != "run" {
+	if o.store == "" && args[0] != "run" && args[0] != "prepare" {
 		return errors.New("-store is required")
 	}
 	if len(o.args) > 0 && args[0] != "backup" {
@@ -102,7 +110,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	if o.home, err = home.At(dir); err != nil {
 		return err
 	}
-	if !o.home.Ready() && args[0] != "run" && args[0] != "setup" && args[0] != "recover" {
+	if !o.home.Ready() && args[0] != "run" && args[0] != "prepare" && args[0] != "setup" && args[0] != "recover" {
 		if err := o.signIn(); err != nil {
 			return err
 		}

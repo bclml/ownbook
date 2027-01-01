@@ -1,0 +1,52 @@
+#!/bin/bash
+# Opens the box's own storage at /srv/ownbook: first on the stick, and later
+# on the disks that package machine made into storage.
+set -euo pipefail
+stick=/run/ownbook/stick
+home=/srv/ownbook
+mkdir -p "$stick" "$home"
+system=$(findmnt --noheadings --output SOURCE /)
+parent=/dev/$(lsblk --noheadings --output PKNAME "$system" | head -1)
+part=${system%2}3 # the third part of the stick
+if [ ! -e /etc/ownbook-grown ]; then
+  # Use the whole stick. Only its last part grows.
+  echo ', +' | sfdisk --quiet --no-reread --force -N 3 "$parent" || true
+  partx --update "$parent" || true
+  touch /etc/ownbook-grown
+fi
+e2fsck -p "$part" || [ $? -le 1 ]
+resize2fs "$part" >/dev/null 2>&1 || true
+mount -o noatime "$part" "$stick"
+mkdir -p "$stick/home"
+
+# What "ownbook prepare" left for the first start. It is taken only once.
+first=/boot/stick/ownbook-first-start
+if [ -d "$first" ] && [ ! -e "$stick/home/computer.key" ] && [ ! -e "$stick/moved-to" ]; then
+  cp "$first/computer.key" "$first/computers.json" "$stick/home/"
+  sync
+  rm /boot/stick/ownbook-first-start/computer.key /boot/stick/ownbook-first-start/computers.json
+  sync
+fi
+
+if [ ! -e "$stick/moved-to" ]; then
+  mount --bind "$stick/home" "$home"
+  exit 0
+fi
+
+# From here on the box lives on its disks. If they are missing, stop: starting
+# with the old files on the stick would bring back an old version of the box.
+id=$(cat "$stick/moved-to")
+mapfile -t disks < <(blkid -t UUID="$id" -o device)
+[ ${#disks[@]} -gt 0 ] || { echo "Ownbook's disks are not connected."; exit 1; }
+for d in "${disks[@]}"; do blockdev --setrw "$d"; btrfs device scan "$d" >/dev/null; done
+mount -o noatime UUID="$id" "$home" || {
+  echo "One of Ownbook's disks is missing or failing. Using the others."
+  mount -o noatime,degraded UUID="$id" "$home"
+}
+if [ ! -e "$home/.moved" ]; then
+  # A power cut here only means copying again.
+  cp -a "$stick/home/." "$home/"
+  sync
+  touch "$home/.moved"
+  sync
+fi

@@ -1,0 +1,16 @@
+[Unit]
+Description=Ownbook
+Requires=ownbook-storage.service
+After=ownbook-storage.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ownbook run -system -home /srv/ownbook
+Restart=always
+RestartSec=5
+TimeoutStopSec=5min
+StandardOutput=null
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -28,6 +28,9 @@ type page struct {
 	Waiting  int             `json:"waiting"`
 	Remote   bool            `json:"remote"` // seen from a linked computer
 	Home     *homeStatus     `json:"home,omitempty"`
+	Machine  bool            `json:"machine"` // can change this machine
+	Asking   []box.Asking    `json:"asking"`  // my new friends who wait for an adult
+	Approve  []house.Waiting `json:"approve"` // young people's new friends, for me to approve
 }
 
 type codeText struct {
@@ -171,10 +174,19 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
+	asking, err := b.Asking()
+	if err != nil {
+		return page{}, err
+	}
+	approve, err := s.house.Waiting(person)
+	if err != nil {
+		return page{}, err
+	}
 	t := b.Talk()
 	return page{
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
 		Feed: t.Feed(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
-		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx),
+		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
+		Asking: asking, Approve: approve,
 	}, nil
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/web"
 )
 
@@ -26,10 +27,17 @@ type computer struct {
 // startComputer runs Ownbook's page with a browser signed in to it.
 func startComputer(t *testing.T, root, homeListen string) *computer {
 	t.Helper()
+	return startMachine(t, root, homeListen, nil)
+}
+
+// startMachine does the same for the Ownbook system, which has no screen.
+func startMachine(t *testing.T, root, homeListen string, m *machine.Machine) *computer {
+	t.Helper()
 	l := must(net.Listen("tcp", "127.0.0.1:0"))
 	h := openHouse(t, root)
 	s := must(web.New(h, l.Addr(), web.Options{
 		HomeListen: homeListen, StoreFor: func(name string) string { return filepath.Join(root, "stores", name) },
+		Machine: m,
 	}))
 	check(t, s.DoorProblem())
 	server := httptest.NewUnstartedServer(s)

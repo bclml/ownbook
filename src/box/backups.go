@@ -137,8 +137,9 @@ func (b *Box) exclusive(do func() error) error {
 }
 
 // BackUp backs up friends and messages and every chosen folder, then updates the second copy. Anything
-// that goes wrong is recorded for the owner to see.
-func (b *Box) BackUp(ctx context.Context) error {
+// that goes wrong is recorded for the owner to see. Once names more folders,
+// for this time only.
+func (b *Box) BackUp(ctx context.Context, once ...string) error {
 	return b.exclusive(func() error {
 		b.mu.Lock()
 		plan, result := b.settings.Backup, BackupResult{SecondCopy: b.settings.Last.SecondCopy}
@@ -158,7 +159,7 @@ func (b *Box) BackUp(ctx context.Context) error {
 			if err := b.home.Pack(store); err != nil {
 				note("Friends and messages: %v", err)
 			}
-			for _, folder := range plan.Folders {
+			for _, folder := range slices.Concat(plan.Folders, once) {
 				snap, err := store.Backup(ctx, folder)
 				if err != nil {
 					note("%s: %v", folder, err)

@@ -60,6 +60,7 @@ async function refresh() {
   drawLetters();
   drawFriends();
   drawHouse();
+  drawMachine();
   show(entering);
 }
 
@@ -216,15 +217,27 @@ onSubmit("#restore", async (_, { id, path, into }) => {
   notice(`Restored ${countFiles(result.files)}.` + (result.problems.length ? ` Not restored: ${result.problems.join("; ")}` : ""));
 });
 
+// grownUp lets the adult who looks after an account stop approving friends.
+function grownUp(person) {
+  if (!person.adult || person.adult !== page.person) return [];
+  const button = el("button", { type: "button", className: "quiet", textContent: "Stop approving friends" });
+  button.onclick = () => {
+    if (!confirm(`${person.name} will add friends without your approval. Go on?`)) return;
+    attempt(button, async () => { await call("grown-up", { id: person.id }); await refresh(); });
+  };
+  return [button];
+}
+
 // drawHouse draws the people and computers that share this box.
 function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
-    el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name)));
+    el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name, ...grownUp(p))));
   $("#runner-only").hidden = !page.people.find((p) => p.id === page.person)?.runner;
   const home = page.home;
   $("#home-computers").hidden = !home;
   if (home) {
     $("#home-on").checked = home.on;
+    $("#home-on").disabled = Boolean(page.remote); // or it would lock itself out
     $("#home-code").hidden = !home.on;
     if (!home.on) $("#home-code-box").hidden = true;
     $("#home-devices").replaceChildren(...home.devices.map((d) => {
@@ -249,7 +262,7 @@ $("#home-code").onclick = (event) => attempt(event.target, async () => {
   $("#home-code-box").hidden = false;
 });
 $("#make-join").onclick = (event) => attempt(event.target, async () => {
-  $("#join-made").textContent = (await call("join-code", {})).code;
+  $("#join-made").textContent = (await call("join-code", { young: $("#join-young").checked })).code;
   $("#join-made").hidden = $("#join-help").hidden = false;
 });
 $("#helper").onchange = (event) => attempt(null, async () => { await call("helper", { on: event.target.checked }); await refresh(); });

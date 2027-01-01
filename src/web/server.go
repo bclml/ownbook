@@ -18,6 +18,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/places"
 )
 
@@ -44,6 +45,7 @@ type Server struct {
 
 	doorProblem error
 	storeFor    func(person string) string
+	machine     *machine.Machine // nil except on the Ownbook system
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -52,6 +54,8 @@ type Options struct {
 	// StoreFor chooses the backup folder of someone who joins from another
 	// computer, and so cannot choose one here.
 	StoreFor func(person string) string
+	// Machine is set on the Ownbook system, which is run from another computer.
+	Machine *machine.Machine
 }
 
 // New prepares the page for the people who share a box.
@@ -60,7 +64,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if !ok || !tcp.IP.IsLoopback() {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
 	}
-	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port)}
+	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	files, err := fs.Sub(static, "static")
 	if err != nil {
@@ -73,6 +77,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.athome(mux)
 	s.library(mux)
 	s.uploads(mux)
+	s.machineActions(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {
@@ -111,7 +116,11 @@ func (s *Server) Close() error {
 		u.agent.Close()
 	}
 	s.tasks.Wait()
-	return errors.Join(err, s.house.Close())
+	err = errors.Join(err, s.house.Close())
+	if s.machine != nil { // last, because sections read the old folders
+		err = errors.Join(err, s.machine.Close())
+	}
+	return err
 }
 
 func (s *Server) matches(key string) bool {

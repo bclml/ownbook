@@ -163,6 +163,18 @@ func (b browser) do(path string, in, out any) error {
 	return json.Unmarshal(data, out)
 }
 
+func (b browser) read(path string, out any) error {
+	res, err := b.http.Get(b.base + "/api/" + path)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return errors.New(res.Status)
+	}
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
 func TestOwnersPage(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

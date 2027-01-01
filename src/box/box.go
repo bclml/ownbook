@@ -26,6 +26,7 @@ type Options struct {
 	STUN   string // service that reports this box's public address; empty to skip
 	Onions Onions // last way to find friends; nil to go without
 	Logger *slog.Logger
+	Young  bool // an adult approves new friends
 	// Every is how often to exchange messages with friends.
 	Every time.Duration
 }
@@ -61,6 +62,7 @@ type Box struct {
 	helpers   map[string]*helper   // by friend
 	busy      bool                 // a backup or restore is running
 	imported  *ImportResult
+	young     bool // new friends need approval
 
 	shelf   shelf
 	servers map[string]*serverState // by folder
@@ -89,7 +91,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
-		settings: s, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
+		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1),
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}

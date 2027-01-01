@@ -39,13 +39,13 @@ func TestRoommateMovesOut(t *testing.T) {
 	if _, _, err := shared.Add("Ben", in("ben-store"), "ben's password", "guess"); err == nil {
 		t.Fatal("joined without a code")
 	}
-	join := must(shared.JoinCode(runner))
+	join := must(shared.JoinCode(runner, false))
 	ben, paper, err := shared.Add("Ben", in("ben-store"), "ben's password", join)
 	check(t, err)
 	if _, _, err := shared.Add("Eve", in("eve-store"), "eve's password", join); err == nil {
 		t.Fatal("a join code worked twice")
 	}
-	if _, err := shared.JoinCode(ben); err == nil {
+	if _, err := shared.JoinCode(ben, false); err == nil {
 		t.Fatal("only the runner may let people in")
 	}
 
