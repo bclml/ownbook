@@ -25,6 +25,9 @@
 # grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin.
 # For arm64 instead of grub: curl gpg
 set -euo pipefail
+# Nobody else sees what is mounted here. Otherwise a service that starts
+# meanwhile can keep a copy of it, and then the parts can't be checked.
+[ -n "${OWN_MOUNTS:-}" ] || OWN_MOUNTS=1 exec unshare --mount --propagation private /bin/bash "$0" "$@"
 arch=${ARCH:-amd64}
 program=$(realpath "$1"); image=$(realpath -m "$2")
 here=$(dirname "$(realpath "$0")")
@@ -166,6 +169,9 @@ if [ "$arch" = i386 ]; then
   { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$dos/OWNBOOK.SED"
 fi
 umount "$work/root"
+for p in /proc/[0-9]*; do # says what would be in the way
+  if grep -qs "${loop}p2 " "$p/mountinfo"; then echo "still used by $(tr '\0' ' ' <"$p/cmdline") ($p)" >&2; fi
+done
 e2fsck -fp "${loop}p2" || [ $? -le 1 ]
 # It is called ownbook-new until it is in its place and was checked.
 cp --sparse=always "${loop}p2" "$image.slot"
