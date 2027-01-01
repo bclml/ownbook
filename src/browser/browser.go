@@ -101,6 +101,9 @@ func newWindow(sink Sink, home string) *Window {
 	return &Window{sink: sink, done: make(chan struct{}), waiting: map[int]chan answer{}, tabs: map[string]*tab{}, files: map[string]string{}, home: home}
 }
 
+// HasOwn reports whether Ownbook can be a browser of its own here.
+func HasOwn() bool { return own() }
+
 // Own reports whether this is Ownbook's own browser, and not a borrowed one.
 func (w *Window) Own() bool { return w.own != nil }
 

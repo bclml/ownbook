@@ -14,6 +14,7 @@ import (
 	"github.com/bclml/ownbook/src/browser"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/pages"
+	"github.com/bclml/ownbook/src/startup"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/webpage"
 )
@@ -123,9 +124,10 @@ func (s *Server) OpenWindow(ctx context.Context, address string) error {
 }
 
 type windowState struct {
-	Found  bool `json:"found"`
-	Open   bool `json:"open"`
-	Always bool `json:"always"`
+	Default bool `json:"default"` // it can become the browser of this computer
+	Found   bool `json:"found"`
+	Open    bool `json:"open"`
+	Always  bool `json:"always"`
 }
 
 type windowRequest struct {
@@ -149,13 +151,19 @@ func (s *Server) browsing(mux *http.ServeMux, who func(*http.Request) (*reader, 
 		}
 		s.window.mu.Lock()
 		defer s.window.mu.Unlock()
-		return windowState{browser.Found(), s.window.open != nil && s.window.open.Running(), s.PrefersWindow()}, nil
+		return windowState{startup.CanInstall() && browser.HasOwn(), browser.Found(), s.window.open != nil && s.window.open.Running(), s.PrefersWindow()}, nil
 	})
 	handle(mux, "window-open", func(_ http.ResponseWriter, r *http.Request, in windowRequest) (none, error) {
 		if _, err := who(r); err != nil {
 			return none{}, err
 		}
 		return none{}, s.OpenWindow(r.Context(), in.URL)
+	})
+	handle(mux, "window-default", func(_ http.ResponseWriter, r *http.Request, _ none) (none, error) {
+		if _, err := who(r); err != nil {
+			return none{}, err
+		}
+		return none{}, startup.ChooseBrowser()
 	})
 	handle(mux, "window-always", func(_ http.ResponseWriter, r *http.Request, in windowRequest) (none, error) {
 		if _, err := who(r); err != nil {

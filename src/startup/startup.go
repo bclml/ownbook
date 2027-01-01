@@ -3,6 +3,7 @@
 package startup
 
 import (
+	"crypto/sha256"
 	"errors"
 	"io"
 	"os"
@@ -73,3 +74,25 @@ func Set(on bool) error {
 
 // On reports whether Ownbook starts with the computer.
 func On() bool { return registered() }
+
+// sameContent compares two programs.
+func sameContent(a, b string) bool {
+	if same(a, b) {
+		return true
+	}
+	sum := func(path string) (out [32]byte, err error) {
+		f, err := os.Open(path)
+		if err != nil {
+			return out, err
+		}
+		defer f.Close()
+		h := sha256.New()
+		if _, err := io.Copy(h, f); err != nil {
+			return out, err
+		}
+		return [32]byte(h.Sum(nil)), nil
+	}
+	x, errX := sum(a)
+	y, errY := sum(b)
+	return errX == nil && errY == nil && x == y
+}

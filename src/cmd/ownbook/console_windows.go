@@ -1,6 +1,11 @@
 package main
 
 import (
+	"encoding/binary"
+	"errors"
+	"net/netip"
+	"path/filepath"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -51,3 +56,64 @@ func showProblem(text string) {
 
 // letOthersInFront allows the Ownbook that runs already to show its window.
 func letOthersInFront() { user.NewProc("AllowSetForegroundWindow").Call(uintptr(^uint32(0))) }
+
+func askYes(question string) bool {
+	t, err := windows.UTF16PtrFromString(question)
+	title, _ := windows.UTF16PtrFromString("Ownbook") // it holds no zero
+	if err != nil {
+		return false
+	}
+	answer, _ := windows.MessageBox(0, t, title, windows.MB_YESNO|windows.MB_ICONQUESTION|windows.MB_SETFOREGROUND)
+	return answer == 6
+}
+
+// closeOther ends the Ownbook that has its page at an address, if one runs. It
+// touches no other program. Ownbook's files survive that, as they survive a
+// power cut.
+func closeOther(address string) error {
+	at, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return err
+	}
+	size := uint32(1 << 16)
+	table := make([]byte, size)
+	get := windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
+	code := uintptr(windows.ERROR_INSUFFICIENT_BUFFER)
+	for tries := 0; tries < 5 && code == uintptr(windows.ERROR_INSUFFICIENT_BUFFER); tries++ {
+		table = make([]byte, size)
+		code, _, _ = get.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, windows.AF_INET, 3, 0) // those that listen
+	}
+	if code != 0 {
+		return errors.New("Windows didn't say which program is the older Ownbook")
+	}
+	const row = 24
+	for i := range int(binary.LittleEndian.Uint32(table)) {
+		r := table[4+i*row:][:row]
+		if binary.BigEndian.Uint16(r[8:]) != at.Port() || netip.AddrFrom4([4]byte(r[4:8])) != at.Addr() {
+			continue
+		}
+		return end(binary.LittleEndian.Uint32(r[20:]))
+	}
+	return nil
+}
+
+func end(id uint32) error {
+	p, err := windows.OpenProcess(windows.PROCESS_TERMINATE|windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, id)
+	if err != nil {
+		return errors.New("the older Ownbook can't be closed from here. Close it yourself first")
+	}
+	defer windows.CloseHandle(p)
+	path := make([]uint16, 1024)
+	n := uint32(len(path))
+	if err := windows.QueryFullProcessImageName(p, 0, &path[0], &n); err != nil {
+		return err
+	}
+	if !strings.Contains(strings.ToLower(filepath.Base(windows.UTF16ToString(path[:n]))), "ownbook") {
+		return errors.New("another program uses Ownbook's place on this computer: " + windows.UTF16ToString(path[:n]))
+	}
+	if err := windows.TerminateProcess(p, 0); err != nil {
+		return err
+	}
+	_, err = windows.WaitForSingleObject(p, 10000)
+	return err
+}

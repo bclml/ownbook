@@ -40,8 +40,8 @@ var (
 const (
 	wmDestroy, wmClose, wmLeftUp, wmRightUp, wmIcon = 0x02, 0x10, 0x202, 0x205, 0x8001
 
-	add, remove         = 0, 2
-	pickOpen, pickLeave = 1, 2
+	add, remove                      = 0, 2
+	pickOpen, pickBrowser, pickLeave = 1, 2, 3
 )
 
 type windowClass struct {
@@ -74,8 +74,8 @@ type iconData struct {
 var shown atomic.Bool
 
 // Show keeps the icon there until ctx ends. Open is called for a click on it,
-// and leave when the person ends Ownbook.
-func Show(ctx context.Context, open, leave func()) {
+// choose when Ownbook should be the browser of this computer, and leave when the person ends Ownbook.
+func Show(ctx context.Context, open, choose, leave func()) {
 	if !shown.CompareAndSwap(false, true) {
 		return
 	}
@@ -105,6 +105,8 @@ func Show(ctx context.Context, open, leave func()) {
 			switch menu(window) {
 			case pickOpen:
 				go open()
+			case pickBrowser:
+				go choose()
 			case pickLeave:
 				go leave()
 			}
@@ -152,7 +154,7 @@ func Show(ctx context.Context, open, leave func()) {
 func menu(window uintptr) uintptr {
 	m, _, _ := createMenu.Call()
 	defer destroyMenu.Call(m)
-	for id, text := range []string{"Open Ownbook", "Stop Ownbook"} {
+	for id, text := range []string{"Open Ownbook", "Use as my web browser...", "Stop Ownbook"} {
 		t, _ := windows.UTF16PtrFromString(text) // it holds no zero
 		appendMenu.Call(m, 0, uintptr(id+1), uintptr(unsafe.Pointer(t)))
 	}

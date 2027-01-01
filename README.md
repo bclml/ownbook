@@ -61,7 +61,7 @@ On Mac and Linux, use `-o ownbook` and run `./ownbook`. Then, in PowerShell:
 .\ownbook.exe run
 ```
 
-Ownbook opens in its own window. When you close that, it keeps running; on Windows its icon is next to the clock. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
+On Windows, double-click the program. It offers to install itself, with an icon on the desktop, and it can become the web browser of the computer (right-click its icon next to the clock). Ownbook opens in its own window. When you close that, it keeps running; on Windows its icon is next to the clock. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
 
 - [Getting started](https://github.com/bclml/ownbook/wiki/Getting-started): setup, friends and messages
 - [Backup guide](https://github.com/bclml/ownbook/wiki/Backup-guide): using the backup from the command line

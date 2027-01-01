@@ -27,7 +27,7 @@ import (
 // These commands are for the Ownbook system, for writing drives, and for making
 // releases. People don't type them.
 var ownCommands = map[string]func(ctx context.Context, args []string, in io.Reader, out io.Writer) error{
-	"first-start": firstStart, "screen": showScreen, "write-drive": writeDrive, "release-key": releaseKey, "release-sign": releaseSign, "sponsor-sign": sponsorSign,
+	"uninstall": uninstall, "first-start": firstStart, "screen": showScreen, "write-drive": writeDrive, "release-key": releaseKey, "release-sign": releaseSign, "sponsor-sign": sponsorSign,
 }
 
 const (

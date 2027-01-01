@@ -16,6 +16,7 @@ import (
 
 	"github.com/bclml/ownbook/src/awake"
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/browser"
 	"github.com/bclml/ownbook/src/flash"
 	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
@@ -24,6 +25,7 @@ import (
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/slots"
 	"github.com/bclml/ownbook/src/sponsor"
+	"github.com/bclml/ownbook/src/startup"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/tor"
 	"github.com/bclml/ownbook/src/tray"
@@ -45,12 +47,20 @@ func runBox(ctx context.Context, o options) error {
 	listener, err := net.Listen("tcp", o.web)
 	if err != nil {
 		if address, readErr := os.ReadFile(o.home.Path(addressFile)); readErr == nil && !o.noBrowser && answers(ctx, string(address)) {
-			if !showRunning(ctx, string(address)) {
-				openBrowser(string(address))
+			shown, other := showRunning(ctx, string(address), o.page)
+			if shown {
+				return nil
 			}
-			return nil
+			if other || !browser.HasOwn() {
+				openBrowser(string(address))
+				return nil
+			}
+			if listener, err = takeOver(ctx, o.web); listener == nil {
+				return err // or the person would rather not
+			}
+		} else {
+			return fmt.Errorf("open your page (is Ownbook already running?): %w", err)
 		}
-		return fmt.Errorf("open your page (is Ownbook already running?): %w", err)
 	}
 	options := box.Options{Listen: o.listen, STUN: netinfo.DefaultSTUN}
 	if program := tor.Find(); program != "" && !o.noTor {
@@ -112,15 +122,29 @@ func runBox(ctx context.Context, o options) error {
 		defer os.Remove(o.home.Path(addressFile))
 	}
 	open := func() {
-		if !page.PrefersWindow() || page.OpenWindow(ctx, "") != nil {
+		if !page.PrefersWindow() {
 			openBrowser(page.URL())
+			return
+		}
+		err := page.OpenWindow(ctx, "")
+		if err == nil && o.page != "" {
+			err = page.OpenWindow(ctx, o.page)
+			o.page = "" // only the first time
+		}
+		if err != nil {
+			fmt.Fprintf(o.out, "The window didn't open: %v\n", err)
+			showProblem("Ownbook's window didn't open: " + err.Error() + ".")
 		}
 	}
 	if !o.noBrowser {
 		if !o.quiet {
 			go open() // it needs the page, which is served below
 		}
-		go tray.Show(ctx, open, leave)
+		go tray.Show(ctx, open, func() {
+			if err := startup.ChooseBrowser(); err != nil {
+				showProblem("That didn't work: " + err.Error() + ".")
+			}
+		}, leave)
 	}
 	if o.system {
 		go works(ctx, page.URL(), o.out)
@@ -192,23 +216,6 @@ func answers(ctx context.Context, address string) bool {
 	}
 	defer res.Body.Close()
 	return res.StatusCode < 400
-}
-
-// showRunning asks the Ownbook that runs already to show its window.
-func showRunning(ctx context.Context, address string) bool {
-	letOthersInFront()
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, nil)
-	if err != nil {
-		return false
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return false
-	}
-	defer res.Body.Close()
-	return res.StatusCode == http.StatusNoContent
 }
 
 // openBrowser is a convenience: the address is also printed.

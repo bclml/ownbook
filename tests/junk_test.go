@@ -19,7 +19,7 @@ import (
 )
 
 // careful are actions that do something outside the test, or sign out.
-var careful = []string{"startup-set", "window", "window-always", "window-mine", "window-open", "server-find", "server-shares", "server-signin", "smart", "smart-do", "router", "maps-fetch", "signout", "link", "unlink", "awake-set", "person-leave", "setup", "delete"}
+var careful = []string{"startup-set", "window", "window-always", "window-default", "window-mine", "window-open", "server-find", "server-shares", "server-signin", "smart", "smart-do", "router", "maps-fetch", "signout", "link", "unlink", "awake-set", "person-leave", "setup", "delete"}
 
 // Whatever arrives, the box answers with words, and goes on working.
 func TestNonsenseToEveryAction(t *testing.T) {

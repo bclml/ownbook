@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -205,8 +206,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// The program was opened again while this one runs. A website can't ask for
 	// this, as it doesn't know the key.
 	if r.Method == http.MethodPost && r.URL.Path == "/" && s.matches(r.URL.Query().Get("key")) {
-		if !s.PrefersWindow() || s.OpenWindow(r.Context(), "") != nil {
+		page, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
+		if err != nil {
+			http.Error(w, "that address is too long", http.StatusBadRequest)
+			return
+		}
+		if !s.PrefersWindow() {
 			http.Error(w, "open it in a browser", http.StatusNotImplemented)
+			return
+		}
+		if err := s.OpenWindow(r.Context(), string(page)); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

@@ -55,6 +55,7 @@ type options struct {
 	noBrowser, noTor, system, withParent  bool
 	container, quiet                      bool
 	args                                  []string
+	page                                  string // a web page to open
 	in                                    io.Reader
 	out                                   io.Writer
 }
@@ -62,8 +63,19 @@ type options struct {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	unseen := (len(os.Args) == 1 || os.Args[1] == "run") && hideConsole()
-	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout)
+	unseen := (len(os.Args) == 1 || os.Args[1] == "run" || os.Args[1] == "open" || os.Args[1] == "uninstall") && hideConsole()
+	var err error
+	instead := ""
+	if unseen && len(os.Args) == 1 { // opened with a double click
+		if instead, err = offerInstall(); err != nil {
+			showProblem("Ownbook couldn't be installed: " + err.Error() + ".")
+		}
+	}
+	if instead != "" {
+		err = startProgram(instead)
+	} else {
+		err = run(ctx, os.Args[1:], os.Stdin, os.Stdout)
+	}
 	if again.Load() { // only now everything of this one has ended, also Tor
 		err = errors.Join(err, startAgain())
 	}
@@ -90,6 +102,16 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	if args[0] == "channel" {
 		return runChannel(ctx, args[1:], out)
 	}
+	if args[0] == "open" { // Windows hands over a web address
+		if len(args) != 2 || !strings.HasPrefix(args[1], "https://") && !strings.HasPrefix(args[1], "http://") {
+			return errors.New("open needs a web address")
+		}
+		h, err := home.At("")
+		if err != nil {
+			return err
+		}
+		return runBox(ctx, options{home: h, web: defaultWeb, listen: defaultListen, homeListen: homelink.DefaultListen, page: args[1], in: in, out: out})
+	}
 	if own, ok := ownCommands[args[0]]; ok {
 		return own(ctx, args[1:], in, out)
 	}
@@ -113,7 +135,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.snapshot, "snapshot", "", "snapshot ID")
 	flags.StringVar(&o.path, "path", "", "file or folder inside the snapshot")
 	flags.StringVar(&o.listen, "listen", defaultListen, "address for friends' boxes (run only)")
-	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
+	flags.StringVar(&o.web, "web", defaultWeb, "address of your page (run only)")
 	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.quiet, "quiet", false, "do not open your page, and show only the icon next to the clock (run only)")

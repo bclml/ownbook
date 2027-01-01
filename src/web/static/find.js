@@ -69,6 +69,7 @@ async function loadFind() {
   form.elements.room.value = Math.round(rules.room / 2 ** 30 * 10) / 10;
   form.elements.blocked.value = rules.blocked.join("\n");
   $("#window-box").hidden = !win?.found;
+  $("#window-default").hidden = !win?.default;
   if (win) $("#window-always").checked = win.always;
   await Promise.all([runFind(), loadBooks()]);
 }
@@ -83,6 +84,7 @@ for (const [id, hours] of [["#forget-hour", 1], ["#forget-all", 0]]) {
   };
 }
 $("#window-open").onclick = (event) => attempt(event.target, () => call("window-open", { url: "" }));
+$("#window-default button").onclick = (event) => attempt(event.target, () => call("window-default", {}));
 $("#window-always").onchange = (event) => attempt(event.target, () => call("window-always", { on: event.target.checked }));
 
 // The page in Ownbook's own window says whose reading it is.
