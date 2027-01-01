@@ -60,6 +60,7 @@ type letter struct {
 	Subject string          `json:"subject"`
 	Body    string          `json:"body"`
 	Items   []string        `json:"items"` // photos and videos for a chat, files for a mail
+	Allow   talk.Allow      `json:"allow"`
 }
 
 // reaction is a like, a new reply, or with an ID the reply to delete.
@@ -157,11 +158,12 @@ func (s *Server) api(mux *http.ServeMux) {
 		return none{}, b.Remove(in.ID)
 	})
 	act(s, mux, "post", func(ctx context.Context, b *box.Box, in struct {
-		Body  string   `json:"body"`
-		Items []string `json:"items"` // photos and videos from the library
-		Also  []string `json:"also"`  // accounts on other sites
+		Body  string     `json:"body"`
+		Items []string   `json:"items"` // photos and videos from the library
+		Also  []string   `json:"also"`  // accounts on other sites
+		Allow talk.Allow `json:"allow"`
 	}) (posted, error) {
-		p, sent, err := b.PublishAlso(ctx, in.Body, in.Items, in.Also)
+		p, sent, err := b.PublishAlso(ctx, in.Body, in.Items, in.Also, in.Allow)
 		return posted{p, sent}, err
 	})
 	act(s, mux, "unpost", func(_ context.Context, b *box.Box, in named) (none, error) {
@@ -189,7 +191,7 @@ func (s *Server) api(mux *http.ServeMux) {
 		var m talk.Message
 		var err error
 		if len(in.Items) > 0 && in.Kind == talk.Chat {
-			m, err = b.SendMedia(in.To, in.Body, in.Items)
+			m, err = b.SendMedia(in.To, in.Body, in.Items, in.Allow)
 		} else if len(in.Items) > 0 && in.Kind == talk.Mail {
 			m, err = b.SendFiles(in.To, in.Subject, in.Body, in.Items)
 		} else {

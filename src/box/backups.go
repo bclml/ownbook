@@ -31,11 +31,15 @@ type Status struct {
 	Endpoints     []string       `json:"endpoints"`
 	Servers       []ServerStatus `json:"servers"`
 	Router        RouterStatus   `json:"router"`
+	Care          Care           `json:"care"`
+	Quiet         []Quiet        `json:"quiet"`
+	Keep          KeepStatus     `json:"keep"`
 	Imported      *ImportResult  `json:"imported,omitempty"` // since the last start
 }
 
 // Status describes the box now.
 func (b *Box) Status() Status {
+	kept := b.keepStatus()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	plan, last := b.settings.Backup, b.settings.Last
@@ -45,7 +49,7 @@ func (b *Box) Status() Status {
 	return Status{
 		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
-		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router,
+		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router, Care: b.settings.Care, Quiet: slices.Clone(b.quiet), Keep: kept,
 	}
 }
 

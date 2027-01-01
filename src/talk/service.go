@@ -133,10 +133,15 @@ func (s *Service) Send(kind Kind, to []PersonID, subject, body string) (Message,
 // SendMedia sends a chat message with photos and videos. They are only for
 // looking at, like those in posts.
 func (s *Service) SendMedia(to []PersonID, body string, media []Medium, items []string) (Message, error) {
+	return s.SendAllowed(to, body, media, items, OnlyLook)
+}
+
+// SendAllowed is SendMedia with a say in what the others may do.
+func (s *Service) SendAllowed(to []PersonID, body string, media []Medium, items []string, allow Allow) (Message, error) {
 	if len(media) != len(items) {
 		return Message{}, errors.New("each photo or video needs a kind")
 	}
-	return s.send(Message{Kind: Chat, To: slices.Clone(to), Body: body, Media: media, Items: items})
+	return s.send(Message{Kind: Chat, To: slices.Clone(to), Body: body, Media: media, Items: items, Allow: allow})
 }
 
 func (s *Service) send(m Message) (Message, error) {
@@ -168,10 +173,15 @@ func (s *Service) MissedCall(from PersonID) error {
 // Publish adds a post to this person's feed. Items are their own photos and
 // videos, which media describes in the same order.
 func (s *Service) Publish(body string, media []Medium, items []string) (Post, error) {
+	return s.PublishAllowed(body, media, items, OnlyLook)
+}
+
+// PublishAllowed is Publish with a say in what friends may do.
+func (s *Service) PublishAllowed(body string, media []Medium, items []string, allow Allow) (Post, error) {
 	if len(media) != len(items) {
 		return Post{}, errors.New("each photo or video needs a kind")
 	}
-	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Media: media, Items: items}
+	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Media: media, Items: items, Allow: allow}
 	if err := p.validate(); err != nil {
 		return Post{}, err
 	}
@@ -212,6 +222,13 @@ func (s *Service) Messages(kind Kind) []Message {
 		if m.Kind == kind || kind == Chat && m.Kind == Missed {
 			if m.Voice != nil {
 				m.Voice = &Recording{Type: m.Voice.Type, Seconds: m.Voice.Seconds}
+			}
+			if m.From == s.me {
+				for _, to := range m.To {
+					if s.waiting[delivery{m.ID, to}] {
+						m.Waiting = append(m.Waiting, to)
+					}
+				}
 			}
 			out = append(out, m)
 		}

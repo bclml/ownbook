@@ -103,16 +103,22 @@ func Build(snaps []backup.Snapshot, linked []Server, known map[string]Fact) *Lib
 	return l
 }
 
-func (l *Library) add(f backup.File, from string, imported bool) {
+// idOf names an item by its content. The kind is part of it, so that a renamed
+// copy can't be shown as something it isn't.
+func idOf(f backup.File) string {
 	h := sha256.New()
 	for _, p := range f.Pieces {
 		h.Write([]byte(p))
 	}
+	return string(media.KindOf(path.Base(f.Path))) + "-" + hex.EncodeToString(h.Sum(nil)[:16])
+}
+
+// IDOf gives the ID of a file's content.
+func (l *Library) IDOf(f backup.File) string { return idOf(f) }
+
+func (l *Library) add(f backup.File, from string, imported bool) {
 	name := path.Base(f.Path)
-	kind := media.KindOf(name)
-	// The kind is part of it, so that a renamed copy can't be shown as
-	// something it isn't.
-	id := string(kind) + "-" + hex.EncodeToString(h.Sum(nil)[:16])
+	kind, id := media.KindOf(name), idOf(f)
 	i, ok := l.byID[id]
 	if !ok {
 		i = &Item{ID: id, Name: name, Kind: kind, Size: f.Size, file: f}

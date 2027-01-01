@@ -75,7 +75,7 @@ func (n *Node) render() (string, error) {
 			return "", err
 		}
 		outbound = append(outbound, out)
-		for _, feature := range append(share.All(), share.Hello, share.GroupVoice) {
+		for _, feature := range append(share.All(), share.Hello, share.GroupVoice, share.Keep) {
 			if !f.switches.Allows(feature) {
 				continue
 			}

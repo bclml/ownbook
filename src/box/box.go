@@ -16,7 +16,9 @@ import (
 	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/ownbook/src/keep"
 	"github.com/bclml/ownbook/src/mesh"
+	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -95,8 +97,16 @@ type Box struct {
 	servers map[string]*serverState // by folder
 	lookNow chan struct{}
 
-	router    RouterStatus
-	opened    netip.AddrPort // at the router
+	router RouterStatus
+	opened netip.AddrPort // at the router
+
+	keeper   *keep.Keeper
+	keepDoor *http.Server
+	keepNow  KeepStatus // progress and problem only
+	quiet    []Quiet
+	oldLock  sync.Mutex
+	oldCopy  older.Progress
+
 	routerNow chan struct{}
 }
 
@@ -182,6 +192,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err = b.serveHello(); err != nil {
 		return nil, err
 	}
+	if err = b.serveKeep(); err != nil {
+		return nil, err
+	}
 	if err = b.openDoor(id); err != nil {
 		return nil, err
 	}
@@ -195,6 +208,8 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.loops.Go(func() { b.learnLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
+	b.loops.Go(func() { b.keepLoop(ctx) })
+	b.loops.Go(func() { b.careLoop(ctx) })
 	b.loops.Go(func() { b.onlineLoop(ctx) })
 	return b, nil
 }
@@ -205,6 +220,9 @@ func (b *Box) Close() error {
 	var errs []error
 	if b.hello != nil {
 		errs = append(errs, b.hello.Close())
+	}
+	if b.keepDoor != nil {
+		errs = append(errs, b.keepDoor.Close())
 	}
 	if b.watch != nil {
 		errs = append(errs, b.watch.Close())

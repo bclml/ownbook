@@ -27,6 +27,7 @@ type Sent struct {
 	Site    string `json:"site"`
 	Link    string `json:"link,omitempty"`
 	Error   string `json:"error,omitempty"`
+	ref     string // the site's own name for it, see after.go
 }
 
 // Post sends a post to the chosen accounts. One that fails doesn't stop others.
@@ -37,7 +38,7 @@ func (s *Service) Post(ctx context.Context, ids []string, out Outgoing) []Sent {
 		a, err := s.fresh(ctx, id)
 		if err == nil {
 			one.Site = a.Site
-			one.Link, err = s.post(ctx, a, out)
+			one.Link, one.ref, err = s.post(ctx, a, out)
 		}
 		if err != nil {
 			one.Error = err.Error()
@@ -74,7 +75,7 @@ func (s *Service) Check(ids []string, body string, photos int) error {
 	return nil
 }
 
-func (s *Service) post(ctx context.Context, a Account, out Outgoing) (string, error) {
+func (s *Service) post(ctx context.Context, a Account, out Outgoing) (link, ref string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	switch a.Site {
@@ -92,11 +93,11 @@ func (s *Service) post(ctx context.Context, a Account, out Outgoing) (string, er
 		}
 		body, kind := asJSON(map[string]string{"text": out.Body})
 		if err := s.ask(ctx, request{method: "POST", address: "https://api.x.com/2/tweets", body: body, kind: kind, header: bearer(a.Secret)}, &made); err != nil {
-			return "", err
+			return "", "", err
 		}
-		return "https://x.com/i/status/" + url.PathEscape(made.Data.ID), nil
+		return "https://x.com/i/status/" + url.PathEscape(made.Data.ID), made.Data.ID, nil
 	}
-	return "", errors.New("that site doesn't take posts")
+	return "", "", errors.New("that site doesn't take posts")
 }
 
 func photoForm(field string, photo []byte, extra map[string]string) ([]byte, string, error) {
@@ -114,27 +115,27 @@ func photoForm(field string, photo []byte, extra map[string]string) ([]byte, str
 	return body.Bytes(), w.FormDataContentType(), errors.Join(err, w.Close())
 }
 
-func (s *Service) postMastodon(ctx context.Context, a Account, out Outgoing) (string, error) {
+func (s *Service) postMastodon(ctx context.Context, a Account, out Outgoing) (link, ref string, err error) {
 	ids := []string{}
 	for _, p := range out.Photos {
 		body, kind, err := photoForm("file", p, nil)
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		var media struct {
 			ID string `json:"id"`
 		}
 		if err := s.ask(ctx, request{method: "POST", address: a.Server + "/api/v2/media", body: body, kind: kind, header: bearer(a.Secret)}, &media); err != nil {
-			return "", err
+			return "", "", err
 		}
 		ids = append(ids, media.ID)
 	}
 	var made struct {
+		ID  string `json:"id"`
 		URL string `json:"url"`
 	}
 	body, kind := asJSON(map[string]any{"status": out.Body, "media_ids": ids})
 	// The server may still be working on the photos.
-	var err error
 	for try := range 5 {
 		err = s.ask(ctx, request{method: "POST", address: a.Server + "/api/v1/statuses", body: body, kind: kind, header: bearer(a.Secret)}, &made)
 		var no *refusal
@@ -144,10 +145,10 @@ func (s *Service) postMastodon(ctx context.Context, a Account, out Outgoing) (st
 		select {
 		case <-time.After(time.Duration(try+1) * 2 * time.Second):
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return "", "", ctx.Err()
 		}
 	}
-	return webOnly(made.URL), err
+	return webOnly(made.URL), made.ID, err
 }
 
 type blueskySession struct {
@@ -164,10 +165,10 @@ func (s *Service) enterBluesky(ctx context.Context, a Account) (in blueskySessio
 	return in, err
 }
 
-func (s *Service) postBluesky(ctx context.Context, a Account, out Outgoing) (string, error) {
+func (s *Service) postBluesky(ctx context.Context, a Account, out Outgoing) (link, ref string, err error) {
 	in, err := s.enterBluesky(ctx, a)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	record := map[string]any{"$type": "app.bsky.feed.post", "text": out.Body, "createdAt": time.Now().UTC().Format(time.RFC3339)}
 	if links := blueskyLinks(out.Body); len(links) > 0 {
@@ -179,7 +180,7 @@ func (s *Service) postBluesky(ctx context.Context, a Account, out Outgoing) (str
 			Blob any `json:"blob"`
 		}
 		if err := s.ask(ctx, request{method: "POST", address: bluesky + "com.atproto.repo.uploadBlob", body: p, kind: "image/jpeg", header: bearer(in.Access)}, &up); err != nil {
-			return "", err
+			return "", "", err
 		}
 		pictures = append(pictures, map[string]any{"alt": "", "image": up.Blob})
 	}
@@ -191,9 +192,9 @@ func (s *Service) postBluesky(ctx context.Context, a Account, out Outgoing) (str
 	}
 	body, kind := asJSON(map[string]any{"repo": in.ID, "collection": "app.bsky.feed.post", "record": record})
 	if err := s.ask(ctx, request{method: "POST", address: bluesky + "com.atproto.repo.createRecord", body: body, kind: kind, header: bearer(in.Access)}, &made); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return "https://bsky.app/profile/" + url.PathEscape(in.ID) + "/post/" + url.PathEscape(made.URI[strings.LastIndex(made.URI, "/")+1:]), nil
+	return "https://bsky.app/profile/" + url.PathEscape(in.ID) + "/post/" + url.PathEscape(made.URI[strings.LastIndex(made.URI, "/")+1:]), made.URI, nil
 }
 
 // blueskyLinks marks web addresses, which Bluesky doesn't find by itself. It
@@ -221,14 +222,13 @@ func blueskyLinks(text string) []any {
 	}
 }
 
-func (s *Service) postFacebook(ctx context.Context, a Account, out Outgoing) (string, error) {
+func (s *Service) postFacebook(ctx context.Context, a Account, out Outgoing) (link, ref string, err error) {
 	page := facebook + url.PathEscape(a.User)
 	r := request{method: "POST", address: page + "/feed", header: bearer(a.Secret)}
 	if len(out.Photos) > 0 {
 		r.address = page + "/photos"
-		var err error
 		if r.body, r.kind, err = photoForm("source", out.Photos[0], map[string]string{"message": out.Body}); err != nil {
-			return "", err
+			return "", "", err
 		}
 	} else {
 		r.body, r.kind = asJSON(map[string]string{"message": out.Body})
@@ -238,12 +238,12 @@ func (s *Service) postFacebook(ctx context.Context, a Account, out Outgoing) (st
 		Post string `json:"post_id"`
 	}
 	if err := s.ask(ctx, r, &made); err != nil {
-		return "", err
+		return "", "", err
 	}
 	if made.Post != "" {
 		made.ID = made.Post
 	}
-	return "https://www.facebook.com/" + url.PathEscape(made.ID), nil
+	return "https://www.facebook.com/" + url.PathEscape(made.ID), made.ID, nil
 }
 
 // webOnly keeps a site from returning an address that does something else.

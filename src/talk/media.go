@@ -165,3 +165,31 @@ func (t tick) Read(p []byte) (int, error) {
 	t.quiet.Reset(stalled)
 	return n, err
 }
+
+// MayKeep reports what a photo or video is, and who it is from, if its owner
+// lets others save it.
+func (s *Service) MayKeep(author PersonID, post, message string, n int) (kind Medium, from string, err error) {
+	friends, err := s.friends()
+	if err != nil {
+		return "", "", err
+	}
+	c, ok := friends[author]
+	var media []Medium
+	var allow Allow
+	if message != "" {
+		m, found := s.message(author, message)
+		media, allow, ok = m.Media, m.Allow, ok && found
+	} else {
+		s.mu.Lock()
+		p := s.posts[messageKey{author, post}]
+		s.mu.Unlock()
+		media, allow = p.Media, p.Allow
+	}
+	if !ok || n < 0 || n >= len(media) {
+		return "", "", errors.New("no such photo or video")
+	}
+	if allow != MaySave && allow != MayShare {
+		return "", "", errors.New("this is only for looking at")
+	}
+	return media[n], c.Name(), nil
+}

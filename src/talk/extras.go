@@ -59,7 +59,7 @@ func (r Recording) validate() error {
 // travelling is a message as it leaves this box. The names of things in this
 // person's library are their own.
 func (m Message) travelling() Message {
-	m.Items, m.FileItems = nil, nil
+	m.Items, m.FileItems, m.Waiting = nil, nil, nil
 	return m
 }
 

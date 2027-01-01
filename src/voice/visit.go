@@ -2,6 +2,8 @@ package voice
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -125,4 +127,45 @@ func (s *Service) stopRinging(h hello) {
 			}
 		})
 	}
+}
+
+// inside lists who is in each voice room of a group on this box, by channel.
+// Only members get an answer.
+func (s *Service) inside(group string, who talk.PersonID) map[string][]Person {
+	out := map[string][]Person{}
+	prefix := hello{Group: group}.key()
+	s.mu.Lock()
+	for key, r := range s.rooms {
+		if channel, ok := strings.CutPrefix(key, prefix); ok {
+			for _, o := range r.seats {
+				out[channel] = append(out[channel], o.Person)
+			}
+		}
+	}
+	s.mu.Unlock()
+	for channel := range out { // asked after unlocking, as it has a lock of its own
+		if !s.groups.Room(group, channel, who) {
+			delete(out, channel)
+		}
+	}
+	return out
+}
+
+// Inside asks the group's box who is in its voice rooms.
+func (s *Service) Inside(host talk.PersonID, group string) (map[string][]Person, error) {
+	if host == s.me {
+		return s.inside(group, s.me), nil
+	}
+	conn, err := s.dial(host, hello{Group: group, Look: true})
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	data, err := readPiece(conn)
+	if err != nil {
+		return nil, err
+	}
+	var out map[string][]Person
+	return out, json.Unmarshal(data, &out)
 }

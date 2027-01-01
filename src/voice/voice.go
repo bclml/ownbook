@@ -69,6 +69,7 @@ type Rooms interface {
 // hello is the first thing a box says on a connection.
 type hello struct {
 	Ring    bool   `json:"ring,omitempty"` // Room is a call, please come
+	Look    bool   `json:"look,omitempty"` // who is in the rooms of Group
 	Stop    bool   `json:"stop,omitempty"` // no longer ringing, or declined
 	Room    string `json:"room,omitempty"`
 	Group   string `json:"group,omitempty"`
@@ -198,6 +199,13 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 		} else if h.Room != "" && len(s.ringing) < 20 {
 			s.ringing[h.Room] = Call{From: who, Room: h.Room, At: time.Now()}
 			time.AfterFunc(ringFor, func() { s.unanswered(h.Room) })
+		}
+		return
+	}
+	if h.Look {
+		if data, err := json.Marshal(s.inside(h.Group, who)); err == nil && len(data) <= maxNote {
+			c.SetWriteDeadline(time.Now().Add(silence))
+			writePiece(c, data)
 		}
 		return
 	}

@@ -114,7 +114,7 @@ func (s *Service) Connect(ctx context.Context, f Form, back string) (page string
 	return s.openDoor(a, door.page, door.scope, door.extra, back), nil
 }
 
-const mastodonScope = "read:accounts write:statuses write:media"
+const mastodonScope = "read:accounts read:statuses write:statuses write:media"
 
 func (s *Service) openDoor(a Account, page, scope string, extra url.Values, back string) string {
 	state, verifier := rand.Text(), rand.Text()+rand.Text()

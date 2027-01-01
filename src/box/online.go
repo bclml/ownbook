@@ -113,7 +113,7 @@ func (b *Box) onlineLoop(ctx context.Context) {
 
 // PublishAlso posts to friends, and to other sites the person chose for this
 // post. Nothing is posted anywhere if one of the sites would refuse it.
-func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []string) (talk.Post, []online.Sent, error) {
+func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []string, allow talk.Allow) (talk.Post, []online.Sent, error) {
 	body = strings.TrimSpace(body)
 	out := online.Outgoing{Body: body}
 	if len(accounts) > 0 {
@@ -142,11 +142,15 @@ func (b *Box) PublishAlso(ctx context.Context, body string, items, accounts []st
 			return talk.Post{}, nil, err
 		}
 	}
-	p, err := b.Publish(body, items)
+	p, err := b.publish(body, items, allow)
 	if err != nil || len(accounts) == 0 {
 		return p, nil, err
 	}
-	return p, b.online.Post(ctx, accounts, out), nil
+	sent := b.online.Post(ctx, accounts, out)
+	if err := b.online.Remember(p.ID, sent); err != nil {
+		b.log.Warn("remember posts on other sites", "error", err)
+	}
+	return p, sent, nil
 }
 
 var errYoung = errors.New("a young person's posts stay between friends, where nobody can save or share them")

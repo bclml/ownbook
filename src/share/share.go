@@ -19,12 +19,15 @@ const (
 	Hello Feature = "hello"
 	// GroupVoice is the sound of groups' voice rooms. It goes with Groups.
 	GroupVoice Feature = "group-voice"
+	// Keep holds a copy of a friend's backup. Any friend may knock, and the box
+	// only opens for those who were offered room.
+	Keep Feature = "keep"
 	// Home is for a person's own phone and computers, never for friends.
 	Home Feature = "home"
 )
 
 // Each feature has its own port, because the network layer filters by port.
-var ports = map[Feature]uint16{Hello: 4700, Feed: 4701, Photos: 4702, Messages: 4703, Groups: 4704, Calls: 4705, GroupVoice: 4706, Watch: 4707, Home: 4708}
+var ports = map[Feature]uint16{Hello: 4700, Feed: 4701, Photos: 4702, Messages: 4703, Groups: 4704, Calls: 4705, GroupVoice: 4706, Watch: 4707, Home: 4708, Keep: 4709}
 
 // All lists every feature a person can switch, in display order.
 func All() []Feature { return []Feature{Feed, Photos, Messages, Groups, Calls, Watch} }
@@ -42,7 +45,9 @@ func (f Feature) Port() (uint16, error) {
 type Switches map[Feature]bool
 
 // Allows reports whether a friend may use a feature.
-func (s Switches) Allows(f Feature) bool { return f == Hello || s[f] || f == GroupVoice && s[Groups] }
+func (s Switches) Allows(f Feature) bool {
+	return f == Hello || f == Keep || s[f] || f == GroupVoice && s[Groups]
+}
 
 // Clone returns an independent copy.
 func (s Switches) Clone() Switches {

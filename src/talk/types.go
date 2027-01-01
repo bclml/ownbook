@@ -51,6 +51,26 @@ type Message struct {
 	Files     []Attachment `json:"files,omitempty"`
 	FileItems []string     `json:"fileItems,omitempty"`
 	Voice     *Recording   `json:"voice,omitempty"`
+	Allow     Allow        `json:"allow,omitempty"`
+	// Waiting lists whose box doesn't have it yet. Only the sender's own page
+	// gets to see this.
+	Waiting []PersonID `json:"waiting,omitempty"`
+}
+
+// Allow is what others may do with photos and videos besides looking.
+type Allow string
+
+const (
+	OnlyLook Allow = ""
+	MaySave  Allow = "save"
+	MayShare Allow = "share" // also with their own friends
+)
+
+func (a Allow) validate() error {
+	if a != OnlyLook && a != MaySave && a != MayShare {
+		return errors.New("unknown permission")
+	}
+	return nil
 }
 
 // Medium is a photo or a video.
@@ -95,6 +115,7 @@ type Post struct {
 	Media []Medium `json:"media,omitempty"`
 	// Items are the author's own names for them. They never leave that box.
 	Items []string `json:"items,omitempty"`
+	Allow Allow    `json:"allow,omitempty"`
 	// Watch is a creator's video that the author recommends.
 	Watch *Link `json:"watch,omitempty"`
 	// Removed means the author took the post back. Nothing else is left.
@@ -131,7 +152,7 @@ func checkMedia(media []Medium) error {
 }
 
 func (p Post) validate() error {
-	if err := checkMedia(p.Media); err != nil {
+	if err := errors.Join(checkMedia(p.Media), p.Allow.validate()); err != nil {
 		return err
 	}
 	if p.Watch != nil {
@@ -146,7 +167,7 @@ func (p Post) validate() error {
 }
 
 func (m Message) validate() error {
-	if err := checkID(m.ID); err != nil {
+	if err := errors.Join(checkID(m.ID), m.Allow.validate()); err != nil {
 		return err
 	}
 	if len(m.To) == 0 || len(m.To) > maxRecipients {

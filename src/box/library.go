@@ -169,20 +169,30 @@ type readCloser struct {
 
 // Publish posts to friends, with photos and videos from this person's library.
 func (b *Box) Publish(body string, items []string) (talk.Post, error) {
+	return b.publish(body, items, talk.OnlyLook)
+}
+
+func (b *Box) publish(body string, items []string, allow talk.Allow) (talk.Post, error) {
+	if allow != talk.OnlyLook && b.isYoung() {
+		return talk.Post{}, errYoung
+	}
 	kinds, err := b.kindsOf(items)
 	if err != nil {
 		return talk.Post{}, err
 	}
-	return b.talk.Publish(strings.TrimSpace(body), kinds, items)
+	return b.talk.PublishAllowed(strings.TrimSpace(body), kinds, items, allow)
 }
 
 // SendMedia sends a chat message with photos and videos from the library.
-func (b *Box) SendMedia(to []talk.PersonID, body string, items []string) (talk.Message, error) {
+func (b *Box) SendMedia(to []talk.PersonID, body string, items []string, allow talk.Allow) (talk.Message, error) {
+	if allow != talk.OnlyLook && b.isYoung() {
+		return talk.Message{}, errYoung
+	}
 	kinds, err := b.kindsOf(items)
 	if err != nil {
 		return talk.Message{}, err
 	}
-	return b.talk.SendMedia(to, strings.TrimSpace(body), kinds, items)
+	return b.talk.SendAllowed(to, strings.TrimSpace(body), kinds, items, allow)
 }
 
 // justAsItIs opens something in the library for whoever gets it by mail.

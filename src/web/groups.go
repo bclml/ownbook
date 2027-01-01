@@ -9,6 +9,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/ownbook/src/voice"
 )
 
 type groupRequest struct {
@@ -54,6 +55,13 @@ func (s *Server) groups(mux *http.ServeMux) {
 	})
 	act(s, mux, "voice-enter", func(_ context.Context, b *box.Box, in groupRequest) (none, error) {
 		return none{}, b.EnterRoom(in.Group, in.Channel)
+	})
+	act(s, mux, "voice-inside", func(_ context.Context, b *box.Box, in groupRequest) (map[string][]voice.Person, error) {
+		host, err := b.Groups().Host(in.Group)
+		if err != nil {
+			return nil, err
+		}
+		return b.Voice().Inside(host, in.Group)
 	})
 	act(s, mux, "voice-leave", func(_ context.Context, b *box.Box, _ none) (none, error) {
 		b.LeaveRoom()
