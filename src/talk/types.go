@@ -47,6 +47,10 @@ type Message struct {
 	// sender's box.
 	Media []Medium `json:"media,omitempty"`
 	Items []string `json:"items,omitempty"`
+	// Files and FileItems do the same for files that go with a mail.
+	Files     []Attachment `json:"files,omitempty"`
+	FileItems []string     `json:"fileItems,omitempty"`
+	Voice     *Recording   `json:"voice,omitempty"`
 }
 
 // Medium is a photo or a video.
@@ -157,7 +161,13 @@ func (m Message) validate() error {
 	}
 	switch m.Kind {
 	case Chat:
-		if m.Subject != "" {
+		if len(m.Files) > 0 {
+			return errors.New("files go in a mail")
+		}
+		if m.Voice != nil && m.Body == "" && m.Subject == "" && len(m.Media) == 0 {
+			return m.Voice.validate()
+		}
+		if m.Subject != "" || m.Voice != nil {
 			return errors.New("chat messages have no subject")
 		}
 		if err := checkMedia(m.Media); err != nil || m.Body == "" && len(m.Media) > 0 {
@@ -167,6 +177,17 @@ func (m Message) validate() error {
 	case Mail:
 		if len(m.Media) > 0 {
 			return errors.New("photos and videos go in a chat")
+		}
+		if m.Voice != nil || len(m.Files) > maxFiles {
+			return fmt.Errorf("a mail can have up to %d files", maxFiles)
+		}
+		for _, f := range m.Files {
+			if err := f.validate(); err != nil {
+				return err
+			}
+		}
+		if m.Body == "" && len(m.Files) > 0 {
+			return checkText("subject", m.Subject, maxSubject)
 		}
 		return errors.Join(checkText("subject", m.Subject, maxSubject), checkText("mail", m.Body, maxMail))
 	}

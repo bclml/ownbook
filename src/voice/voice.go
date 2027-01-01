@@ -437,6 +437,12 @@ func (s *Service) unanswered(room string) {
 	defer s.mu.Unlock()
 	if call, ok := s.ringing[room]; ok && s.ctx.Err() == nil {
 		delete(s.ringing, room)
-		s.tasks.Go(func() { s.missed(call.From) })
+		s.tasks.Go(func() {
+			s.missed(call.From)
+			// Tell the caller, who can then leave a voice message.
+			if conn, err := s.dial(call.From, hello{Stop: true, Room: room}); err == nil {
+				conn.Close()
+			}
+		})
 	}
 }

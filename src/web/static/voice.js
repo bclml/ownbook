@@ -59,7 +59,7 @@ function speaker(sound) {
 }
 
 // enter goes into a group's voice room, or a call when group is empty.
-async function enterRoom(group, channel, title) {
+async function enterRoom(group, channel, title, who = "") {
   if (!window.AudioEncoder || !navigator.mediaDevices) throw new Error("This browser can't do calls. Use a current version of Chrome, Edge or Firefox.");
   inRoom?.close();
   let mic;
@@ -127,8 +127,8 @@ async function enterRoom(group, channel, title) {
         for (const [seat, s] of speakers) if (!people.some((p) => p.seat === seat)) { s.close(); speakers.delete(seat); }
         drawRoom();
       } else if (piece[0] === 3) {
-        notice("They didn't answer.");
         room.close();
+        if (who) offerVoicemail(who);
       } else if (piece[0] === 1 && piece.length > 2) {
         speakerFor(piece[1]).play(piece.slice(2));
         room.people.find((p) => p.seat === piece[1])?.talked?.();
@@ -169,8 +169,13 @@ $("#voice-leave").onclick = () => inRoom?.close();
 
 // callFriend rings someone and waits in the room.
 async function callFriend(id) {
-  const { room } = await call("call", { who: id });
-  await enterRoom("", room, `Calling ${nameOf(id)}`);
+  let room;
+  try {
+    ({ room } = await call("call", { who: id }));
+  } catch {
+    return offerVoicemail(id); // their box is off, and the message waits for it
+  }
+  await enterRoom("", room, `Calling ${nameOf(id)}`, id);
 }
 
 // drawCalls shows who is ringing.

@@ -17,6 +17,7 @@ function drawNews() {
   const nodes = page.feed.map((p) => {
     const key = p.author + p.id;
     if (!postNodes.has(key)) postNodes.set(key, drawPost(p));
+    drawUnder(p, $(".under-post", postNodes.get(key)));
     return postNodes.get(key);
   });
   const list = $("#posts");
@@ -48,6 +49,7 @@ function drawPost(p) {
     };
     body.append(remove);
   }
+  body.append(el("div", { className: "under-post" }));
   return el("li", {}, faceOf(p.author), body);
 }
 
@@ -87,18 +89,20 @@ function drawAttached() {
   }));
   $(`#${attachingTo}-note`).hidden = !attached.length;
   $(`#${attachingTo}-body`).required = !attached.length;
+  $("#write-young").hidden = !(attachingTo === "write" && page.people.find((p) => p.id === page.person)?.adult);
 }
 const shareable = (item) => item.kind === "photo" || item.kind === "video";
 function attach(item) {
   if (attached.some((i) => i.id === item.id)) return;
-  if (attached.length >= 10) throw new Error("You can add up to 10 photos and videos.");
+  const most = attachingTo === "write" ? 20 : 10;
+  if (attached.length >= most) throw new Error(`You can add up to ${most}.`);
   attached.push(item);
   drawAttached();
 }
-for (const where of ["post", "say"]) $(`#${where}-add`).onclick = (event) => attempt(event.target, async () => {
+for (const where of ["post", "say", "write"]) $(`#${where}-add`).onclick = (event) => attempt(event.target, async () => {
   attachTo(where);
-  const [photos, videos] = await Promise.all(["photo", "video"].map((kind) => call("library?" + new URLSearchParams({ kind, limit: 60 }))));
-  const items = [...photos.items, ...videos.items].sort((a, b) => b.date.localeCompare(a.date));
+  const found = await Promise.all((where === "write" ? ["document", "photo", "video", "music", "other"] : ["photo", "video"]).map((kind) => call("library?" + new URLSearchParams({ kind, limit: 60 }))));
+  const items = found.flatMap((f) => f.items).sort((a, b) => b.date.localeCompare(a.date));
   $("#picker-empty").hidden = items.length > 0;
   $("#picker-items").replaceChildren(...items.map((item) => {
     const t = tile(item);
@@ -127,6 +131,7 @@ function drawLine(m) {
   if (m.kind === "missed") return el("li", {}, el("p", { className: "text", textContent: `Missed call from ${nameOf(m.from)}` }), when(m.sent));
   const line = el("li", { className: m.from === page.me ? "mine" : "" },
     m.to.length > 1 && m.from !== page.me ? el("span", { className: "name" }, nameOf(m.from)) : "");
+  if (m.voice) line.append(voiceOf(m));
   if (m.body) line.append(el("p", { className: "text", textContent: m.body }));
   if (m.media?.length) line.append(el("div", { className: "seen" }, ...m.media.map((kind, n) => onlyToLookAt(m, kind, n))));
   line.append(when(m.sent));
@@ -181,7 +186,7 @@ function drawLetters() {
     const letter = el("details", { className: "letter", open: open.has(m.from + m.id) },
       el("summary", {}, faceOf(m.from), el("span", { className: "grow" }, el("span", { className: "name" }, m.subject), el("br"),
         el("span", { className: "small", textContent: `${nameOf(m.from)} to ${m.to.map(nameOf).join(", ")}, ` }), when(m.sent))),
-      el("p", { className: "text", textContent: m.body }));
+      el("p", { className: "text", textContent: m.body }), mailFiles(m));
     letter.dataset.key = m.from + m.id;
     return letter;
   }));
@@ -270,8 +275,10 @@ $("#say-body").onkeydown = (event) => {
 onSubmit("#write", async (form, { subject, body }) => {
   const to = ticked(form);
   if (!to.length) throw new Error("Choose at least one friend.");
-  await call("send", { kind: "mail", to, subject, body });
+  const items = attachingTo === "write" ? attached.map((i) => i.id) : [];
+  await call("send", { kind: "mail", to, subject, body, items });
   form.reset();
+  if (items.length) { attached = []; drawAttached(); }
   $("#new-letter").open = false;
   await refresh();
 });

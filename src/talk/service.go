@@ -22,6 +22,7 @@ type event struct {
 	Message   *Message  `json:"message,omitempty"`
 	Delivered *delivery `json:"delivered,omitempty"`
 	Post      *Post     `json:"post,omitempty"`
+	Reaction  *Reaction `json:"reaction,omitempty"`
 }
 
 type delivery struct {
@@ -44,27 +45,30 @@ type Service struct {
 	servers []*http.Server
 	sending sync.Mutex // one delivery round at a time
 
-	library Library
+	library  Library
+	original Original
 
-	mu       sync.Mutex
-	messages []Message
-	known    map[messageKey]bool
-	waiting  map[delivery]bool
-	posts    map[messageKey]Post // with those taken back, so they stay away
+	mu        sync.Mutex
+	messages  []Message
+	known     map[messageKey]bool
+	waiting   map[delivery]bool
+	posts     map[messageKey]Post // with those taken back, so they stay away
+	reactions map[messageKey]map[reactionKey]Reaction
 }
 
 // Library opens one of the owner's photos or videos as friends may see it.
 type Library func(item string) (io.ReadSeekCloser, error)
 
 // Open loads the box's history from path and starts serving friends.
-func Open(node *mesh.Node, path string, lock store.Lock, library Library) (*Service, error) {
+func Open(node *mesh.Node, path string, lock store.Lock, library Library, original Original) (*Service, error) {
 	me, err := personID(node.Owner())
 	if err != nil {
 		return nil, err
 	}
 	s := &Service{
-		node: node, me: me, library: library,
-		known: map[messageKey]bool{}, waiting: map[delivery]bool{}, posts: map[messageKey]Post{},
+		node: node, me: me, library: library, original: original,
+		reactions: map[messageKey]map[reactionKey]Reaction{},
+		known:     map[messageKey]bool{}, waiting: map[delivery]bool{}, posts: map[messageKey]Post{},
 	}
 	s.log, err = store.Open(path, lock, func(raw json.RawMessage) error {
 		var e event
@@ -112,6 +116,11 @@ func (s *Service) apply(e event) {
 		delete(s.waiting, *e.Delivered)
 	case e.Post != nil:
 		s.posts[messageKey{e.Post.Author, e.Post.ID}] = *e.Post
+		if e.Post.Removed {
+			delete(s.reactions, messageKey{e.Post.Author, e.Post.ID})
+		}
+	case e.Reaction != nil:
+		s.applyReaction(*e.Reaction)
 	}
 }
 
@@ -194,13 +203,16 @@ func (s *Service) Retract(id string) error {
 }
 
 // Messages returns the messages of one kind, oldest first. Chats include missed
-// calls.
+// calls. The sound of voice messages is left out: see ServeVoice.
 func (s *Service) Messages(kind Kind) []Message {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []Message{}
 	for _, m := range s.messages {
 		if m.Kind == kind || kind == Chat && m.Kind == Missed {
+			if m.Voice != nil {
+				m.Voice = &Recording{Type: m.Voice.Type, Seconds: m.Voice.Seconds}
+			}
 			out = append(out, m)
 		}
 	}

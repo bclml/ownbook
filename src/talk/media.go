@@ -93,7 +93,7 @@ func (s *Service) ServeMedia(w http.ResponseWriter, r *http.Request, author Pers
 	if p.Removed || n < 0 || n >= len(p.Media) {
 		return errors.New("no such photo or video")
 	}
-	return s.fetch(w, r, author, share.Photos, url.Values{"post": {post}, "n": {strconv.Itoa(n)}}, p.Media[n])
+	return s.fetch(w, r, author, share.Photos, "/media", url.Values{"post": {post}, "n": {strconv.Itoa(n)}}, p.Media[n].only)
 }
 
 // ServeMessageMedia shows a photo or video from a chat message.
@@ -105,11 +105,15 @@ func (s *Service) ServeMessageMedia(w http.ResponseWriter, r *http.Request, from
 	if from == s.me {
 		return s.show(w, r, m.Media, m.Items, n)
 	}
-	return s.fetch(w, r, from, share.Messages, url.Values{"message": {id}, "n": {strconv.Itoa(n)}}, m.Media[n])
+	return s.fetch(w, r, from, share.Messages, "/media", url.Values{"message": {id}, "n": {strconv.Itoa(n)}}, m.Media[n].only)
 }
 
-// fetch passes on a photo or video from its author's box.
-func (s *Service) fetch(w http.ResponseWriter, r *http.Request, author PersonID, f share.Feature, query url.Values, kind Medium) error {
+// only makes a browser treat whatever arrives as this kind.
+func (m Medium) only(h http.Header) { h.Set("Content-Type", m.contentType()) }
+
+// fetch passes on a photo, video or file from its author's box. As sets what
+// the browser may do with it.
+func (s *Service) fetch(w http.ResponseWriter, r *http.Request, author PersonID, f share.Feature, path string, query url.Values, as func(http.Header)) error {
 	friends, err := s.friends()
 	if err != nil {
 		return err
@@ -120,7 +124,7 @@ func (s *Service) fetch(w http.ResponseWriter, r *http.Request, author PersonID,
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://box/media?"+query.Encode(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://box"+path+"?"+query.Encode(), nil)
 	if err != nil {
 		return err
 	}
@@ -142,7 +146,7 @@ func (s *Service) fetch(w http.ResponseWriter, r *http.Request, author PersonID,
 			w.Header().Set(name, v)
 		}
 	}
-	w.Header().Set("Content-Type", kind.contentType())
+	as(w.Header())
 	w.WriteHeader(res.StatusCode)
 	quiet := time.AfterFunc(stalled, cancel)
 	defer quiet.Stop()

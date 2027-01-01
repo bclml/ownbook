@@ -34,7 +34,7 @@ func (s *Service) serve() error {
 		handler func(http.ResponseWriter, *http.Request, PersonID)
 	}{
 		{share.Messages, "/", s.messageDoor},
-		{share.Feed, "GET /feed", s.sendFeed},
+		{share.Feed, "/", s.feedDoor},
 		{share.Photos, "GET /media", s.sendMedia},
 	}
 	for _, r := range routes {
@@ -82,6 +82,8 @@ func (s *Service) messageDoor(w http.ResponseWriter, r *http.Request, from Perso
 		s.receiveMessage(w, r, from)
 	case "GET /media":
 		s.sendMessageMedia(w, r, from)
+	case "GET /file":
+		s.sendMessageFile(w, r, from)
 	default:
 		http.NotFound(w, r)
 	}
@@ -111,7 +113,8 @@ var ErrNotAccepted = errors.New("message not accepted")
 // Accept keeps a message that certainly comes from a friend, straight from their
 // box or sealed with the secret they share with this person.
 func (s *Service) Accept(from PersonID, m Message) error {
-	m.From, m.Items = from, nil
+	m = m.travelling()
+	m.From = from
 	if err := m.validate(); err != nil || !slices.Contains(m.To, s.me) {
 		return ErrNotAccepted
 	}
@@ -132,8 +135,7 @@ func (s *Service) Undelivered() map[PersonID][]Message {
 	for _, m := range s.messages {
 		for _, to := range m.To {
 			if s.waiting[delivery{m.ID, to}] && m.From == s.me {
-				m.Items = nil
-				out[to] = append(out[to], m)
+				out[to] = append(out[to], m.travelling())
 			}
 		}
 	}
@@ -174,6 +176,9 @@ func (s *Service) transport(c identity.Contact, f share.Feature) *http.Transport
 	}
 }
 
+// errRefused means the friend's box understood, and said no.
+var errRefused = errors.New("refused")
+
 // call makes one request to a friend's box.
 func (s *Service) call(ctx context.Context, c identity.Contact, f share.Feature, method, path string, body []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
@@ -187,6 +192,9 @@ func (s *Service) call(ctx context.Context, c identity.Contact, f share.Feature,
 		return nil, err
 	}
 	defer res.Body.Close()
+	if res.StatusCode/100 == 4 {
+		return nil, fmt.Errorf("friend's box answered %s: %w", res.Status, errRefused)
+	}
 	if res.StatusCode/100 != 2 {
 		return nil, fmt.Errorf("friend's box answered %s", res.Status)
 	}
@@ -214,8 +222,7 @@ func (s *Service) Deliver(ctx context.Context) error {
 	s.mu.Unlock()
 	return eachFriend(friends, func(id PersonID, c identity.Contact) error {
 		for _, m := range queues[id] {
-			m.Items = nil // names in this person's library are their own
-			body, err := json.Marshal(m)
+			body, err := json.Marshal(m.travelling())
 			if err != nil {
 				return err
 			}
@@ -229,7 +236,7 @@ func (s *Service) Deliver(ctx context.Context) error {
 				return err
 			}
 		}
-		return nil
+		return s.sendReactions(ctx, id, c)
 	})
 }
 
@@ -248,25 +255,33 @@ func (s *Service) Refresh(ctx context.Context) error {
 		if err := json.Unmarshal(body, &posts); err != nil {
 			return errors.New("friend's feed is unreadable")
 		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		for _, p := range posts[:min(len(posts), feedPage+removedPage)] {
-			p.Author, p.Items = id, nil // a friend can only post as themself
-			known, have := s.posts[messageKey{id, p.ID}]
-			if p.Removed {
-				if !have || known.Removed {
-					continue
-				}
-				p = Post{ID: p.ID, Author: id, Time: known.Time, Removed: true}
-			} else if have || p.validate() != nil {
+		if err := s.keepPosts(id, posts); err != nil {
+			return err
+		}
+		return s.fetchReactions(ctx, id, c)
+	})
+}
+
+// keepPosts saves what is new in a friend's feed.
+func (s *Service) keepPosts(id PersonID, posts []Post) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, p := range posts[:min(len(posts), feedPage+removedPage)] {
+		p.Author, p.Items = id, nil // a friend can only post as themself
+		known, have := s.posts[messageKey{id, p.ID}]
+		if p.Removed {
+			if !have || known.Removed {
 				continue
 			}
-			if err := s.record(event{Post: &p}); err != nil {
-				return err
-			}
+			p = Post{ID: p.ID, Author: id, Time: known.Time, Removed: true}
+		} else if have || p.validate() != nil {
+			continue
 		}
-		return nil
-	})
+		if err := s.record(event{Post: &p}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func eachFriend(friends map[PersonID]identity.Contact, do func(PersonID, identity.Contact) error) error {

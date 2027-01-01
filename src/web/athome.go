@@ -18,7 +18,7 @@ func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
 		whoami news versions library library/file library/small library/shared snapshot piece computer-pass away-card
 		upload/ready upload/latest upload/piece upload/finish upload/same
-		helper invite join accept switches remove post unpost media send young-answer grown-up
+		helper invite join accept switches remove post unpost react media mail-file voice-message send send-voice young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say
 		call call-decline voice-enter voice-leave voice-say voice-hear
 		watch-list watch-video watch-thumb watch-ad watch-seen watch-follow watch-open watch-page watch-code watch-report watch-share

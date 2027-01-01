@@ -150,7 +150,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err = b.serveAway(); err != nil {
 		return nil, err
 	}
-	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock, b.forFriends); err != nil {
+	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock, b.forFriends, b.justAsItIs); err != nil {
 		return nil, err
 	}
 	if b.groups, err = groups.Open(b.node, h.Path(home.GroupsFile), lock, b.Wake); err != nil {

@@ -18,24 +18,25 @@ import (
 type none struct{}
 
 type page struct {
-	Ready    bool            `json:"ready"` // signed in
-	People   []house.Person  `json:"people"`
-	Person   string          `json:"person"`
-	Me       talk.PersonID   `json:"me"`
-	Status   box.Status      `json:"status"`
-	Friends  []box.Friend    `json:"friends"`
-	Features []share.Feature `json:"features"`
-	Feed     []talk.Post     `json:"feed"`
-	Chat     []talk.Message  `json:"chat"`
-	Mail     []talk.Message  `json:"mail"`
-	Waiting  int             `json:"waiting"`
-	Groups   []groups.View   `json:"groups"`
-	Calls    []voice.Call    `json:"calls"`  // ringing now
-	Remote   bool            `json:"remote"` // seen from a linked computer
-	Home     *homeStatus     `json:"home,omitempty"`
-	Machine  bool            `json:"machine"` // can change this machine
-	Asking   []box.Asking    `json:"asking"`  // my new friends who wait for an adult
-	Approve  []house.Waiting `json:"approve"` // young people's new friends, for me to approve
+	Ready     bool            `json:"ready"` // signed in
+	People    []house.Person  `json:"people"`
+	Person    string          `json:"person"`
+	Me        talk.PersonID   `json:"me"`
+	Status    box.Status      `json:"status"`
+	Friends   []box.Friend    `json:"friends"`
+	Features  []share.Feature `json:"features"`
+	Feed      []talk.Post     `json:"feed"`
+	Reactions []talk.Reaction `json:"reactions"`
+	Chat      []talk.Message  `json:"chat"`
+	Mail      []talk.Message  `json:"mail"`
+	Waiting   int             `json:"waiting"`
+	Groups    []groups.View   `json:"groups"`
+	Calls     []voice.Call    `json:"calls"`  // ringing now
+	Remote    bool            `json:"remote"` // seen from a linked computer
+	Home      *homeStatus     `json:"home,omitempty"`
+	Machine   bool            `json:"machine"` // can change this machine
+	Asking    []box.Asking    `json:"asking"`  // my new friends who wait for an adult
+	Approve   []house.Waiting `json:"approve"` // young people's new friends, for me to approve
 }
 
 type posted struct {
@@ -58,7 +59,17 @@ type letter struct {
 	To      []talk.PersonID `json:"to"`
 	Subject string          `json:"subject"`
 	Body    string          `json:"body"`
-	Items   []string        `json:"items"` // photos and videos for a chat
+	Items   []string        `json:"items"` // photos and videos for a chat, files for a mail
+}
+
+// reaction is a like, a new reply, or with an ID the reply to delete.
+type reaction struct {
+	Author talk.PersonID `json:"author"`
+	Post   string        `json:"post"`
+	Like   bool          `json:"like"`
+	Body   string        `json:"body"`
+	From   talk.PersonID `json:"from"`
+	ID     string        `json:"id"`
 }
 
 type restoreRequest struct {
@@ -156,11 +167,31 @@ func (s *Server) api(mux *http.ServeMux) {
 	act(s, mux, "unpost", func(_ context.Context, b *box.Box, in named) (none, error) {
 		return none{}, b.Talk().Retract(in.ID)
 	})
+	act(s, mux, "react", func(_ context.Context, b *box.Box, in reaction) (none, error) {
+		defer b.Wake()
+		switch {
+		case in.ID != "":
+			return none{}, b.Talk().Unreply(in.Author, in.Post, in.From, in.ID)
+		case in.Body != "":
+			return none{}, b.Talk().Reply(in.Author, in.Post, in.Body)
+		}
+		return none{}, b.Talk().Like(in.Author, in.Post, in.Like)
+	})
+	act(s, mux, "send-voice", func(_ context.Context, b *box.Box, in struct {
+		To    []talk.PersonID `json:"to"`
+		Voice talk.Recording  `json:"voice"`
+	}) (none, error) {
+		defer b.Wake()
+		_, err := b.Talk().SendVoice(in.To, in.Voice)
+		return none{}, err
+	})
 	act(s, mux, "send", func(_ context.Context, b *box.Box, in letter) (talk.Message, error) {
 		var m talk.Message
 		var err error
 		if len(in.Items) > 0 && in.Kind == talk.Chat {
 			m, err = b.SendMedia(in.To, in.Body, in.Items)
+		} else if len(in.Items) > 0 && in.Kind == talk.Mail {
+			m, err = b.SendFiles(in.To, in.Subject, in.Body, in.Items)
 		} else {
 			m, err = b.Talk().Send(in.Kind, in.To, in.Subject, in.Body)
 		}
@@ -205,7 +236,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	t := b.Talk()
 	return page{
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
-		Feed: t.Feed(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
+		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
 		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Asking: asking, Approve: approve,
 	}, nil

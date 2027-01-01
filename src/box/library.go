@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path"
 	"strings"
 	"sync"
 
@@ -179,6 +180,29 @@ func (b *Box) SendMedia(to []talk.PersonID, body string, items []string) (talk.M
 		return talk.Message{}, err
 	}
 	return b.talk.SendMedia(to, strings.TrimSpace(body), kinds, items)
+}
+
+// justAsItIs opens something in the library for whoever gets it by mail.
+func (b *Box) justAsItIs(id string) (io.ReadSeekCloser, error) {
+	_, in, err := b.OpenItem(id)
+	return in, err
+}
+
+// SendFiles sends a mail with files from the library. A young person's photos
+// and videos never leave as files, because whoever gets a file can keep it.
+func (b *Box) SendFiles(to []talk.PersonID, subject, body string, items []string) (talk.Message, error) {
+	files := []talk.Attachment{}
+	for _, id := range items {
+		i, _, err := b.item(id)
+		if err != nil {
+			return talk.Message{}, err
+		}
+		if (i.Kind == media.Photo || i.Kind == media.Video) && b.isYoung() {
+			return talk.Message{}, errYoung
+		}
+		files = append(files, talk.Attachment{Name: path.Base(strings.ReplaceAll(i.Name, `\\`, "/")), Size: i.Size})
+	}
+	return b.talk.SendFiles(to, subject, strings.TrimSpace(body), files, items)
 }
 
 // kindsOf also makes sure that each can be shown to friends.

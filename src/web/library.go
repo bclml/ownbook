@@ -93,6 +93,18 @@ func (s *Server) library(mux *http.ServeMux) {
 		}
 		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
 	})
+	read("mail-file", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		q := r.URL.Query()
+		n, err := strconv.Atoi(q.Get("n"))
+		if err != nil {
+			return err
+		}
+		return b.Talk().ServeMessageFile(w, r, talk.PersonID(q.Get("author")), q.Get("message"), n)
+	})
+	read("voice-message", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		q := r.URL.Query()
+		return b.Talk().ServeVoice(w, r, talk.PersonID(q.Get("author")), q.Get("message"))
+	})
 	act(s, mux, "server-add", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
 		return none{}, b.AddServer(in.Folder, in.Name)
 	})

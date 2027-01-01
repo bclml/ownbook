@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="ui.js" defer></script>
 <script src="start.js" defer></script>
+<script src="replies.js" defer></script>
 <script src="social.js" defer></script>
 <script src="library.js" defer></script>
 <script src="machine.js" defer></script>
@@ -22,6 +23,7 @@
 <body>
 <svg hidden>
   <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.700-4.600A7.500 7.500 0 1 1 20 11.500z"/></symbol>
   <symbol id="i-groups" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4zM8 9h8M8 12h5"/></symbol>
   <symbol id="i-channel" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3.500 15h16"/></symbol>
@@ -302,7 +304,7 @@
       <ol id="lines" class="plain"></ol>
       <div id="say-media" class="tiles"></div>
       <p id="say-note" class="small" hidden>They can look at these, but not save or share them from Ownbook. Someone could still take a screenshot.</p>
-      <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
+      <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><button type="button" id="say-record" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-voice"/></svg></button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
     </div>
     <p class="waiting small"></p>
   </section>
@@ -374,7 +376,11 @@
       <form id="write">
         <h2>To</h2><div class="people faces"></div>
         <label for="letter-subject">Subject</label><input id="letter-subject" name="subject" required maxlength="200">
-        <label for="letter-body">Message</label><textarea id="letter-body" name="body" rows="8" required></textarea>
+        <label for="write-body">Message</label><textarea id="write-body" name="body" rows="8" required></textarea>
+        <div id="write-media" class="tiles"></div>
+        <p id="write-note" class="small" hidden>They can save and keep these files. Photos go as they are, and may hold the place where they were taken.</p>
+        <p id="write-young" class="small" hidden>Your photos and videos can't go by mail, because others could keep them. Share them in a post or a chat instead.</p>
+        <button type="button" id="write-add">Add files</button>
         <button class="go">Send</button>
       </form>
     </details>
@@ -506,8 +512,8 @@
   </div>
 </div>
 <dialog id="picker" aria-labelledby="picker-title">
-  <h2 id="picker-title">Choose photos and videos</h2>
-  <p id="picker-empty" hidden>Your library has no photos or videos yet.</p>
+  <h2 id="picker-title">Choose from your library</h2>
+  <p id="picker-empty" hidden>Your library has nothing to add yet.</p>
   <div id="picker-items" class="tiles"></div>
   <button type="button" id="picker-done" class="go">Done</button>
 </dialog>
@@ -525,6 +531,10 @@
   <a id="viewer-save" class="button" download>Save</a>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
+<dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
+  <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>
+<dialog id="voicemail" class="ask" aria-labelledby="voicemail-title"><h2 id="voicemail-title"></h2><p>You can leave a voice message. They hear it when they're back.</p>
+  <button type="button" id="voicemail-record" class="go">Record a message</button> <button type="button" id="voicemail-no">No, thanks</button></dialog>
 <dialog id="scanner"><video id="scanner-video" playsinline muted></video><p>Point the camera at the code.</p><button type="button" id="scanner-stop">Cancel</button></dialog>
 </body>
 </html>
