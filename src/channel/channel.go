@@ -363,8 +363,8 @@ func (c *Channel) SetSettings(in Settings) error {
 }
 
 func checkPrice(cents int64) error {
-	if cents != 0 && (cents < 50 || cents > 1_000_000) {
-		return errors.New("a price is between 0.50 and 10,000")
+	if cents != 0 && (cents < 50 || cents > 100_000_000) { // a million isn't much in every currency
+		return errors.New("a price is between 0.50 and 1,000,000")
 	}
 	return nil
 }

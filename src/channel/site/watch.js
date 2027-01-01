@@ -124,7 +124,8 @@ async function show(id) {
     return;
   }
   playing = { v, view: crypto.randomUUID(), seconds: 0, reached: 0, last: null, ad: null };
-  const ad = await ask("api/ad?video=" + id);
+  const now = playing, ad = await ask("api/ad?video=" + id).catch(() => null); // without an ad it plays too
+  if (playing !== now) return; // went back, or chose another
   if (ad) playAd(ad); else playVideo();
 }
 

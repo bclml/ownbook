@@ -3,18 +3,25 @@
 package tests
 
 import (
+	"context"
+	"encoding/json"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/channel"
 	"github.com/bclml/ownbook/src/convert"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/ownbook/src/mesh"
+	sync "github.com/bclml/ownbook/src/same"
 	"github.com/bclml/ownbook/src/share"
 )
 
@@ -102,6 +109,106 @@ func TestCertificateIsRenewedWhileRunning(t *testing.T) {
 
 // The box makes a smaller copy of a video by itself, and never reads playlists,
 // which could make ffmpeg look at addresses at home.
+// The page asks every few seconds, so an answer that is still true is tiny.
+func TestPageIsSentOnce(t *testing.T) {
+	c := startComputer(t, t.TempDir(), "")
+	check(t, c.do("setup", map[string]string{"name": "Ana", "store": filepath.Join(t.TempDir(), "store"), "password": "correct horse"}, nil))
+	get := func(have string) (p struct {
+		Tag  string
+		Same bool
+		Feed []struct{ Body string }
+	}) {
+		res := must(c.http.Get(c.base + "/api/page?have=" + have))
+		defer res.Body.Close()
+		check(t, json.NewDecoder(res.Body).Decode(&p))
+		return p
+	}
+	var tag string
+	until(t, "a page that stays the same", func() bool {
+		tag = get("").Tag
+		return tag != "" && get(tag).Same
+	})
+	check(t, c.do("post", map[string]any{"body": "hello"}, nil))
+	if p := get(tag); p.Same || len(p.Feed) != 1 || p.Tag == tag {
+		t.Fatalf("the new post is missing: %+v", p)
+	}
+}
+
+// A folder that is the same everywhere must never take in a backup.
+func TestSharedFolderKeepsOffBackups(t *testing.T) {
+	dir := t.TempDir()
+	b, _ := newBox(t, "Ana")
+	defer b.Close()
+	check(t, b.SetPlan(box.BackupPlan{Store: filepath.Join(dir, "disk", "store")}))
+	check(t, b.BackUp(context.Background()))
+	k := must(sync.Start(filepath.Join(dir, "notes"), "pc", func(string) (sync.Host, error) { return b.SameHost("pc"), nil }))
+	defer k.Close()
+	for _, bad := range []string{"disk", "disk/store", "disk/store/pieces"} {
+		if err := k.Set("ana", filepath.Join(dir, filepath.FromSlash(bad))); err == nil {
+			t.Fatal("it took", bad)
+		}
+	}
+	check(t, os.MkdirAll(filepath.Join(dir, "notes"), 0o700))
+	check(t, k.Set("ana", filepath.Join(dir, "fine")))
+}
+
+// Nebula on Windows read memory it had given back when a packet came in while it
+// closed, which ended the whole program for everyone on the box.
+func TestClosingWhilePacketsArrive(t *testing.T) {
+	id := must(identity.New("Ana"))
+	for range 25 {
+		const at = "127.0.0.1:45871"
+		n := must(mesh.Start(mesh.Options{Identity: id, DeviceNumber: 1, Listen: at}))
+		stop, done := make(chan struct{}), make(chan struct{})
+		go func() {
+			defer close(done)
+			c := must(net.Dial("udp", at))
+			defer c.Close()
+			for junk := make([]byte, 64); ; {
+				select {
+				case <-stop:
+					return
+				default:
+					_, _ = c.Write(junk) // nobody may be there any more
+				}
+			}
+		}()
+		time.Sleep(20 * time.Millisecond)
+		start := time.Now()
+		check(t, n.Close())
+		if took := time.Since(start); took > 4*time.Second {
+			t.Fatal("closing took", took)
+		}
+		close(stop)
+		<-done
+	}
+}
+
+// Yen have no smaller coin, and the provider counts them whole.
+func TestYenAreNotChargedAHundredfold(t *testing.T) {
+	c, base := publicChannel(t, "Yuki")
+	check(t, c.SetSettings(channel.Settings{Name: "Yuki", Currency: "jpy", Tiers: []channel.Tier{{Name: "Fan", Price: 90000}}}))
+	clip := add(t, c, channel.Details{Title: "Film", Access: channel.Buy, Price: 50000, Spread: channel.SpreadNever}, film(1<<20))
+	check(t, c.SetStripe(t.Context(), "sk_test_right"))
+	v := newViewer(base)
+	out, code := v.tell("/api/buy", map[string]string{"what": "video:" + clip})
+	if code != 200 {
+		t.Fatal(out)
+	}
+	session := strings.TrimPrefix(out["url"], "https://pay.example/")
+	payments.mu.Lock()
+	asked := payments.sessions[session].Get("line_items[0][price_data][unit_amount]")
+	payments.paid[session] = true // the imitation says that 500 was paid
+	payments.mu.Unlock()
+	if asked != "500" {
+		t.Fatal("asked for", asked, "yen instead of 500")
+	}
+	must(v.Get(base + "/paid?session=" + session)).Body.Close()
+	if sales := must(c.Numbers()).Sales; len(sales) != 1 || sales[0].Amount != 50000 {
+		t.Fatalf("%+v", sales)
+	}
+}
+
 func TestBoxMakesSmallerVideos(t *testing.T) {
 	t.Parallel()
 	if !convert.CanChange() {

@@ -233,6 +233,7 @@ onSubmit("#add-folder", async (form, { path }) => {
 $("#safe-now").onclick = (event) => attempt(event.target, async () => {
   await call("backup", {});
   backupState().busy = true;
+  page.tag = ""; // what is shown now isn't what the box said
   drawSafe();
   show(false);
   await new Promise((done) => setTimeout(done, 700));

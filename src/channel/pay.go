@@ -1,6 +1,7 @@
 package channel
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -144,18 +145,16 @@ func (c *Channel) Buy(ctx context.Context, viewer, what, code string) (string, e
 	}
 	currency := c.s.Currency
 	c.mu.Unlock()
-	if price < 50 {
-		if kind == "video" && price <= 0 {
-			return "", errors.New("this video can't be bought on its own")
-		}
-		price = 50 // the least a provider accepts
+	if kind == "video" && price <= 0 {
+		return "", errors.New("this video can't be bought on its own")
 	}
+	amount := max(50, toProvider(price, currency)) // the least a provider accepts
 	form := url.Values{
 		"success_url":                                   {c.base + "/paid?session={CHECKOUT_SESSION_ID}"},
 		"cancel_url":                                    {c.base + "/"},
 		"line_items[0][quantity]":                       {"1"},
 		"line_items[0][price_data][currency]":           {currency},
-		"line_items[0][price_data][unit_amount]":        {strconv.FormatInt(price, 10)},
+		"line_items[0][price_data][unit_amount]":        {strconv.FormatInt(amount, 10)},
 		"line_items[0][price_data][product_data][name]": {name},
 		"mode": {"payment"},
 	}
@@ -192,6 +191,7 @@ func (c *Channel) Paid(ctx context.Context, session string) error {
 		Status        string `json:"status"`
 		PaymentStatus string `json:"payment_status"`
 		AmountTotal   int64  `json:"amount_total"`
+		Currency      string `json:"currency"`
 		Subscription  string `json:"subscription"`
 	}
 	if err := c.stripe(ctx, http.MethodGet, "checkout/sessions/"+url.PathEscape(session), nil, &got); err != nil {
@@ -208,7 +208,7 @@ func (c *Channel) Paid(ctx context.Context, session string) error {
 			return nil // another request was first
 		}
 		delete(s.Pending, session)
-		sale := Sale{ID: session, What: p.What, Amount: got.AmountTotal, At: time.Now().UTC(), Code: p.Code, Kind: "once"}
+		sale := Sale{ID: session, What: p.What, Amount: fromProvider(got.AmountTotal, cmp.Or(got.Currency, s.Currency)), At: time.Now().UTC(), Code: p.Code, Kind: "once"}
 		g := Grant{What: p.What, Until: until(p.Days), Code: p.Code}
 		if got.Subscription != "" {
 			// Its payments are counted from the invoices, in renew.
@@ -282,6 +282,7 @@ func (c *Channel) renew(ctx context.Context, viewer, sub string) error {
 			ID      string `json:"id"`
 			Status  string `json:"status"`
 			Paid    int64  `json:"amount_paid"`
+			Money   string `json:"currency"`
 			Created int64  `json:"created"`
 			Reason  string `json:"billing_reason"`
 			Tries   int    `json:"attempt_count"`
@@ -300,7 +301,7 @@ func (c *Channel) renew(ctx context.Context, viewer, sub string) error {
 		now := time.Now().UTC()
 		g.Next = now.Add(askAgain)
 		for _, v := range invoices.Data {
-			sale := Sale{ID: v.ID, What: g.What, Amount: v.Paid, At: time.Unix(v.Created, 0).UTC(), Code: g.Code, Kind: "renewed"}
+			sale := Sale{ID: v.ID, What: g.What, Amount: fromProvider(v.Paid, cmp.Or(v.Money, s.Currency)), At: time.Unix(v.Created, 0).UTC(), Code: g.Code, Kind: "renewed"}
 			switch {
 			case v.Status == "paid" && v.Paid > 0:
 				if v.Reason == "subscription_create" {

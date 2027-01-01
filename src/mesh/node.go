@@ -118,6 +118,7 @@ func Start(opts Options) (*Node, error) {
 		go n.conn.answerAsks(n.stop, opts.Board)
 	}
 	if n.service, err = service.New(control); err != nil {
+		control.Stop()
 		return nil, fmt.Errorf("start overlay service: %w", err)
 	}
 	if opts.Device == nil {

@@ -68,7 +68,7 @@ function mapTile(z, x, y) {
     fetch(`/api/maps-tile?z=${z}&x=${x}&y=${y}`).then(async (r) => {
       const buffer = r.ok ? await r.arrayBuffer() : new ArrayBuffer(0);
       t.layers = buffer.byteLength ? readTile(buffer) : null;
-    }).catch(() => { t.layers = null; }).finally(() => { t.done = true; drawMap(); });
+    }).catch(() => { t.layers = null; setTimeout(() => { mapView.tiles.delete(key); drawMap(); }, 15000); }).finally(() => { t.done = true; drawMap(); });
     if (mapView.tiles.size > 400) { const [old] = [...mapView.tiles].sort((a, b) => a[1].at - b[1].at)[0]; mapView.tiles.delete(old); }
   }
   t.at = performance.now();

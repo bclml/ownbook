@@ -122,7 +122,7 @@ func shareConn(control *nebula.Control, listen string) (_ *sharedConn, err error
 	}()
 	overlay := field(reflect.ValueOf(control).Elem(), "f").Elem()
 	outside := field(overlay, "outside")
-	shared := &sharedConn{Conn: outside.Interface().(udp.Conn), waiting: map[string]chan netip.AddrPort{}}
+	shared := &sharedConn{Conn: &guard{Conn: outside.Interface().(udp.Conn)}, waiting: map[string]chan netip.AddrPort{}}
 	if behindRouter != nil {
 		shared.Conn = behindRouter(listen, shared.Conn)
 	}
