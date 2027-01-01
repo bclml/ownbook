@@ -78,6 +78,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.library(mux)
 	s.uploads(mux)
 	s.machineActions(mux)
+	s.groups(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {

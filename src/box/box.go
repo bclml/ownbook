@@ -11,11 +11,13 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/mesh"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/ownbook/src/voice"
 )
 
 const boxNumber = 1
@@ -33,15 +35,17 @@ type Options struct {
 
 // Box is one person's running box.
 type Box struct {
-	opts  Options
-	home  home.Home
-	lock  store.Lock
-	owner identity.Contact
-	node  *mesh.Node
-	talk  *talk.Service
-	hello *http.Server
-	door  *http.Server // for friends who come through Tor
-	log   *slog.Logger
+	opts   Options
+	home   home.Home
+	lock   store.Lock
+	owner  identity.Contact
+	node   *mesh.Node
+	talk   *talk.Service
+	groups *groups.Service
+	voice  *voice.Service
+	hello  *http.Server
+	door   *http.Server // for friends who come through Tor
+	log    *slog.Logger
 
 	runningHelper bool
 	stop          context.CancelFunc
@@ -64,6 +68,7 @@ type Box struct {
 	imported  *ImportResult
 	young     bool // new friends need approval
 
+	visit   *voice.Visit // the room this person is in
 	shelf   shelf
 	servers map[string]*serverState // by folder
 	lookNow chan struct{}
@@ -121,6 +126,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock, b.forFriends); err != nil {
 		return nil, err
 	}
+	if b.groups, err = groups.Open(b.node, h.Path(home.GroupsFile), lock, b.Wake); err != nil {
+		return nil, err
+	}
+	if b.voice, err = voice.Open(b.node, b.groups); err != nil {
+		return nil, err
+	}
 	if err = b.serveHello(); err != nil {
 		return nil, err
 	}
@@ -144,8 +155,15 @@ func (b *Box) Close() error {
 	if b.hello != nil {
 		errs = append(errs, b.hello.Close())
 	}
+	b.hangUp()
+	if b.voice != nil {
+		errs = append(errs, b.voice.Close())
+	}
 	errs = append(errs, b.closeDoor(), b.node.Close())
 	b.loops.Wait()
+	if b.groups != nil {
+		errs = append(errs, b.groups.Close())
+	}
 	if b.talk != nil {
 		errs = append(errs, b.talk.Close())
 	}
@@ -191,7 +209,7 @@ func (b *Box) talkLoop(ctx context.Context) {
 	for {
 		// Each step is independent: a friend may share messages but no feed.
 		for name, step := range map[string]func(context.Context) error{
-			"deliver": b.talk.Deliver, "feed": b.talk.Refresh,
+			"deliver": b.talk.Deliver, "groups": b.groups.Deliver, "feed": b.talk.Refresh,
 		} {
 			if err := step(ctx); err != nil && ctx.Err() == nil {
 				b.log.Debug("could not reach every friend", "step", name, "error", err)

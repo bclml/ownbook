@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -57,6 +57,8 @@ async function refresh() {
   drawSafe();
   drawNews();
   drawChats();
+  drawGroups();
+  drawCalls();
   drawLetters();
   drawFriends();
   drawHouse();
@@ -69,6 +71,7 @@ const seenKey = (room) => `ownbook-seen-${page.person}-${room}`;
 const itemsIn = {
   news: () => page.feed.map((p) => [p.author, p.time]),
   chat: () => page.chat.map((m) => [m.from, m.sent]),
+  groups: () => page.groups.flatMap((g) => g.lines.map((l) => [l.author, l.sent])),
   letters: () => page.mail.map((m) => [m.from, m.sent]),
 };
 // countNew is the number shown beside a room in the menu.

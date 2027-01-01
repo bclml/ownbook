@@ -6,10 +6,12 @@ import (
 	"net/http"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/ownbook/src/voice"
 )
 
 type none struct{}
@@ -26,6 +28,8 @@ type page struct {
 	Chat     []talk.Message  `json:"chat"`
 	Mail     []talk.Message  `json:"mail"`
 	Waiting  int             `json:"waiting"`
+	Groups   []groups.View   `json:"groups"`
+	Calls    []voice.Call    `json:"calls"` // ringing now
 	Remote   bool            `json:"remote"` // seen from a linked computer
 	Home     *homeStatus     `json:"home,omitempty"`
 	Machine  bool            `json:"machine"` // can change this machine
@@ -187,6 +191,6 @@ func (s *Server) page(ctx context.Context) (page, error) {
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
 		Feed: t.Feed(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
-		Asking: asking, Approve: approve,
+		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Asking: asking, Approve: approve,
 	}, nil
 }
