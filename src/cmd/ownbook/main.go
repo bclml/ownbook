@@ -122,7 +122,7 @@ func (o *options) signIn() error {
 		if o.person == "" && len(people.People()) > 1 {
 			continue
 		}
-		fmt.Fprintf(o.out, "Secret words for %s (they will show as you type): ", p.Name)
+		fmt.Fprintf(o.out, "Password for %s (it will show as you type): ", p.Name)
 		typed, err := bufio.NewReader(o.in).ReadString('\n')
 		if err != nil && !errors.Is(err, io.EOF) {
 			return err

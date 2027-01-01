@@ -17,11 +17,10 @@ function screen(name) {
 
 function firstScreen() {
   for (const form of document.querySelectorAll("#start form")) form.reset();
-  $("#setup .face").replaceWith(face("", "big"));
   for (const id of ["#join-box", "#recover-join-box"]) $(id).hidden = !page.people.length;
   $("#faces").replaceChildren(...page.people.map((person) => {
-    const button = el("button", { type: "button" }, face(person.fingerprint || person.id), person.name);
-    if (person.moved) button.append(el("small", { textContent: "Moved away" }));
+    const button = el("button", { type: "button" }, face(person.fingerprint || person.id, person.name), person.name);
+    if (person.moved) button.append(el("small", { textContent: "Moved" }));
     button.onclick = () => choose(person);
     return el("li", {}, button);
   }));
@@ -32,9 +31,9 @@ function firstScreen() {
 function choose(person) {
   chosen = person;
   if (person.moved) return screen("moved");
-  $("#signin .face").replaceWith(face(person.fingerprint || person.id, "big"));
-  $("#signin h1").textContent = person.needsLock ? `Hi ${person.name}! Pick your secret words` : `Hi ${person.name}!`;
-  $("#signin label").textContent = person.needsLock ? "Three or four words only you know" : "Your secret words";
+  $("#signin .face").replaceWith(face(person.fingerprint || person.id, person.name, "big"));
+  $("#signin h1").textContent = person.needsLock ? `Choose a password, ${person.name}` : person.name;
+  $("#signin label").textContent = person.needsLock ? "At least 10 characters" : "Password";
   $("#forgot").hidden = Boolean(person.needsLock);
   screen("signin");
 }
@@ -44,7 +43,7 @@ function showStep(n) {
   step = n;
   const steps = [...document.querySelectorAll("#setup > [data-step]")];
   steps.forEach((part, i) => { part.hidden = i !== n; });
-  $("#setup .go").textContent = n === steps.length - 1 ? "All done!" : "Next";
+  $("#setup .go").textContent = n === steps.length - 1 ? "Finish" : "Next";
   $("#have-code").hidden = n > 0;
   $("#setup .back").hidden = n === 0 && !page.people.length;
   screen("setup");
@@ -54,7 +53,7 @@ function showStep(n) {
 async function offerDrives(root, field, person) {
   const { drives } = await call("places?name=" + encodeURIComponent(person));
   root.replaceChildren(...drives.map((d, i) =>
-    card("radio", "drive", d.store, i === 0, d.main ? "house" : "drive", d.name, d.main ? "Lost if this computer breaks" : "")));
+    card("radio", "drive", d.store, i === 0, d.main ? "computer" : "drive", d.name, d.main ? "Lost if this computer breaks" : "")));
   if (drives.length) field.value = drives[0].store;
   root.onchange = (event) => { field.value = event.target.value; };
 }
@@ -78,7 +77,6 @@ onSubmit("#setup", async (form, { name, password, store, join }) => {
   screen("paper");
   if (result.warning) notice(result.warning);
 });
-$("#setup-name").oninput = (event) => $("#setup .face").replaceWith(face(event.target.value, "big"));
 $("#show-password").onchange = (event) => { $("#setup-password").type = event.target.checked ? "text" : "password"; };
 $("#code-done").onchange = (event) => { $("#code-next").disabled = !event.target.checked; };
 $("#code-next").onclick = () => attempt(null, async () => {
@@ -90,7 +88,7 @@ $("#code-next").onclick = () => attempt(null, async () => {
 });
 
 // comeIn opens the app, or goes back to the start if that isn't possible yet.
-async function comeIn(view = "home") {
+async function comeIn(view = "news") {
   location.hash = view;
   shown = "";
   await refresh();
@@ -111,7 +109,7 @@ onSubmit("#recover", async (form, { store, code, password, join }) => {
   const result = await call("recover", { store: store.trim(), code, password, join: join.trim().toUpperCase() });
   form.reset();
   await comeIn();
-  notice(result.warning || "Welcome back! Your friends and messages are here. Your files are under My things.");
+  notice(result.warning || "Account restored. Your files can be restored from Backup.");
 });
 const leftover = (path, button, question, done) => {
   button.onclick = () => {
@@ -124,8 +122,8 @@ const leftover = (path, button, question, done) => {
     });
   };
 };
-leftover("back", $("#move-back"), "Are you sure you never opened Ownbook in the new place? Two at once would lose messages.", "Welcome back!");
-leftover("delete", $("#move-delete"), "Delete what's left here? This can't be undone. Check that your new place works first. Your backup folders stay.", "Deleted. Your backup folders are still there.");
+leftover("back", $("#move-back"), "Only undo this if you never opened your account on the new box. Running both would lose messages.", "You're back on this box.");
+leftover("delete", $("#move-delete"), "Delete this copy? This can't be undone. Check that your new box works first. Your backup folders stay.", "Deleted. Your backup folders are still there.");
 
 $("#new-here").onclick = () => showStep(0);
 $("#have-code").onclick = () => screen("recover");

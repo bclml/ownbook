@@ -56,12 +56,13 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 - Shared albums stay with the household, and the person leaving can take a copy of any they belong to.
 - If the person running the box removes someone, that person first gets a fair period to take their section with them.
 
-### Simple enough for a five-year-old
+### Simple enough that nobody needs a manual
 
-- One question on a screen. Big pictures, big buttons and everyday words.
+- It works for everyone, from teenagers to people who never touch a setting to people who want every detail. It looks like the apps they already know, and is never childish.
+- Technical details, such as full paths and safety numbers, are there for those who open them and out of the way for everyone else.
+- Setup asks one thing at a time, in everyday words.
 - Nobody types a folder path or a network address unless they choose to.
-- The home screen shows at a glance whether everything is safe: the little house smiles, or it doesn't.
-- People are shown as faces as well as names.
+- The menu always shows whether everything is backed up, and what is new.
 - Anything that can't be undone is explained in one plain sentence first.
 
 ## 3. Trust and networking

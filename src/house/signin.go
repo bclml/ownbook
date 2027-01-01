@@ -46,14 +46,14 @@ func (h *House) unlock(id, password string) (Person, home.Home, error) {
 	wait := time.Until(h.nextTry[id])
 	h.mu.Unlock()
 	if wait > 0 {
-		return fail(fmt.Errorf("too many wrong tries; try again in %d seconds", int(wait.Seconds())+1))
+		return fail(fmt.Errorf("too many wrong passwords; try again in %d seconds", int(wait.Seconds())+1))
 	}
 	section, err := h.section(id)
 	if err != nil {
 		return fail(err)
 	}
 	if p.NeedsLock {
-		return fail(errors.New("choose your secret words first"))
+		return fail(errors.New("choose a password first"))
 	}
 	open, err := section.Unlock(password)
 	h.mu.Lock()
@@ -79,7 +79,7 @@ func (h *House) FirstPassword(id, password string) error {
 		return err
 	}
 	if !p.NeedsLock {
-		return errors.New("this section already has secret words")
+		return errors.New("this section already has a password")
 	}
 	section, err := h.section(id)
 	if err != nil {
@@ -121,7 +121,7 @@ func (h *House) ResetPassword(id, storeDir, code, password string) error {
 		return err
 	}
 	if p.NeedsLock {
-		return errors.New("choose your secret words first")
+		return errors.New("choose a password first")
 	}
 	return section.ResetPassword(storeDir, code, password, p.Fingerprint)
 }

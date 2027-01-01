@@ -12,7 +12,7 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 
 - **Backup:** encrypted, scheduled, with every earlier version kept and a second copy on another drive
 - **Recovery:** any one copy of your backup plus a code on paper brings everything back
-- **Several people on one box:** everyone has their own section, locked with their own secret words, and can move out with all of it
+- **Several people on one box:** everyone has their own section, locked with their own password, and can move out with all of it
 - **Friends:** add each other by swapping two codes, with no account and no central server
 - **Feed, messages, group chats and mail** between friends' boxes
 - **A separate switch per friend** for your feed and messages, which takes effect immediately

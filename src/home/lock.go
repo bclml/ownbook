@@ -31,13 +31,13 @@ var (
 	// ErrLocked means the identity needs its owner's password.
 	ErrLocked = errors.New("this section is locked; its owner needs to sign in")
 	// ErrPassword means the password does not open the identity.
-	ErrPassword = errors.New("those secret words are not right")
+	ErrPassword = errors.New("wrong password")
 )
 
 // CheckPassword explains what is wrong with a new password, if anything.
 func CheckPassword(p string) error {
 	if n := utf8.RuneCountInString(p); n < minPassword || len(p) > maxPassword {
-		return fmt.Errorf("choose secret words with at least %d letters; three or four random words work well", minPassword)
+		return fmt.Errorf("choose a password with at least %d characters; a few random words work well", minPassword)
 	}
 	return nil
 }

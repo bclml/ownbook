@@ -1,10 +1,10 @@
 "use strict";
-const rooms = { safe: "My things", news: "News", chat: "Chat", letters: "Letters", friends: "Friends", house: "My house" };
+const rooms = { news: "Feed", chat: "Chats", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
 
-const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "home";
+const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
 
 async function refresh() {
   const next = await call("page");
@@ -61,34 +61,33 @@ function show(moved = true) {
     const newest = itemsIn[room]().filter(([from]) => from !== page.me).map(([, time]) => Date.parse(time));
     if (newest.length) localStorage.setItem(seenKey(room), new Date(Math.max(...newest)).toISOString());
   }
-  for (const section of document.querySelectorAll("#app > section")) {
-    section.hidden = section.id !== room;
-    section.classList.toggle("shown", section.id === room);
-  }
+  for (const section of document.querySelectorAll("#rooms > section")) section.hidden = section.id !== room;
   const { mood, text } = safety();
-  document.body.className = [room === "home" ? "at-home" : "inside t-" + room, mood].join(" ");
-  $("#title").textContent = rooms[room] ?? "";
-  document.title = room === "home" ? "Ownbook" : rooms[room] + " - Ownbook";
-  $("#greeting").textContent = `Hi ${page.status.name}!`;
-  $("#how-safe").textContent = text;
-  $("#tiles").replaceChildren(...Object.entries(rooms).map(([name, title]) => {
-    const tile = el("a", { href: "#" + name, className: "t-" + name }, icon(name), title);
+  document.body.className = "inside";
+  $("#title").textContent = rooms[room];
+  document.title = rooms[room] + " - Ownbook";
+  const focused = document.activeElement?.closest("#menu a")?.hash;
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title]) => {
+    const link = el("a", { href: "#" + name }, icon(name), el("span", { textContent: title }));
+    if (name === room) link.setAttribute("aria-current", "page");
     const fresh = countNew(name);
-    if (fresh) tile.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
-    return tile;
+    if (fresh) link.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
+    if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
+    return link;
   }));
+  if (focused) $(`#menu a[href="${focused}"]`)?.focus();
   if (moved) scrollTo(0, 0);
 }
 
 // safety sums up the backup in one short sentence.
 function safety() {
   const { last, plan, busy } = page.status;
-  if (busy) return { mood: "busy", text: "Saving your things right now…" };
-  if (!plan.folders?.length) return { mood: "worried", text: "Your things aren't safe yet. Open My things to fix that." };
-  if (neverHappened(last.finished)) return { mood: "worried", text: "Ready to save your things for the first time." };
-  if (last.problems?.length) return { mood: "worried", text: "Something went wrong last time. Open My things to see." };
-  if (!plan.second || neverHappened(last.secondCopy)) return { mood: "", text: "Your things are saved once. Twice is safer!" };
-  return { mood: "", text: "All your things are safe, twice." };
+  if (busy) return { mood: "busy", text: "Backing up…" };
+  if (!plan.folders?.length) return { mood: "worried", text: "Nothing is backed up yet. Choose some folders." };
+  if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for your first backup." };
+  if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
+  if (!plan.second || neverHappened(last.secondCopy)) return { mood: "", text: "Backed up, but only on one drive." };
+  return { mood: "good", text: "Backed up on two drives." };
 }
 
 const startsWith = (path, root) => path.toLowerCase().startsWith(root.toLowerCase());
@@ -98,8 +97,8 @@ const driveOf = (path) => places.drives.filter((d) => startsWith(path, d.path)).
 function drawSafe() {
   const { last, plan, busy } = page.status;
   const detail = $("#safe-detail");
-  detail.replaceChildren(!busy && !plan.folders?.length ? "Tap what you want to keep safe." : safety().text);
-  if (!busy && !neverHappened(last.finished)) detail.append(" Last time: ", when(last.finished), `, ${countFiles(last.files)}.`);
+  detail.replaceChildren(safety().text);
+  if (!busy && !neverHappened(last.finished)) detail.append(" Last backup: ", when(last.finished), `, ${countFiles(last.files)}.`);
   $("#safe-problems").replaceChildren(...(busy ? [] : last.problems ?? []).map((p) => el("li", { textContent: p })));
   $("#safe-now").disabled = busy || !plan.folders?.length;
 
@@ -115,12 +114,12 @@ function drawSafe() {
   const storeDrive = plan.store ? driveOf(plan.store) : null;
   const secondDrive = plan.second ? driveOf(plan.second) : null;
   const choices = places.drives.filter((d) => d !== storeDrive).map((d) =>
-    card("radio", "second", d === secondDrive ? plan.second : d.store, d === secondDrive, d.main ? "house" : "drive", d.name));
+    card("radio", "second", d === secondDrive ? plan.second : d.store, d === secondDrive, d.main ? "computer" : "drive", d.name));
   if (plan.second && (!secondDrive || secondDrive === storeDrive)) choices.push(card("radio", "second", plan.second, true, "drive", plan.second));
-  choices.push(card("radio", "second", "", !plan.second, "folder", "Nowhere yet"));
+  choices.push(card("radio", "second", "", !plan.second, "none", "None"));
   $("#seconds").replaceChildren(...choices);
 
-  const often = [[0, "When I ask"], [1, "Every hour"], [24, "Every day"], [168, "Every week"]];
+  const often = [[0, "Manual"], [1, "Hourly"], [24, "Daily"], [168, "Weekly"]];
   if (!often.some(([hours]) => hours === plan.hours)) often.push([plan.hours, `Every ${plan.hours} hours`]);
   $("#often").replaceChildren(...often.map(([hours, text]) =>
     el("label", {}, el("input", { type: "radio", name: "hours", value: hours, checked: hours === plan.hours }), text)));
@@ -131,7 +130,7 @@ function changePlan(change) {
   return attempt(null, async () => {
     const { store, second, folders, hours } = page.status.plan;
     const plan = { store, second, folders: folders ?? [], hours, ...change };
-    // The first folder turns on a daily backup; "When I ask" turns it off.
+    // The first folder turns on a daily backup; "Manual" turns it off.
     if (!folders?.length && plan.folders.length && !picked.has("hours")) plan.hours = hours || 24;
     try {
       await call("plan", plan);
@@ -175,12 +174,12 @@ async function loadVersions() {
 }
 onSubmit("#restore", async (_, { id, path, into }) => {
   const result = await call("restore", { id, path: path.trim(), into: into.trim() });
-  notice(`Got back ${countFiles(result.files)}.` + (result.problems.length ? ` Not these: ${result.problems.join("; ")}` : ""));
+  notice(`Restored ${countFiles(result.files)}.` + (result.problems.length ? ` Not restored: ${result.problems.join("; ")}` : ""));
 });
 
 function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
-    el("li", { className: "mate" }, face(p.fingerprint), p.id === page.person ? `${p.name} (you)` : p.name)));
+    el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name)));
   $("#runner-only").hidden = !page.people.find((p) => p.id === page.person)?.runner;
   $("#helper").checked = page.status.helper;
   $("#helper-note").textContent = page.status.helperPending ? "This changes the next time Ownbook starts." : "";
@@ -193,17 +192,17 @@ $("#helper").onchange = (event) => attempt(null, async () => { await call("helpe
 onSubmit("#change-password", async (form, { old, password }) => {
   await call("password", { old, password });
   form.reset();
-  notice("Your secret words are changed.");
+  notice("Password changed.");
 });
 $("#move-drives").closest("details").ontoggle = (event) => {
   if (event.target.open) attempt(null, () => offerDrives($("#move-drives"), $("#move-into"), page.status.name + " moving"));
 };
 onSubmit("#move-out", async (form, { into, password }) => {
-  notice("Packing and checking everything. This can take a while. Leave Ownbook open.");
+  notice("Copying and checking everything. This can take a while. Keep Ownbook open.");
   await call("move-out", { into: into.trim(), password });
   form.reset();
   await comeIn();
-  notice("All packed and checked! Open Ownbook in your new place and choose \"I already have an Ownbook\".");
+  notice("Copied and checked. Open Ownbook on your new box and choose \"I already have an account\".");
 });
 $("#signout").onclick = (event) => attempt(event.target, async () => {
   await call("signout", {});
