@@ -292,6 +292,19 @@ Many people already use Time Machine, Windows File History or system images, a L
 - **Watch the space.** Warn when the old backup and Ownbook would fill the drive together.
 - **If a later version of Ownbook is installed onto a whole drive or device,** which would erase it, it stops when it finds a backup or personal files. It goes on only after a checked copy exists elsewhere, or the person types that they want to lose them.
 
+### Photos and videos already on network storage
+
+Some homes keep everything on a network drive (NAS). It should show up in Ownbook without being moved, renamed or changed.
+
+- **Find it:** show network drives beside the other drives, instead of asking for a typed path. The password for the drive is kept in the person's locked section.
+- **The person chooses for each folder:** *show only*, where files stay on the network drive and Ownbook keeps just small previews and a list, or *show and back up*, where a protected copy is also kept on another drive.
+- **Say it plainly:** a folder that is shown only is not backed up. A network drive with several disks survives a failed disk, but not theft, fire, deletion or ransomware.
+- **Read only:** Ownbook never writes to, renames or deletes anything in those folders.
+- **When the drive is off,** the library still shows previews and says where the files are. An empty or missing folder must never be taken to mean that everything was deleted.
+- **Start gently:** the first look through a large collection runs in the background, can be paused, and carries on after a restart.
+- **Use it as a backup drive too:** a network drive can hold the backup, or the second copy, in a folder of its own.
+- **Later, run Ownbook on the network drive itself,** on models that allow other programs, so that no other computer needs to stay on.
+
 ### Homes on Starlink and other shared addresses
 
 Starlink's ordinary home plans share one public IPv4 address among many customers, so opening a port on the home router does nothing. Measured on one Starlink home on 2026-12-31:
