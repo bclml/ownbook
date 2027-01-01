@@ -25,6 +25,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/meshcore"
 	"github.com/bclml/ownbook/src/recovery"
 	"github.com/bclml/ownbook/src/store"
 )
@@ -104,7 +105,16 @@ func Open(root string, opts box.Options) (*House, error) {
 	if h.list.Joins == nil {
 		h.list.Joins = map[string]time.Time{}
 	}
-	return h, h.adopt()
+	if err := h.adopt(); err != nil {
+		return nil, err
+	}
+	h.opts.Air, err = meshcore.Open(filepath.Join(root, "meshcore.json"), opts.Logger)
+	return h, err
+}
+
+// Air is the box's MeshCore radio.
+func (h *House) Air() *meshcore.Hub {
+	return h.opts.Air
 }
 
 // adopt turns a box from before boxes were shared into its first section. The
@@ -356,7 +366,7 @@ func (h *House) Close() error {
 	for _, b := range boxes {
 		errs = append(errs, b.Close())
 	}
-	errs = append(errs, h.albums.Close())
+	errs = append(errs, h.albums.Close(), h.opts.Air.Close())
 	return errors.Join(errs...)
 }
 

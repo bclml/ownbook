@@ -42,6 +42,8 @@ type page struct {
 	Chat      []talk.Message  `json:"chat"`
 	Mail      []talk.Message  `json:"mail"`
 	Waiting   int             `json:"waiting"`
+	Radio     bool            `json:"radio"` // one is connected to the box
+	RadioNew  int             `json:"radioNew"`
 	Groups    []groups.View   `json:"groups"`
 	Sponsors  []sponsor.Card  `json:"sponsors"`
 	Drives    []string        `json:"drives"` // that need attention
@@ -307,6 +309,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(), Saved: b.Talk().Saved(),
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),
+		Radio: s.house.Air().State().Port != "", RadioNew: b.Radio().News(),
 		Groups: b.Groups().Groups(), Calls: b.Voice().Ringing(), Line: b.Phone().Live(), Asking: asking, Approve: approve,
 	}, nil
 }

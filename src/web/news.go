@@ -55,6 +55,15 @@ func (s *Server) news(mux *http.ServeMux) {
 				}
 			}
 		}
+		// What came over the radio for them alone.
+		if b, err := s.house.Box(signedIn(r.Context())); err == nil {
+			if n, name, at := b.Radio().Newest(time.UnixMilli(after)); n > 0 {
+				out.Messages += n
+				if ms := at.UnixMilli(); ms > out.Latest {
+					out.Latest, out.From = ms, name
+				}
+			}
+		}
 		answer(w, http.StatusOK, out)
 	})
 }

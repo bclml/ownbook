@@ -168,6 +168,7 @@ const (
 	PhoneFile    = "phone.json"
 	PodcastFile  = "podcasts.json"
 	GuestFile    = "guests.json"
+	RadioFile    = "meshcore.json"
 	DosFile      = "dos.json"
 	SameFile     = "same-folder.json"
 	PodcastDir   = "podcasts"

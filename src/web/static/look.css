@@ -3,8 +3,8 @@
    their way by colour too. Colours only help; every one also has a word. */
 :root{--bg:#f4f5fb;--side:#fff;--card:#fff;--line:#e2e5ef;--ink:#1b1d2a;--soft:#5b6075;--tone:#d93a1c;--lift:0 1px 2px rgba(30,34,60,.05),0 6px 20px rgba(30,34,60,.06)}
 @media(prefers-color-scheme:dark){:root{--bg:#14151c;--side:#1b1d26;--card:#20232e;--line:#323645;--ink:#f0f1f7;--soft:#a5aabd;--tone:#ff6a4d;--lift:none}}
-.t-news{--tone:#d93a1c}.t-library{--tone:#7a4be0}.t-chat{--tone:#0b7fc4}.t-safe{--tone:#15834a}.t-groups{--tone:#5660d6}.t-letters{--tone:#a86400}.t-friends{--tone:#d0346f}.t-find{--tone:#5b6075}.t-maps{--tone:#0f8478}.t-watch{--tone:#c62f3b}.t-music{--tone:#a33cc0}.t-desk{--tone:#2b6cd4}.t-shop{--tone:#b04f12}.t-gear{--tone:#56637a}.t-house{--tone:#56637a}
-@media(prefers-color-scheme:dark){.t-news{--tone:#ff8166}.t-library{--tone:#b294ff}.t-chat{--tone:#5cbcf5}.t-safe{--tone:#4fd18b}.t-groups{--tone:#9aa2ff}.t-letters{--tone:#f0b04a}.t-friends{--tone:#ff86b0}.t-find,.t-gear,.t-house{--tone:#aab4c8}.t-maps{--tone:#4fd0c1}.t-watch{--tone:#ff8a92}.t-music{--tone:#db93f0}.t-desk{--tone:#82b1ff}.t-shop{--tone:#f59f66}}
+.t-news{--tone:#d93a1c}.t-library{--tone:#7a4be0}.t-chat{--tone:#0b7fc4}.t-safe{--tone:#15834a}.t-groups{--tone:#5660d6}.t-radio{--tone:#0b7a75}.t-letters{--tone:#a86400}.t-friends{--tone:#d0346f}.t-find{--tone:#5b6075}.t-maps{--tone:#0f8478}.t-watch{--tone:#c62f3b}.t-music{--tone:#a33cc0}.t-desk{--tone:#2b6cd4}.t-shop{--tone:#b04f12}.t-gear{--tone:#56637a}.t-house{--tone:#56637a}
+@media(prefers-color-scheme:dark){.t-news{--tone:#ff8166}.t-library{--tone:#b294ff}.t-chat{--tone:#5cbcf5}.t-safe{--tone:#4fd18b}.t-groups{--tone:#9aa2ff}.t-radio{--tone:#45cfc6}.t-letters{--tone:#f0b04a}.t-friends{--tone:#ff86b0}.t-find,.t-gear,.t-house{--tone:#aab4c8}.t-maps{--tone:#4fd0c1}.t-watch{--tone:#ff8a92}.t-music{--tone:#db93f0}.t-desk{--tone:#82b1ff}.t-shop{--tone:#f59f66}}
 
 h1{font-size:30px;font-weight:750}
 h2{font-size:18px;font-weight:700}
@@ -52,6 +52,12 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 
 #update-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--accent) 12%,var(--card));border-radius:18px;padding:12px 18px;margin:0 0 16px;max-width:640px}#update-bar[hidden],.at-house #update-bar{display:none}#update-bar a{background:var(--accent);color:var(--card);border-radius:14px;padding:10px 20px;font-weight:650;text-decoration:none}
 #updates{background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:var(--lift);margin-bottom:20px;max-width:640px}#updates h2{margin:0 0 6px}.update{padding:10px 0}.update+.update{border-top:1px solid var(--line)}.update button{display:block;margin:10px 0}.update progress{width:100%}
+
+#radio-chats button .tile{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}#radio-chats .tile svg{width:24px;height:24px}
+#radio-chat{background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:var(--lift);max-width:720px;margin:14px 0}#radio-chat h2{margin:0}#radio-about{margin:2px 0 8px}
+#radio-lines{max-height:46vh;overflow-y:auto}#radio-lines li{display:flex;gap:12px;align-items:start;padding:8px 0}#radio-lines .face{width:36px;height:36px}#radio-lines .text{margin:2px 0}
+#radio-say{display:flex;gap:10px;align-items:end;margin-top:10px}#radio-say textarea{flex:1}#radio-say .go{margin:0}#radio-left{margin:4px 0 0;min-height:1.3em}
+#radio-start{background:var(--card);border-radius:22px;padding:20px;box-shadow:var(--lift);max-width:480px}#radio-start h2{margin-top:0}
 
 #home-devices small{display:block;font-weight:400}
 

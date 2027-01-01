@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", safe: "Backup", groups: "Groups", letters: "Mail", friends: "Friends", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", gear: "Hardware", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", safe: "Backup", groups: "Groups", radio: "Radio", letters: "Mail", friends: "Friends", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", gear: "Hardware", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let askedToLink = false; // from inside, so the page must not come back over it
@@ -115,11 +115,11 @@ function show(moved = true) {
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
-  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title], n) => {
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).filter(([name]) => name !== "radio" || page.radio || room === name).map(([name, title], n) => {
     const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
-    const fresh = name === "shop" ? page.orders : countNew(name);
+    const fresh = name === "shop" ? page.orders : name === "radio" ? page.radioNew : countNew(name);
     if (n >= roomsOnPhone) behind += fresh || 0;
     if (fresh) link.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
@@ -136,7 +136,8 @@ function show(moved = true) {
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
-  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); }
+  if (moved && room === "radio") attempt(null, loadRadio);
+  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); loadRadioSetup().catch(() => {}); }
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }

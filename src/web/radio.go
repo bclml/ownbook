@@ -1,0 +1,67 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/meshcore"
+)
+
+// radioState is everything in the Radio room.
+type radioState struct {
+	Radio meshcore.State `json:"radio"`
+	meshcore.View
+}
+
+// radioSetup is for whoever runs the box.
+type radioSetup struct {
+	Radio   meshcore.State    `json:"radio"`
+	Ports   []meshcore.Port   `json:"ports"`
+	Regions []meshcore.Region `json:"regions"`
+}
+
+type radioRequest struct {
+	Name   string `json:"name"`
+	Chat   string `json:"chat"`
+	Body   string `json:"body"`
+	Key    string `json:"key"`
+	On     bool   `json:"on"`
+	Port   string `json:"port"`
+	Region string `json:"region"`
+}
+
+// radio adds messages over a MeshCore radio that is connected to the box.
+func (s *Server) radio(mux *http.ServeMux) {
+	act(s, mux, "radio", func(_ context.Context, b *box.Box, _ none) (radioState, error) {
+		return radioState{s.house.Air().State(), b.Radio().View()}, nil
+	})
+	for path, do := range map[string]func(*meshcore.Node, radioRequest) error{
+		"radio-name":  func(n *meshcore.Node, in radioRequest) error { return n.SetName(in.Name) },
+		"radio-hello": func(n *meshcore.Node, _ radioRequest) error { return n.Hello() },
+		"radio-say":   func(n *meshcore.Node, in radioRequest) error { return n.Say(in.Chat, in.Body) },
+		"radio-block": func(n *meshcore.Node, in radioRequest) error { return n.Block(in.Chat, in.On) },
+		"radio-join":  func(n *meshcore.Node, in radioRequest) error { return n.Join(in.Name, in.Key) },
+		"radio-drop":  func(n *meshcore.Node, in radioRequest) error { return n.Drop(in.Chat) },
+		"radio-seen":  func(n *meshcore.Node, _ radioRequest) error { return n.Seen() },
+	} {
+		act(s, mux, path, func(_ context.Context, b *box.Box, in radioRequest) (none, error) {
+			return none{}, do(b.Radio(), in)
+		})
+	}
+	act(s, mux, "radio-setup", func(ctx context.Context, _ *box.Box, _ none) (radioSetup, error) {
+		if !s.runner(ctx) {
+			return radioSetup{}, errNotRunner
+		}
+		return radioSetup{s.house.Air().State(), append(meshcore.Near(ctx), meshcore.Ports()...), meshcore.Regions}, nil
+	})
+	act(s, mux, "radio-use", func(ctx context.Context, _ *box.Box, in radioRequest) (none, error) {
+		if !s.runner(ctx) {
+			return none{}, errNotRunner
+		}
+		return none{}, s.house.Air().Use(in.Port, in.Region)
+	})
+}
+
+var errNotRunner = errors.New("only the person who runs this box can do that")

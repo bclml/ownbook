@@ -38,6 +38,7 @@
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
 <script src="groups.js" defer></script>
+<script src="radio.js" defer></script>
 <script src="watch.js" defer></script>
 <script src="recovery.js" defer></script>
 <script src="online.js" defer></script>
@@ -50,6 +51,7 @@
   <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.700-4.600A7.500 7.500 0 1 1 20 11.500z"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path d="M12 13v8M9 21h6M8.500 14.500a5 5 0 1 1 7 0M5.500 17a9 9 0 1 1 13 0"/><circle cx="12" cy="11" r="1.500"/></symbol>
   <symbol id="i-groups" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4zM8 9h8M8 12h5"/></symbol>
   <symbol id="i-channel" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3.500 15h16"/></symbol>
   <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></symbol>
@@ -501,6 +503,32 @@
     </div>
   </section>
 
+  <section id="radio">
+    <p id="radio-state" class="small" role="status"></p>
+    <form id="radio-start" hidden>
+      <h2>Pick a nickname</h2>
+      <p>It is how others see you on the radio. Radios nearby pass messages on to each other, without internet.</p>
+      <input name="name" required maxlength="31" autocomplete="off" aria-label="Your nickname"><button class="go">Go on the air</button>
+    </form>
+    <div id="radio-talk" hidden>
+      <ul id="radio-chats" class="faces small-faces"></ul>
+      <p id="radio-nobody" class="small">People show up here when your radio hears them. Ask them to send an advert.</p>
+      <div id="radio-chat" hidden>
+        <h2 id="radio-title"></h2>
+        <p id="radio-about" class="small"></p>
+        <ol id="radio-lines" class="plain"></ol>
+        <form id="radio-say"><textarea name="body" rows="1" required placeholder="Short message" aria-label="Your message"></textarea><button class="go">Send</button></form>
+        <p id="radio-left" class="small"></p>
+        <div id="radio-chat-more"></div>
+      </div>
+      <details><summary>Nickname and channels</summary>
+        <p><button type="button" id="radio-hello">Say hello to radios nearby</button></p>
+        <form id="radio-rename" class="row"><input name="name" required maxlength="31" autocomplete="off" placeholder="New nickname" aria-label="New nickname"><button>Change</button></form>
+        <form id="radio-join"><label>Join a channel<input name="name" required maxlength="31" autocomplete="off" placeholder="#hiking"></label><label>Its key, if it is a private one<input name="key" maxlength="64" autocomplete="off" spellcheck="false"></label><button>Join</button></form>
+      </details>
+    </div>
+  </section>
+
   <section id="watch">
     <div id="film" hidden>
       <button type="button" id="film-close" class="quiet">Close</button>
@@ -694,6 +722,13 @@
   </section>
   <section id="gear">
     <div id="gear-now"></div>
+    <div id="radio-setup" hidden><h2>MeshCore radio</h2>
+      <p id="radio-now"></p>
+      <label id="radio-region-box" hidden>Where you live<select id="radio-region"></select></label>
+      <ul id="radio-ports" class="plain orders"></ul>
+      <button type="button" id="radio-stop" class="quiet" hidden>Stop using this radio</button>
+      <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for Ownbook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
+    </div>
     <h2>Lights and plugs at home</h2>
     <p id="smart-none">None yet. Ownbook switches them directly, without the maker's cloud.</p>
     <div id="smart-scenes"></div><ul id="smart-list" class="plain orders"></ul>

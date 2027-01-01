@@ -23,6 +23,7 @@ import (
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/keep"
 	"github.com/bclml/ownbook/src/mesh"
+	"github.com/bclml/ownbook/src/meshcore"
 	"github.com/bclml/ownbook/src/music"
 	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
@@ -57,6 +58,8 @@ type Options struct {
 	// Wait reports that background work should wait, and Ready that this
 	// computer can do big jobs now.
 	Wait, Ready func() bool
+	// Air is the MeshCore radio that everyone on the box shares, or nil.
+	Air *meshcore.Hub
 }
 
 // Box is one person's running box.
@@ -75,6 +78,7 @@ type Box struct {
 	music  *music.Service
 	phone  *phone.Service
 	casts  *podcast.Service
+	air    *meshcore.Node
 	pages  *pages.Service
 	voice  *voice.Service
 	hello  *http.Server
@@ -228,6 +232,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.casts, err = podcast.Open(h.Path(home.PodcastFile), h.Path(home.PodcastDir), lock, channel.Internet()); err != nil {
 		return nil, err
 	}
+	if b.air, err = meshcore.OpenNode(h.Path(home.RadioFile), lock, opts.Young); err != nil {
+		return nil, err
+	}
+	if opts.Air != nil {
+		opts.Air.Join(b.air)
+	}
 	if err = b.openGuests(); err != nil {
 		return nil, err
 	}
@@ -299,6 +309,9 @@ func (b *Box) Close() error {
 		errs = append(errs, c.Close())
 	}
 	b.hangUp()
+	if b.air != nil {
+		errs = append(errs, b.air.Close())
+	}
 	if b.casts != nil {
 		errs = append(errs, b.casts.Close())
 	}
@@ -340,6 +353,9 @@ func (b *Box) Close() error {
 
 // Talk is the box's feed, messages and mail.
 func (b *Box) Talk() *talk.Service { return b.talk }
+
+// Radio is this person's own place on the box's MeshCore radio.
+func (b *Box) Radio() *meshcore.Node { return b.air }
 
 // Podcasts is what this person follows.
 func (b *Box) Podcasts() *podcast.Service { return b.casts }

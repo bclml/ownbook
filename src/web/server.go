@@ -115,6 +115,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.shelf(mux)
 	s.asking(mux)
 	s.phone(mux)
+	s.radio(mux)
 	s.made(mux)
 	s.together(mux)
 	s.browsing(mux, s.readerHere)
