@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 type known struct {

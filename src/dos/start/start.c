@@ -1,4 +1,4 @@
-/* OBSTART: starts Linux from DOS. The Ownbook system for computers with DOS is
+/* OBSTART: starts Linux from DOS. The YourBook system for computers with DOS is
  * a folder with a kernel, its first files (the initrd) and START.TXT, which
  * names them and gives the kernel its options. See scripts/dos.
  *
@@ -96,7 +96,7 @@ static int open_file(const char *name) {
     int file;
     if (_dos_open(name, O_RDONLY, &file)) {
         printf("\n%s is missing.", name);
-        fail("Go to the folder OWNBOOK first, and check that everything was copied.");
+        fail("Go to the folder YOURBOOK first, and check that everything was copied.");
     }
     return file;
 }
@@ -120,7 +120,7 @@ static void load(int file, const char *name, u32 to, u32 size) {
 static void read_options(const char *name) {
     char line[128];
     FILE *f = fopen(name, "r");
-    if (!f) fail("START.TXT is missing. Go to the folder OWNBOOK first.");
+    if (!f) fail("START.TXT is missing. Go to the folder YOURBOOK first.");
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         if (!line[0]) continue;

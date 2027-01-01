@@ -22,10 +22,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -337,7 +337,7 @@ func Dialed(number string) string {
 }
 
 // ErrEmergency tells the page to hand the number to a real phone.
-var ErrEmergency = errors.New("call this number with a real phone. Ownbook can't tell them where you are")
+var ErrEmergency = errors.New("call this number with a real phone. YourBook can't tell them where you are")
 
 // Dial calls a number.
 func (s *Service) Dial(number string) error {

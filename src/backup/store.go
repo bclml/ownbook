@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -80,7 +80,7 @@ func Open(dir string, key []byte) (*Store, error) {
 	}
 	text, err := s.readSealed(markerName)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s is not an Ownbook backup store", dir)
+		return nil, fmt.Errorf("%s is not a YourBook backup store", dir)
 	}
 	if err != nil || string(text) != markerText {
 		return nil, ErrWrongKey

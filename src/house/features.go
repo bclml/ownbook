@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/yourbook/src/box"
 )
 
 // Whoever runs the box chooses what each person can use on it. The list says

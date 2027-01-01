@@ -16,7 +16,7 @@ function drawOnline() {
     const row = el("li", { className: "friend" }, el("span", { className: "grow" }, el("b", { textContent: site.name }), ` ${a.name}`, el("br"), el("span", { className: "small", textContent: note })));
     if (site.files) {
       const copy = el("button", { type: "button", textContent: "Copy now" });
-      copy.onclick = () => attempt(copy, async () => { await call("online-copy", { id: a.id }); notice("Copying. This can take hours the first time. Keep Ownbook open."); });
+      copy.onclick = () => attempt(copy, async () => { await call("online-copy", { id: a.id }); notice("Copying. This can take hours the first time. Keep YourBook open."); });
       row.append(copy);
     }
     const remove = el("button", { type: "button", className: "quiet danger", textContent: "Disconnect" });
@@ -37,7 +37,7 @@ function drawOnline() {
 function drawOnlineForm() {
   const site = siteNamed($("#online-site").value);
   if (!site) return;
-  $("#online-help").textContent = site.ready ? "You sign in on the site's own page. Ownbook never sees your password." : site.help;
+  $("#online-help").textContent = site.ready ? "You sign in on the site's own page. YourBook never sees your password." : site.help;
   for (const need of ["server", "user", "secret", "app"]) $("#online-" + need).hidden = !site.needs.includes(need) || need === "app" && site.ready;
   $("#online-connect button").hidden = Boolean(site.byHand);
   $("#online-reddit").hidden = site.id !== "reddit";

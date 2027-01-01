@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// sound is the way to the other side: a phone line, or someone else's Ownbook on
+// sound is the way to the other side: a phone line, or someone else's YourBook on
 // the same box (see pair.go).
 type sound interface {
 	say(samples []byte)
@@ -59,7 +59,7 @@ func (s *Service) newCall(number, name string, in bool, far sound) *call { // th
 	ctx, end := context.WithTimeout(s.ctx, longest)
 	id := newTag()
 	return &call{s: s, trunk: s.trunk, far: far, live: Live{ID: id, Number: number, Name: name, In: in, State: "ringing", Since: time.Now()}, start: time.Now(),
-		id: id + "@ownbook", in: make(chan []byte, 25), out: make(chan []byte, 25), take: make(chan *Service, 1), refuse: make(chan *Service, 20), move: make(chan *Service, 1), ctx: ctx, end: end, ack: make(chan struct{}, 1)}
+		id: id + "@yourbook", in: make(chan []byte, 25), out: make(chan []byte, 25), take: make(chan *Service, 1), refuse: make(chan *Service, 20), move: make(chan *Service, 1), ctx: ctx, end: end, ack: make(chan struct{}, 1)}
 }
 
 // look describes the call for the page.

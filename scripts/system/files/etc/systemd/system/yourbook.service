@@ -1,11 +1,11 @@
 [Unit]
-Description=Ownbook
-Requires=ownbook-storage.service
-After=ownbook-storage.service network-online.target
+Description=YourBook
+Requires=yourbook-storage.service
+After=yourbook-storage.service network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/ownbook run -system -home /srv/ownbook
+ExecStart=/usr/local/bin/yourbook run -system -home /srv/yourbook
 Restart=always
 RestartSec=5
 TimeoutStopSec=5min

@@ -24,8 +24,8 @@ var barPage string
 //go:embed new.html
 var newPage string
 
-// shell is Ownbook's own browser: a window with a bar, and a view for each tab.
-// The first tab is Ownbook and can't be closed.
+// shell is YourBook's own browser: a window with a bar, and a view for each tab.
+// The first tab is YourBook and can't be closed.
 //
 // Everything in it happens on one thread, as Windows wants. Others use do.
 type shell struct {
@@ -36,7 +36,7 @@ type shell struct {
 	tabs   []*view
 	active *view
 	closed []string // addresses, to open them again
-	home   string   // the address of Ownbook itself
+	home   string   // the address of YourBook itself
 	place  string   // the file that remembers where the window was
 	height int32    // of the bar, which tells it itself
 	full   bool     // a video fills the screen
@@ -89,7 +89,7 @@ func (s *shell) run(dir string) {
 		return
 	}
 	defer windows.CoUninitialize()
-	title, _ := windows.UTF16PtrFromString("Ownbook") // it holds no zero
+	title, _ := windows.UTF16PtrFromString("YourBook") // it holds no zero
 	s.window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(register())), uintptr(unsafe.Pointer(title)), overlapped|clipping, useDefault, useDefault, 1280, 860, 0, 0, 0, 0)
 	if s.window == 0 {
 		s.ready(errors.New("Windows didn't make a window"))
@@ -239,9 +239,9 @@ func (s *shell) draw() {
 		state.Tabs = append(state.Tabs, v.barTab())
 	}
 	s.bar.tell(state)
-	title := "Ownbook"
+	title := "YourBook"
 	if s.active != s.tabs[0] {
-		title = s.active.barTab().Title + " - Ownbook"
+		title = s.active.barTab().Title + " - YourBook"
 	}
 	if p, err := windows.UTF16PtrFromString(title); err == nil {
 		setText.Call(s.window, uintptr(unsafe.Pointer(p)))
@@ -270,7 +270,7 @@ func (s *shell) tab(id string) *view {
 func (s *shell) close(v *view) {
 	at := slices.Index(s.tabs, v)
 	if at <= 0 {
-		return // Ownbook stays
+		return // YourBook stays
 	}
 	if v.url != "" {
 		s.closed = append(s.closed, v.url)
@@ -311,7 +311,7 @@ func (s *shell) newTab(address string) {
 func (s *shell) addTab(v *view) {
 	s.tabs = append(s.tabs, v)
 	s.show(v)
-	if !v.own() { // what is read in Ownbook itself isn't followed
+	if !v.own() { // what is read in YourBook itself isn't followed
 		v.ask("Page.enable", "{}", func(string, error) {})
 		s.emit(v.id, "Target.attachedToTarget", map[string]any{"sessionId": v.id, "targetInfo": target{TargetID: v.id, Type: "page", URL: v.url}})
 	}

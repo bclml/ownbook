@@ -5,7 +5,7 @@ package tests
 import (
 	"context"
 
-	"github.com/bclml/ownbook/src/groups"
+	"github.com/bclml/yourbook/src/groups"
 )
 
 type (

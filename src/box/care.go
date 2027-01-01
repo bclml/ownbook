@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // A backup that nobody checks can be damaged for years. So once a week the box

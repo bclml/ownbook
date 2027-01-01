@@ -21,13 +21,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/bclml/ownbook/src/albums"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/meshcore"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/think"
+	"github.com/bclml/yourbook/src/albums"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/meshcore"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/think"
 )
 
 const (

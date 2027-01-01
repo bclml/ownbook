@@ -18,15 +18,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/invite"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/web"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/invite"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/web"
 )
 
 func startBox(t *testing.T, h home.Home, listen string) *box.Box {

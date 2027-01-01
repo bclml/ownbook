@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/bclml/ownbook/src/smart"
+	"github.com/bclml/yourbook/src/smart"
 )
 
 // Answer is what the page shows.

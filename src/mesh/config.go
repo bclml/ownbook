@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
 	"go.yaml.in/yaml/v3"
 )
 

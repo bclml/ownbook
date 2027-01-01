@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/pages"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/pages"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // Pages are the web pages this person read and saved.

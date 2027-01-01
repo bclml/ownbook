@@ -1,4 +1,4 @@
-// Package browser opens Ownbook in a window of its own, next to normal web tabs.
+// Package browser opens YourBook in a window of its own, next to normal web tabs.
 //
 // On Windows it is a browser of its own (shell_windows.go), made with the web
 // engine that comes with Windows. Elsewhere, and on a Windows without that
@@ -6,7 +6,7 @@
 // it has a separate profile: it shares no cookies, passwords or history with the
 // person's other browser, and sites stay in their sandbox.
 //
-// Ownbook asks it which pages the person stayed on and what was downloaded. To
+// YourBook asks it which pages the person stayed on and what was downloaded. To
 // another browser it talks through a private pipe, which no other program can open.
 //
 // The messages are the Chrome DevTools Protocol.
@@ -48,7 +48,7 @@ type Sink struct {
 // Window is a running browser.
 type Window struct {
 	sink Sink
-	own  *shell // Ownbook's own browser, or nil
+	own  *shell // YourBook's own browser, or nil
 	out  io.WriteCloser
 	done chan struct{}
 
@@ -57,7 +57,7 @@ type Window struct {
 	waiting map[int]chan answer
 	tabs    map[string]*tab // by session
 	files   map[string]string
-	home    string // the address of Ownbook itself
+	home    string // the address of YourBook itself
 	context string // normal windows; others are private ones
 }
 
@@ -101,10 +101,10 @@ func newWindow(sink Sink, home string) *Window {
 	return &Window{sink: sink, done: make(chan struct{}), waiting: map[int]chan answer{}, tabs: map[string]*tab{}, files: map[string]string{}, home: home}
 }
 
-// HasOwn reports whether Ownbook can be a browser of its own here.
+// HasOwn reports whether YourBook can be a browser of its own here.
 func HasOwn() bool { return own() }
 
-// Own reports whether this is Ownbook's own browser, and not a borrowed one.
+// Own reports whether this is YourBook's own browser, and not a borrowed one.
 func (w *Window) Own() bool { return w.own != nil }
 
 // Open starts the browser at an address. Dir holds its profile.
@@ -296,7 +296,7 @@ func (w *Window) event(m message) {
 	switch m.Method {
 	case "Target.attachedToTarget":
 		if w.context == "" {
-			w.context = p.TargetInfo.BrowserContextID // the window Ownbook opened
+			w.context = p.TargetInfo.BrowserContextID // the window YourBook opened
 		}
 		if p.TargetInfo.Type != "page" || p.TargetInfo.BrowserContextID != w.context {
 			return // private windows are private

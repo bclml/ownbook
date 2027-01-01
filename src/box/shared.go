@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/albums"
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/albums"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/media"
 )
 
 // AlbumKeys are the shared albums this person can open.

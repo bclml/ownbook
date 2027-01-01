@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	links "github.com/bclml/ownbook/src/guest"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/media"
+	links "github.com/bclml/yourbook/src/guest"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/media"
 )
 
-// Guests keeps the links for people without Ownbook.
+// Guests keeps the links for people without YourBook.
 func (b *Box) Guests() *links.Service { return b.links }
 
 func (b *Box) openGuests() (err error) {

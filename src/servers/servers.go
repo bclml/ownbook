@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/media"
 )
 
 // File is one file on a server. Path uses forward slashes.

@@ -4,8 +4,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/shop"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/shop"
 )
 
 // Shop is what this person sells and bought.

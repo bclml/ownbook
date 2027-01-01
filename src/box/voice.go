@@ -3,8 +3,8 @@ package box
 import (
 	"errors"
 
-	"github.com/bclml/ownbook/src/groups"
-	"github.com/bclml/ownbook/src/voice"
+	"github.com/bclml/yourbook/src/groups"
+	"github.com/bclml/yourbook/src/voice"
 )
 
 // Groups are the groups this person is in.

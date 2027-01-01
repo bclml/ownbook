@@ -23,7 +23,7 @@ public class ShareProvider extends ContentProvider {
 
     private File file(Uri uri) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
-        if (name == null || !name.matches("ownbook-[0-9]+\\.(jpg|mp4)")) {
+        if (name == null || !name.matches("yourbook-[0-9]+\\.(jpg|mp4)")) {
             throw new FileNotFoundException();
         }
         return new File(folder(getContext()), name);

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"os"
 
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/watch"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/watch"
 )
 
 // Watch is what this person watches on creators' channels.

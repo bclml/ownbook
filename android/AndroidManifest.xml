@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.bclml.ownbook">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Ownbook keeps working while another app is open -->
+    <!-- YourBook keeps working while another app is open -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Talking goes on while the screen is off, and calls ring on a locked phone -->
@@ -39,7 +39,7 @@
 
     <!-- The program runs from its unpacked library folder, so it must be unpacked.
          allowBackup is off: Google must not get a copy of anyone's keys. -->
-    <application android:name=".App" android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/Ownbook"
+    <application android:name=".App" android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/YourBook"
         android:allowBackup="false" android:extractNativeLibs="true" android:networkSecurityConfig="@xml/network"
         android:dataExtractionRules="@xml/no_backup" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"

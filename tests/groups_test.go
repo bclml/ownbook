@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 var allOfIt = func() share.Switches {

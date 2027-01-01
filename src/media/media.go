@@ -49,7 +49,7 @@ func KindOf(name string) Kind {
 }
 
 // shown are the types a browser can safely show by itself. Anything that could
-// run a program inside Ownbook's page, such as HTML or SVG, is never here.
+// run a program inside YourBook's page, such as HTML or SVG, is never here.
 var shown = map[string]string{
 	"jpg": "image/jpeg", "jpeg": "image/jpeg", "jfif": "image/jpeg", "png": "image/png", "gif": "image/gif",
 	"webp": "image/webp", "avif": "image/avif", "bmp": "image/bmp", "heic": "image/heic", "heif": "image/heif",

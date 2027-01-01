@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/linked"
-	"github.com/bclml/ownbook/src/places"
-	"github.com/bclml/ownbook/src/startup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/linked"
+	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/startup"
 )
 
 // using is the house's box, as used from this computer.

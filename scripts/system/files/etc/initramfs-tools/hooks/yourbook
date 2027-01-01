@@ -4,8 +4,8 @@
 [ "$1" = prereqs ] && { echo "udev mdadm lvm2 btrfs"; exit 0; }
 . /usr/share/initramfs-tools/hook-functions
 to=${DESTDIR:?}
-mkdir -p "$to/usr/local/bin" "$to/usr/local/lib/ownbook" "$to/etc/udev/rules.d"
-cp /usr/local/lib/ownbook/protect-disk "$to/usr/local/lib/ownbook/"
+mkdir -p "$to/usr/local/bin" "$to/usr/local/lib/yourbook" "$to/etc/udev/rules.d"
+cp /usr/local/lib/yourbook/protect-disk "$to/usr/local/lib/yourbook/"
 cp /etc/udev/rules.d/*.rules "$to/etc/udev/rules.d/"
 for program in blkid blockdev basename dirname readlink losetup; do
   copy_exec "$(command -v $program)" "/usr/local/bin/$program"

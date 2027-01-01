@@ -66,7 +66,7 @@ async function enterRoom(group, channel, title, who = "") {
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   } catch {
-    throw new Error("Ownbook needs your permission to use the microphone.");
+    throw new Error("YourBook needs your permission to use the microphone.");
   }
   inApp?.talking(true);
   const sound = new AudioContext({ sampleRate: rate });
@@ -222,7 +222,7 @@ async function callFriend(id, camera = false) {
 }
 
 // talkKey is push-to-talk. The page sees the key while it is in front, and
-// Ownbook on this computer sees it while a game is.
+// YourBook on this computer sees it while a game is.
 const talkKey = {
   names: { "": "No key, I'm always heard", Mouse4: "Mouse side button, back", Mouse5: "Mouse side button, forward", CapsLock: "Caps Lock", ControlLeft: "Left Ctrl", ControlRight: "Right Ctrl", AltLeft: "Left Alt", ShiftLeft: "Left Shift", Backquote: "The key left of 1", KeyV: "V", KeyT: "T", F8: "F8", F9: "F9" },
   key: localStorage.getItem("ownbook-talk-key") ?? "",
@@ -235,7 +235,7 @@ const talkKey = {
     try {
       const response = await fetch("/api/talk-key?" + new URLSearchParams({ key: this.key }), { signal: stop.signal });
       const everywhere = response.ok && response.status !== 204;
-      $("#talk-key-note").textContent = everywhere ? "This works while a game is on screen too." : "On this device, this works while the Ownbook page is in front.";
+      $("#talk-key-note").textContent = everywhere ? "This works while a game is on screen too." : "On this device, this works while the YourBook page is in front.";
       if (!everywhere) return;
       const reader = response.body.getReader();
       for (;;) {

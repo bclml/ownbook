@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/yourbook/src/box"
 )
 
 type rescueRequest struct {

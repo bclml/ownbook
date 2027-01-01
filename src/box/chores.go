@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
 )
 
 // Big jobs run one at a time, and only on computers that are up to them: smaller

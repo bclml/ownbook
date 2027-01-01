@@ -10,9 +10,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/library"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/library"
 )
 
 const (

@@ -4,13 +4,13 @@ let dosAll = [];
 async function loadDos() {
   dosAll = await call("dos", {});
   $("#dos-list").replaceChildren(...dosAll.map((c) => {
-    const disk = el("a", { className: "button", href: "/api/dos-disk?id=" + encodeURIComponent(c.id), download: "ownbook-dos.zip", textContent: "Get its disk" });
+    const disk = el("a", { className: "button", href: "/api/dos-disk?id=" + encodeURIComponent(c.id), download: "yourbook-dos.zip", textContent: "Get its disk" });
     disk.onclick = (event) => {
       event.preventDefault();
       attempt(null, async () => {
         const answer = await fetch(disk.href);
         if (!answer.ok) throw new Error((await answer.json()).error);
-        const url = URL.createObjectURL(await answer.blob()), link = el("a", { href: url, download: "ownbook-dos.zip" });
+        const url = URL.createObjectURL(await answer.blob()), link = el("a", { href: url, download: "yourbook-dos.zip" });
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       });

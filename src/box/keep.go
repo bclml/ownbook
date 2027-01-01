@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/keep"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/keep"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/share"
 )
 
 const (

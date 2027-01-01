@@ -1,7 +1,7 @@
-/* OBSYNC: backs up a DOS computer to an Ownbook box on the same home network.
+/* OBSYNC: backs up a DOS computer to a YourBook box on the same home network.
  *
  * DOS machines are too small for locked connections, so this program talks
- * plainly, and only to the box named in OWNBOOK.CFG. The box stores and locks
+ * plainly, and only to the box named in YOURBOOK.CFG. The box stores and locks
  * the files. What the program can do is small on purpose: add files to the
  * backup, and fetch the files that someone chose for this computer.
  *
@@ -247,7 +247,7 @@ static void get_address(void) {
         printf(".");
         wait_ticks(dhcpstate == 1 ? 36 : 18);
     }
-    if (dhcpstate != 3) fail("The router gave no address. Put IP=your.own.address in OWNBOOK.CFG.");
+    if (dhcpstate != 3) fail("The router gave no address. Put IP=your.own.address in YOURBOOK.CFG.");
     dhcpstate = 0;
     printf(" %d.%d.%d.%d\n", myip[0], myip[1], myip[2], myip[3]);
 }
@@ -258,7 +258,7 @@ static void find_box(void) {
         send_arp(0, 0, boxip);
         wait_ticks(9);
     }
-    if (!have_boxmac) fail("Your Ownbook box was not found on this network. Is it on?");
+    if (!have_boxmac) fail("Your YourBook box was not found on this network. Is it on?");
 }
 
 /* ask sends what is in out, until the box gives the answer "want" that also
@@ -278,7 +278,7 @@ static int ask(char what, char want, int len, int echo) {
         }
     }
     if (stopped) { printf("\nStopped. The next run goes on from here.\n"); leave(1); }
-    fail("Your box doesn't answer. Check the code in OWNBOOK.CFG, and that the box is on.");
+    fail("Your box doesn't answer. Check the code in YOURBOOK.CFG, and that the box is on.");
     return -1;
 }
 
@@ -335,7 +335,7 @@ static void send_file(const char *path, const struct find_t *f) {
 }
 
 static int skipped(const char *name) {
-    static const char *never[] = {"386SPART.PAR", "WIN386.SWP", "PAGEFILE.SYS", "OWNBOOK", 0};
+    static const char *never[] = {"386SPART.PAR", "WIN386.SWP", "PAGEFILE.SYS", "YOURBOOK", 0};
     int i;
     for (i = 0; never[i]; i++) if (stricmp(name, never[i]) == 0) return 1;
     return 0;
@@ -375,7 +375,7 @@ static void fetch(void) {
         if (strpbrk((char *)in + 9, "\\/:*?")) fail("The box sent a strange name.");
         mkdir(inbox);
         sprintf(to, "%s\\%s", inbox, (char *)in + 9);
-        sprintf(half, "%s\\OWNBOOK.TMP", inbox);
+        sprintf(half, "%s\\YOURBOOK.TMP", inbox);
         if (access(to, 0) == 0) { printf("%s is there already. Move it away to get the new one.\n", to); break; }
         if (_dos_getdiskfree(inbox[1] == ':' ? (inbox[0] & 31) : 0, &d) == 0) {
             free = (u32)d.avail_clusters * d.sectors_per_cluster * (d.bytes_per_sector / 512) / 2; /* KB */
@@ -409,27 +409,27 @@ static int read_ip(const char *s, u8 *ip) {
 static void read_config(const char *file) {
     char line[120], *v;
     FILE *f = fopen(file, "r");
-    if (!f) fail("OWNBOOK.CFG is missing. Your Ownbook makes it for you.");
+    if (!f) fail("YOURBOOK.CFG is missing. Your YourBook makes it for you.");
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         v = strchr(line, '=');
         if (!v || line[0] == ';') continue;
         *v++ = 0;
-        if (!stricmp(line, "BOX") && !read_ip(v, boxip)) fail("BOX in OWNBOOK.CFG is not an address.");
+        if (!stricmp(line, "BOX") && !read_ip(v, boxip)) fail("BOX in YOURBOOK.CFG is not an address.");
         if (!stricmp(line, "PORT")) boxport = atoi(v);
         if (!stricmp(line, "CODE")) { strncpy(code, v, 8); }
-        if (!stricmp(line, "IP") && stricmp(v, "DHCP") && !read_ip(v, myip)) fail("IP in OWNBOOK.CFG is not an address.");
+        if (!stricmp(line, "IP") && stricmp(v, "DHCP") && !read_ip(v, myip)) fail("IP in YOURBOOK.CFG is not an address.");
         if (!stricmp(line, "INBOX")) strncpy(inbox, v, sizeof inbox - 1);
         if (!stricmp(line, "BACKUP") && nroots < 10) strncpy(roots[nroots++], v, sizeof roots[0] - 1);
     }
     fclose(f);
-    if (strlen(code) != 8 || !boxport || !memcmp(boxip, anyip, 4)) fail("OWNBOOK.CFG is not complete.");
+    if (strlen(code) != 8 || !boxport || !memcmp(boxip, anyip, 4)) fail("YOURBOOK.CFG is not complete.");
 }
 
 int main(int argc, char **argv) {
     int i, n;
-    printf("Ownbook for DOS. Press Ctrl+C to stop.\n");
-    read_config(argc > 1 ? argv[1] : "OWNBOOK.CFG");
+    printf("YourBook for DOS. Press Ctrl+C to stop.\n");
+    read_config(argc > 1 ? argv[1] : "YOURBOOK.CFG");
     make_crc();
     _harderr(on_error);
     signal(SIGINT, on_break);

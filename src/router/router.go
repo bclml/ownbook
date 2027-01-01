@@ -16,7 +16,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // Lease is how long a router keeps a port open without being asked again. So a

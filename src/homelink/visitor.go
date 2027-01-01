@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // This file is for devices that only have a browser, such as an iPhone, a
@@ -68,7 +68,7 @@ func browserCert(dir string, addresses []netip.Addr) (tls.Certificate, error) {
 		return tls.Certificate{}, err
 	}
 	t := &x509.Certificate{
-		SerialNumber: serial, Subject: pkix.Name{CommonName: "My Ownbook box"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(certLife),
+		SerialNumber: serial, Subject: pkix.Name{CommonName: "My YourBook box"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(certLife),
 		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}, BasicConstraintsValid: true,
 	}
 	for _, a := range addresses {
@@ -198,9 +198,9 @@ func (d *Door) BrowserCode() (string, error) {
 	return "https://" + at[0] + "/let-me-in#" + token, nil
 }
 
-const letMeIn = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ownbook</title>
+const letMeIn = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YourBook</title>
 <link rel="stylesheet" href="/style.css"><script src="/let-me-in.js" defer></script>
-<main id="start"><p class="brand">Ownbook</p><h1>Use your box in this browser</h1><form id="in"><label>Name for this device<input id="name" required maxlength="60"></label><button class="go">Go on</button></form><p id="bad" role="alert" class="bad"></p></main></html>`
+<main id="start"><p class="brand">YourBook</p><h1>Use your box in this browser</h1><form id="in"><label>Name for this device<input id="name" required maxlength="60"></label><button class="go">Go on</button></form><p id="bad" role="alert" class="bad"></p></main></html>`
 
 const letMeInScript = `"use strict";
 document.querySelector("#name").value = /iPad/.test(navigator.userAgent) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : "Browser";

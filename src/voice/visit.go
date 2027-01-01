@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // Visit is this person's place in a room, on this box or on a friend's.

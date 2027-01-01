@@ -87,7 +87,7 @@ $("#window-open").onclick = (event) => attempt(event.target, () => call("window-
 $("#window-default button").onclick = (event) => attempt(event.target, () => call("window-default", {}));
 $("#window-always").onchange = (event) => attempt(event.target, () => call("window-always", { on: event.target.checked }));
 
-// The page in Ownbook's own window says whose reading it is.
+// The page in YourBook's own window says whose reading it is.
 if (location.hash === "#window") {
   sessionStorage.setItem("window", "1");
   history.replaceState(null, "", "/");

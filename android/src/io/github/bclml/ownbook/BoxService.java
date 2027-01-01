@@ -39,9 +39,9 @@ import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Runs the Ownbook program, tells it about the network, and shows what is new. */
+/** Runs the YourBook program, tells it about the network, and shows what is new. */
 public class BoxService extends Service {
-    private static final String TAG = "Ownbook";
+    private static final String TAG = "YourBook";
     static final int NOTE_RUNNING = 1, NOTE_MESSAGES = 2, NOTE_CALL = 3;
     private static final long LOOK_EVERY = 8_000, WAKE_EVERY = 10 * 60_000;
 
@@ -66,9 +66,9 @@ public class BoxService extends Service {
         stayOn(false);
         App.home(this).mkdirs();
         PowerManager power = getSystemService(PowerManager.class);
-        awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ownbook:charging");
+        awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "yourbook:charging");
         awake.setReferenceCounted(false);
-        moment = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ownbook:look");
+        moment = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "yourbook:look");
         moment.setReferenceCounted(false);
 
         networks = getSystemService(ConnectivityManager.class);
@@ -81,9 +81,9 @@ public class BoxService extends Service {
         registerReceiver(onPower, charging);
         keepAwake(getSystemService(BatteryManager.class).isCharging());
 
-        runner = new Thread(this::run, "ownbook");
+        runner = new Thread(this::run, "yourbook");
         runner.start();
-        looker = new Thread(this::look, "ownbook-news");
+        looker = new Thread(this::look, "yourbook-news");
         looker.start();
     }
 
@@ -124,7 +124,7 @@ public class BoxService extends Service {
     /** Keeps this service in front. Talking also needs the microphone while the screen is off. */
     private void stayOn(boolean talking) {
         Notification note = new Notification.Builder(this, App.RUNNING).setSmallIcon(R.drawable.note)
-                .setContentTitle(talking ? "You are in a call" : "Ownbook is running")
+                .setContentTitle(talking ? "You are in a call" : "YourBook is running")
                 .setContentText(talking ? "Tap to go back to it." : "It backs up this phone and watches for messages.")
                 .setContentIntent(open(talking ? "chat" : "")).setOngoing(true).build();
         int why = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
@@ -214,18 +214,18 @@ public class BoxService extends Service {
         while (!stopping) {
             long started = SystemClock.elapsedRealtime();
             try {
-                File log = new File(getFilesDir(), "ownbook.log");
+                File log = new File(getFilesDir(), "yourbook.log");
                 new File(App.home(this), "page-address").delete(); // its key is old
-                ProcessBuilder b = new ProcessBuilder(getApplicationInfo().nativeLibraryDir + "/libownbook.so", "run",
+                ProcessBuilder b = new ProcessBuilder(getApplicationInfo().nativeLibraryDir + "/libyourbook.so", "run",
                         "-with-parent", "-no-browser", "-no-tor", "-home", App.home(this).getPath(), "-web", App.WEB);
                 Map<String, String> env = b.environment();
                 File room = getExternalFilesDir(null);
                 env.put("HOME", getFilesDir().getPath());
                 env.put("TMPDIR", getCacheDir().getPath());
-                env.put("OWNBOOK_SHARED", Environment.getExternalStorageDirectory().getPath());
-                env.put("OWNBOOK_ROOM", (room == null ? getFilesDir() : room).getPath());
-                env.put("OWNBOOK_NETWORK", networkFile().getPath());
-                env.put("OWNBOOK_NAME", Build.MODEL);
+                env.put("YOURBOOK_SHARED", Environment.getExternalStorageDirectory().getPath());
+                env.put("YOURBOOK_ROOM", (room == null ? getFilesDir() : room).getPath());
+                env.put("YOURBOOK_NETWORK", networkFile().getPath());
+                env.put("YOURBOOK_NAME", Build.MODEL);
                 b.redirectErrorStream(true).redirectOutput(log); // starts over each time
                 program = b.start();
                 int code = program.waitFor();

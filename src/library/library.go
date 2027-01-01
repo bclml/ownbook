@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/archive"
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/servers"
+	"github.com/bclml/yourbook/src/archive"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/servers"
 )
 
 // Item is one photo, video or document, however many copies of it there are.
@@ -30,7 +30,7 @@ type Item struct {
 	From        []string   `json:"from"`
 	Latitude    float64    `json:"latitude,omitempty"`
 	Longitude   float64    `json:"longitude,omitempty"`
-	// Linked means the only copy Ownbook knows of is on a server. It is not
+	// Linked means the only copy YourBook knows of is on a server. It is not
 	// in the backup.
 	Linked bool `json:"linked,omitempty"`
 	// Versions are other copies of a photo that only look the same.

@@ -16,16 +16,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/flash"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/qr"
-	"github.com/bclml/ownbook/src/slots"
-	"github.com/bclml/ownbook/src/sponsor"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/update"
+	"github.com/bclml/yourbook/src/flash"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/qr"
+	"github.com/bclml/yourbook/src/slots"
+	"github.com/bclml/yourbook/src/sponsor"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/update"
 )
 
-// These commands are for the Ownbook system, for writing drives, and for making
+// These commands are for the YourBook system, for writing drives, and for making
 // releases. People don't type them.
 var ownCommands = map[string]func(ctx context.Context, args []string, in io.Reader, out io.Writer) error{
 	"uninstall": uninstall, "first-start": firstStart, "screen": showScreen, "write-drive": writeDrive, "release-key": releaseKey, "release-sign": releaseSign, "sponsor-sign": sponsorSign,
@@ -50,7 +50,7 @@ func prepare(_ context.Context, o options) error {
 		return err
 	}
 	fmt.Fprintf(o.out, "The stick is ready. Keep this code, and don't share it:\n\n%s\n\n", code)
-	fmt.Fprintln(o.out, "Start the NAS from the stick. Then open Ownbook on this computer, choose")
+	fmt.Fprintln(o.out, "Start the NAS from the stick. Then open YourBook on this computer, choose")
 	fmt.Fprintln(o.out, "\"Use my household's box\", and enter the code.")
 	return nil
 }
@@ -84,11 +84,11 @@ func firstStart(_ context.Context, args []string, _ io.Reader, _ io.Writer) erro
 
 // showScreen tells someone who connected a screen what to do.
 func showScreen(ctx context.Context, _ []string, _ io.Reader, out io.Writer) error {
-	const dir = "/srv/ownbook"
+	const dir = "/srv/yourbook"
 	last := ""
 	for {
 		var b strings.Builder
-		b.WriteString("\033[2J\033[H\n  Ownbook is running on this machine.\n\n")
+		b.WriteString("\033[2J\033[H\n  YourBook is running on this machine.\n\n")
 		if at := addresses(); at != "" {
 			fmt.Fprintf(&b, "  Its address at home: %s\n\n", at)
 		} else {
@@ -97,13 +97,13 @@ func showScreen(ctx context.Context, _ []string, _ io.Reader, out io.Writer) err
 		code, err := os.ReadFile(filepath.Join(dir, codeFile))
 		switch {
 		case err != nil:
-			b.WriteString("  Open Ownbook on your own computer to use it.\n")
+			b.WriteString("  Open YourBook on your own computer to use it.\n")
 		case !homelink.Unclaimed(dir):
 			if err := os.Remove(filepath.Join(dir, codeFile)); err != nil {
 				return err
 			}
 		default:
-			b.WriteString("  On your own computer, start Ownbook, choose \"Use my household's box\",\n  and scan this or type the code below it. It works once.\n\n")
+			b.WriteString("  On your own computer, start YourBook, choose \"Use my household's box\",\n  and scan this or type the code below it. It works once.\n\n")
 			b.WriteString(blocks(string(code)))
 			fmt.Fprintf(&b, "\n  %s\n", code)
 		}
@@ -161,7 +161,7 @@ func addresses() string {
 
 func writeDrive(ctx context.Context, args []string, _ io.Reader, _ io.Writer) error {
 	if len(args) != 1 {
-		return errors.New("use the page of Ownbook to make a drive")
+		return errors.New("use the page of YourBook to make a drive")
 	}
 	return flash.Work(ctx, args[0])
 }
@@ -218,7 +218,7 @@ func releaseSign(_ context.Context, args []string, in io.Reader, out io.Writer) 
 // sponsorSign signs the list of sponsors in a file, with the key from its input.
 func sponsorSign(_ context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) != 1 {
-		return errors.New("usage: ownbook sponsor-sign sponsors.json")
+		return errors.New("usage: yourbook sponsor-sign sponsors.json")
 	}
 	line, err := bufio.NewReader(in).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {

@@ -21,9 +21,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

@@ -1,5 +1,5 @@
 [Unit]
-Description=Find the storage for Ownbook
+Description=Find the storage for YourBook
 After=local-fs.target systemd-udev-settle.service
 Wants=systemd-udev-settle.service
 
@@ -7,7 +7,7 @@ Wants=systemd-udev-settle.service
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=infinity
-ExecStart=/usr/local/lib/ownbook/find-storage
+ExecStart=/usr/local/lib/yourbook/find-storage
 StandardOutput=journal+console
 StandardError=journal+console
 

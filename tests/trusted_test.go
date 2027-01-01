@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/recovery"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/recovery"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // keptBox also gives the password, and has a backup drive.

@@ -1,14 +1,14 @@
-# Ownbook
+# YourBook
 
 **Your own backup system, which is also your private media and social platform.** Your files, photos and conversations stay on hardware you own.
 
-[![test](https://github.com/bclml/ownbook/actions/workflows/test.yml/badge.svg)](https://github.com/bclml/ownbook/actions/workflows/test.yml)
+[![test](https://github.com/bclml/yourbook/actions/workflows/test.yml/badge.svg)](https://github.com/bclml/yourbook/actions/workflows/test.yml)
 
-> **Early development.** Don't trust Ownbook with your only copy of anything yet. It has had no independent security review, and the storage format may still change.
+> **Early development.** Don't trust YourBook with your only copy of anything yet. It has had no independent security review, and the storage format may still change.
 
 ## What it does
 
-Ownbook is one program that turns an ordinary Windows, Mac or Linux computer into your box. No special device is needed. On Windows it is also your web browser: Ownbook is the first tab, and websites open in tabs next to it. On a Mac or Linux it opens in a window of a browser that is there already. Phones use the Android app.
+YourBook is one program that turns an ordinary Windows, Mac or Linux computer into your box. No special device is needed. On Windows it is also your web browser: YourBook is the first tab, and websites open in tabs next to it. On a Mac or Linux it opens in a window of a browser that is there already. Phones use the Android app.
 
 **Backup**
 - Encrypted and scheduled, with every earlier version kept, a second copy on another drive, and another at a friend's home if you like
@@ -40,37 +40,37 @@ Ownbook is one program that turns an ordinary Windows, Mac or Linux computer int
 
 **Where it runs**
 - Windows, Mac, Linux, BSD and Android, and from a browser at home on an iPhone or E Ink reader
-- As the system of a NAS, an old PC or a Raspberry Pi, from a stick that Ownbook makes. Even a computer that starts from DOS can be a box
+- As the system of a NAS, an old PC or a Raspberry Pi, from a stick that YourBook makes. Even a computer that starts from DOS can be a box
 - In a container (`config/compose.yaml`)
 
-**What is not proven yet:** most of this has only been tested automatically on one computer. Two real homes, real phones, a real NAS and real payments come next. The [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap) says how far each part is.
+**What is not proven yet:** most of this has only been tested automatically on one computer. Two real homes, real phones, a real NAS and real payments come next. The [roadmap](https://github.com/bclml/yourbook/wiki/Roadmap) says how far each part is.
 
 ## Try it
 
-Ready-made programs are on the [releases page](https://github.com/bclml/ownbook/releases/latest): take `ownbook-windows-amd64.zip` for most Windows computers, and `ownbook-android.apk` for a phone. They are early test versions. Or build it yourself:
+Ready-made programs are on the [releases page](https://github.com/bclml/yourbook/releases/latest): take `yourbook-windows-amd64.zip` for most Windows computers, and `yourbook-android.apk` for a phone. They are early test versions. Or build it yourself:
 
 You need [Git](https://git-scm.com) and [Go](https://go.dev/dl/) (the version in `go.mod` or newer).
 
 ```
-git clone https://github.com/bclml/ownbook
-cd ownbook
-go build -o ownbook.exe ./src/cmd/ownbook
+git clone https://github.com/bclml/yourbook
+cd yourbook
+go build -o yourbook.exe ./src/cmd/yourbook
 ```
 
-On Mac and Linux, use `-o ownbook` and run `./ownbook`. Then, in PowerShell:
+On Mac and Linux, use `-o yourbook` and run `./yourbook`. Then, in PowerShell:
 
 ```
-.\ownbook.exe run
+.\yourbook.exe run
 ```
 
-On Windows, double-click the program. It offers to install itself, with an icon on the desktop, and it can become the web browser of the computer (right-click its icon next to the clock). Ownbook opens in its own window. When you close that, it keeps running; on Windows its icon is next to the clock. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
+On Windows, double-click the program. It offers to install itself, with an icon on the desktop, and it can become the web browser of the computer (right-click its icon next to the clock). YourBook opens in its own window. When you close that, it keeps running; on Windows its icon is next to the clock. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let YourBook through the firewall; friends can only connect if you allow it.
 
-- [Getting started](https://github.com/bclml/ownbook/wiki/Getting-started): setup, friends and messages
-- [Backup guide](https://github.com/bclml/ownbook/wiki/Backup-guide): using the backup from the command line
+- [Getting started](https://github.com/bclml/yourbook/wiki/Getting-started): setup, friends and messages
+- [Backup guide](https://github.com/bclml/yourbook/wiki/Backup-guide): using the backup from the command line
 
 ## Learn more
 
-- [Wiki](https://github.com/bclml/ownbook/wiki): guides, how it works, and security
+- [Wiki](https://github.com/bclml/yourbook/wiki): guides, how it works, and security
 - [Specification](docs/spec-v13.md): the full plan
 
 ## Development
@@ -85,7 +85,7 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 
 | Folder in `src` | What it does |
 | :--- | :--- |
-| `cmd/ownbook` | The program itself: starts everything |
+| `cmd/yourbook` | The program itself: starts everything |
 | `web`, `web/static` | The private page: its requests (Go) and what you see (plain JavaScript, no build step) |
 | `house` | Several people on one box, each with a password |
 | `box` | One person's section: ties together friends, backups and the library |
@@ -100,12 +100,12 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `channel`, `channel/site`, `watch`, `certs` | Creator channels and their public page, watching and spreading videos, and web certificates |
 | `online` | Accounts on other sites and online storage |
 | `router`, `startup`, `qr` | Opening a router port, starting with the computer, and QR codes |
-| `machine`, `olddisks`, `slots`, `flash` | The Ownbook system for a NAS, exact copies of its old disks, its updates, and making sticks |
+| `machine`, `olddisks`, `slots`, `flash` | The YourBook system for a NAS, exact copies of its old disks, its updates, and making sticks |
 | `desk`, `pdf`, `convert` | Documents and records, PDF files, and changing files into other kinds |
-| `pages`, `webpage`, `browser`, `tray`, `icon` | Web pages someone read, Ownbook's own browser, and its icon next to the clock |
+| `pages`, `webpage`, `browser`, `tray`, `icon` | Web pages someone read, YourBook's own browser, and its icon next to the clock |
 | `maps`, `books`, `music`, `podcast`, `shop` | One folder for each of these |
 | `ask`, `speech`, `smart` | Understanding requests, hearing them, and switching things at home |
-| `phone`, `guest`, `dos` | Real phone numbers, links for people without Ownbook, and DOS computers |
+| `phone`, `guest`, `dos` | Real phone numbers, links for people without YourBook, and DOS computers |
 | `hardware`, `tools`, `awake`, `update`, `sponsor` | What a computer can do, helper programs, staying awake, new versions, and sponsor cards |
 | `between` | How one friend's box asks another for something |
 | `identity`, `recovery`, `store`, `home` | Keys, what a password or friends open, and the encrypted files on disk |

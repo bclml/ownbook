@@ -8,14 +8,14 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/places"
-	"github.com/bclml/ownbook/src/qr"
-	"github.com/bclml/ownbook/src/recovery"
-	"github.com/bclml/ownbook/src/startup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/qr"
+	"github.com/bclml/yourbook/src/recovery"
+	"github.com/bclml/yourbook/src/startup"
 )
 
 type recoveryRequest struct {
@@ -91,9 +91,9 @@ func (s *Server) recovery(mux *http.ServeMux) {
 			return nil
 		}
 		if !filepath.IsAbs(dir) {
-			return errors.New("the backup folder must be a full path, such as D:\\ownbook-backup")
+			return errors.New("the backup folder must be a full path, such as D:\\yourbook-backup")
 		}
-		if homelink.Marked(r.Context()) && !slices.ContainsFunc(places.Backups(), func(f places.Found) bool { return f.Ownbook && f.Path == dir }) {
+		if homelink.Marked(r.Context()) && !slices.ContainsFunc(places.Backups(), func(f places.Found) bool { return f.YourBook && f.Path == dir }) {
 			return errors.New("connect the backup drive to the box, and choose it from the list")
 		}
 		return nil
@@ -101,7 +101,7 @@ func (s *Server) recovery(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/backups-here", func(w http.ResponseWriter, r *http.Request) {
 		found := places.Backups()
 		if homelink.Marked(r.Context()) {
-			found = slices.DeleteFunc(found, func(f places.Found) bool { return !f.Ownbook })
+			found = slices.DeleteFunc(found, func(f places.Found) bool { return !f.YourBook })
 		}
 		answer(w, http.StatusOK, map[string]any{"found": found})
 	})

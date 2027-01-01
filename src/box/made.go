@@ -15,14 +15,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/pdf"
-	"github.com/bclml/ownbook/src/tools"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/pdf"
+	"github.com/bclml/yourbook/src/tools"
 )
 
-// This file is about new files that Ownbook makes from others. They go into the
+// This file is about new files that YourBook makes from others. They go into the
 // library beside the originals, which never change.
 
 const signatureLabel = "ownbook signature"
@@ -199,7 +199,7 @@ func (b *Box) MakePDF(ctx context.Context, o PDFOrder) (string, error) {
 	if r := []rune(name); len(r) > 150 {
 		name = string(r[:150])
 	}
-	return b.keepFile(ctx, strings.TrimSuffix(name, ".pdf")+".pdf", "Made with Ownbook", bytes.NewReader(out))
+	return b.keepFile(ctx, strings.TrimSuffix(name, ".pdf")+".pdf", "Made with YourBook", bytes.NewReader(out))
 }
 
 // pagesOf reads "1-3, 7". Pages go in the order they are written, so "3-1"
@@ -317,7 +317,7 @@ func (b *Box) changeOne(ctx context.Context, id, to string) error {
 		return err
 	}
 	defer clean()
-	_, err = b.keepFile(ctx, filepath.Base(name), "Made with Ownbook", out)
+	_, err = b.keepFile(ctx, filepath.Base(name), "Made with YourBook", out)
 	return err
 }
 

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
 )
 
 // The box reads each new document for its words, and looks at each new photo,

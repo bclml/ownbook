@@ -1,6 +1,6 @@
 "use strict";
 // Choosing the folder where everyone's backups are kept. A page can't open the
-// computer's own folder window, so Ownbook lists the folders itself.
+// computer's own folder window, so YourBook lists the folders itself.
 
 let whereNow = { path: "", folders: [] }, whereDone = null;
 
@@ -59,12 +59,12 @@ function drawPlace(status) {
   $("#keep-choose").disabled = Boolean(moving);
   const text = $("#keep-moving");
   text.hidden = !moving;
-  if (moving) text.textContent = moving.problem ? `Not moved to ${moving.to} yet: ${moving.problem}. Your backup is still whole where it is, and Ownbook keeps trying.`
+  if (moving) text.textContent = moving.problem ? `Not moved to ${moving.to} yet: ${moving.problem}. Your backup is still whole where it is, and YourBook keeps trying.`
     : `Moving to ${moving.to}. Your backup stays whole the entire time.`;
 }
 $("#keep-choose").onclick = () => chooseFolder(async (path) => {
   const many = page.people.length > 1 ? "Everyone's backup moves" : "Your backup moves";
-  if (!confirm(`${many} to ${path}, in a folder with your name. On another drive, Ownbook first copies and checks everything, and then removes the old copy. Go on?`)) return;
+  if (!confirm(`${many} to ${path}, in a folder with your name. On another drive, YourBook first copies and checks everything, and then removes the old copy. Go on?`)) return;
   await call("backup-folder", { path });
   await refresh();
 });

@@ -108,7 +108,7 @@ onSubmit("#map-find", async (form, { words }) => {
 $("#map-in").onclick = () => zoomMap(1);
 $("#map-out").onclick = () => zoomMap(-1);
 $("#map-here").onclick = (event) => attempt(event.target, async () => {
-  const p = await new Promise((yes, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(yes, (e) => no(new Error(e.code === 1 ? "Allow Ownbook to see your location, then press Me again." : "Your location isn't known right now. Check that location is switched on.")), { enableHighAccuracy: true, timeout: 20000 }) : no(new Error("This device doesn't say where it is.")));
+  const p = await new Promise((yes, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(yes, (e) => no(new Error(e.code === 1 ? "Allow YourBook to see your location, then press Me again." : "Your location isn't known right now. Check that location is switched on.")), { enableHighAccuracy: true, timeout: 20000 }) : no(new Error("This device doesn't say where it is.")));
   mapView.here = [p.coords.longitude, p.coords.latitude];
   goMap(...mapView.here, Math.max(mapView.z, 15));
   if (mapView.may && !hasStreets(...mapView.here)) await getStreets(...mapView.here, "Around me");

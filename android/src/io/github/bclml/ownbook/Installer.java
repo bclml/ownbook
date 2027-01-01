@@ -20,14 +20,14 @@ import java.nio.file.Files;
 
 /**
  * Puts a new version of this app in place. The program downloaded it and checked
- * that the Ownbook project signed it. Android then checks that it has the same
+ * that the YourBook project signed it. Android then checks that it has the same
  * maker as the app that is here, and asks the person.
  */
 public class Installer extends BroadcastReceiver {
-    private static final String TAG = "ownbook";
+    private static final String TAG = "yourbook";
     static final int ALLOW = 31;
 
-    /** Must be the name in tools() in src/cmd/ownbook/run.go. */
+    /** Must be the name in tools() in src/cmd/yourbook/run.go. */
     static File fresh(Context c) {
         return new File(App.home(c), "new-app.apk");
     }
@@ -50,7 +50,7 @@ public class Installer extends BroadcastReceiver {
             how.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED); // after the first time
         }
         try (PackageInstaller.Session session = installer.openSession(installer.createSession(how))) {
-            try (InputStream in = Files.newInputStream(app.toPath()); OutputStream out = session.openWrite("ownbook", 0, app.length())) {
+            try (InputStream in = Files.newInputStream(app.toPath()); OutputStream out = session.openWrite("yourbook", 0, app.length())) {
                 in.transferTo(out);
                 session.fsync(out);
             }

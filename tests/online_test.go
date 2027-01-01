@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // web imitates all the sites at once.

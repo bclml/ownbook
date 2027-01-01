@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/linked"
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/linked"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // featurePaths says which requests belong to a feature that can be switched off

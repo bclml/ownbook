@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/music"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/music"
 )
 
 // music adds playlists, and listening to friends' ones.

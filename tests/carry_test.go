@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/yourbook/src/box"
 )
 
 // Neither home can ever be reached directly. Cleo is only Ann's friend, and her

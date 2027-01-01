@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/store"
 )
 
 var bg = context.Background()

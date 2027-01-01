@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/yourbook/src/identity"
 )
 
 const (
-	invitePrefix = "ownbook-invite:"
-	replyPrefix  = "ownbook-reply:"
+	invitePrefix = "yourbook-invite:"
+	replyPrefix  = "yourbook-reply:"
 	maxCode      = 8 << 10
 	// Lifetime is how long an invite can be answered.
 	Lifetime = 7 * 24 * time.Hour

@@ -9,7 +9,7 @@ import (
 	"unicode"
 )
 
-// The list ships with Ownbook, so it works without internet and nobody learns
+// The list ships with YourBook, so it works without internet and nobody learns
 // what someone looked up. Computers that aren't on it are judged by the name of
 // their processor, or by three questions.
 
@@ -138,7 +138,7 @@ func (e entry) answer(name string) Answer {
 		a.Note = e.note
 		if e.kind == "nas" {
 			a.Tier = 3
-			a.Use = "A box that is always on. The Ownbook system can replace its own."
+			a.Use = "A box that is always on. The YourBook system can replace its own."
 		}
 		if e.known["screen"] == "no" {
 			a.Rows = append(a.Rows, Row{false, "Shows what it does on a screen", "It has no screen connector, so starting from a USB stick is hard to follow"})
@@ -147,28 +147,28 @@ func (e entry) answer(name string) Answer {
 			a.Rows = append(a.Rows, Row{true, "Has room for M.2 drives", n})
 		}
 	case "arm":
-		a.Tier, a.Pace, a.Use = 1, Standard, "A small box that is always on. Ownbook runs on it as a program."
+		a.Tier, a.Pace, a.Use = 1, Standard, "A small box that is always on. YourBook runs on it as a program."
 		if e.number("mem") < 3 {
 			a.Pace = Light
 		}
-		add(true, "Runs Ownbook", "As a program on Raspberry Pi OS")
-		add(false, "Starts the Ownbook system", "That needs an Intel or AMD processor")
+		add(true, "Runs YourBook", "As a program on Raspberry Pi OS")
+		add(false, "Starts the YourBook system", "That needs an Intel or AMD processor")
 		add(true, "Backs up and shares with friends", "")
 		add(false, "Converts videos quickly", "")
 		add(false, "Holds 3.5\" drives inside", "Connect a USB drive")
 	case "mac":
 		a.Tier, a.Pace, a.Use = 2, Full, "A good box while it is on."
-		add(true, "Runs Ownbook", "As a program")
-		add(false, "Starts the Ownbook system", "")
+		add(true, "Runs YourBook", "As a program")
+		add(false, "Starts the YourBook system", "")
 		add(true, "Converts videos quickly", "")
 	case "android":
-		a.Tier, a.Pace, a.Use = 0, Standard, "The Ownbook app, together with a box at home or as your only box."
+		a.Tier, a.Pace, a.Use = 0, Standard, "The YourBook app, together with a box at home or as your only box."
 		add(true, "Backs up photos and files", "")
 		add(true, "Chats, calls and feed", "")
 		add(false, "Stays reachable all day", "Phones put apps to sleep")
 	case "web":
 		a.Tier, a.Pace, a.Use = 0, Light, "A screen for your box."
-		add(true, "Shows your Ownbook", "In its browser")
+		add(true, "Shows your YourBook", "In its browser")
 		add(false, "Backs itself up", "")
 	case "drive":
 		a.Use = "A place for your files."
@@ -177,19 +177,19 @@ func (e entry) answer(name string) Answer {
 		add(true, "Good for a second copy", "")
 	case "case":
 		a.Use = "Connects drives to a computer."
-		add(true, "Works with Ownbook", "")
+		add(true, "Works with YourBook", "")
 	case "mic":
-		a.Use = "For calls, group talk and speaking to Ownbook."
-		add(true, "Works with Ownbook", "")
+		a.Use = "For calls, group talk and speaking to YourBook."
+		add(true, "Works with YourBook", "")
 	case "home":
 		local := e.known["local"] == "yes"
-		a.Use = map[bool]string{true: "Ownbook can switch it, without the internet.", false: "Ownbook can't switch it directly."}[local]
+		a.Use = map[bool]string{true: "YourBook can switch it, without the internet.", false: "YourBook can't switch it directly."}[local]
 		add(local, "Works without its maker's servers", "")
-		add(local, "Can be used from Ownbook", "")
+		add(local, "Can be used from YourBook", "")
 	default:
-		a.Use = "Ownbook can't run on it."
-		add(false, "Runs Ownbook", "")
-		add(true, "Ownbook can show and back up what is on it", "Add it under Backup, as a server")
+		a.Use = "YourBook can't run on it."
+		add(false, "Runs YourBook", "")
+		add(true, "YourBook can show and back up what is on it", "Add it under Backup, as a server")
 	}
 	return a
 }
@@ -200,22 +200,22 @@ func computer(name string, bits int, memory float64, bays int, video bool) Answe
 	add := func(ok bool, can, why string) { a.Rows = append(a.Rows, Row{ok, can, why}) }
 	switch {
 	case bits == 16 || memory < 0.5:
-		a.Tier, a.Pace, a.Use = 0, Light, "Too small to run Ownbook. It can send its files to your box from DOS."
-		add(false, "Runs Ownbook", "It needs 512 MB of memory and a 32-bit processor")
+		a.Tier, a.Pace, a.Use = 0, Light, "Too small to run YourBook. It can send its files to your box from DOS."
+		add(false, "Runs YourBook", "It needs 512 MB of memory and a 32-bit processor")
 		add(true, "Sends its files to your box", "With the small DOS program, over your home network")
 		return a
 	case bits == 32:
 		a.Pace, a.Use = Light, "An old computer can still be a small box."
-		add(true, "Runs Ownbook", "The 32-bit version, which does only what you ask for")
-		add(true, "Starts the Ownbook system", "The 32-bit version, also from DOS")
+		add(true, "Runs YourBook", "The 32-bit version, which does only what you ask for")
+		add(true, "Starts the YourBook system", "The 32-bit version, also from DOS")
 	default:
 		if memory >= 7 {
 			a.Pace = Full
 		} else if memory < 3 {
 			a.Pace = Light
 		}
-		add(true, "Runs Ownbook", "")
-		add(true, "Starts the Ownbook system", "From a USB stick. Secure Boot must be off")
+		add(true, "Runs YourBook", "")
+		add(true, "Starts the YourBook system", "From a USB stick. Secure Boot must be off")
 	}
 	add(true, "Backs up and shares with friends", "")
 	add(bits == 64 && memory >= 3, "Searches inside documents and sorts photos", map[bool]string{true: "", false: "It needs 3 GB of memory"}[bits == 64 && memory >= 3])
@@ -290,6 +290,6 @@ func byPart(words string) (Answer, bool) {
 
 func card(name string, video bool) Answer {
 	return Answer{Name: name, Tier: -1, Use: "A graphics card for the computer your box runs on.", Rows: []Row{
-		{true, "Works with Ownbook", "Ownbook doesn't need one"}, {video, "Converts videos quickly", ""},
+		{true, "Works with YourBook", "YourBook doesn't need one"}, {video, "Converts videos quickly", ""},
 	}}
 }

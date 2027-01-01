@@ -1,5 +1,5 @@
 "use strict";
-// New versions of Ownbook: a bar at the top when there is one, and a card in
+// New versions of YourBook: a bar at the top when there is one, and a card in
 // Settings that always has the button. A phone or computer that uses a box
 // elsewhere updates itself; whoever runs the box updates that from here too.
 
@@ -15,7 +15,7 @@ async function loadUpdates() {
   $("#updates-list").replaceChildren(...parts.map(drawUpdate));
   const waiting = parts.filter(({ u }) => u.ready || u.new && u.new.version !== u.skip);
   $("#update-bar").hidden = !waiting.length;
-  if (waiting.length) $("#update-bar span").textContent = waiting[0].u.ready ? "The new version of Ownbook is ready. " : `Ownbook ${waiting[0].u.new.version} is here. `;
+  if (waiting.length) $("#update-bar span").textContent = waiting[0].u.ready ? "The new version of YourBook is ready. " : `YourBook ${waiting[0].u.new.version} is here. `;
   const done = parts.find((p) => p.path === updating && !p.u.busy);
   if (done) {
     updating = "";
@@ -36,14 +36,14 @@ function drawUpdate({ path, title, u }) {
     return b;
   };
   if (u.problem) box.append(el("p", { className: "bad", textContent: u.problem }));
-  if (!u.can) box.append(el("p", { className: "small", textContent: "This one is updated from outside, with a new download from Ownbook's page on GitHub." }));
+  if (!u.can) box.append(el("p", { className: "small", textContent: "This one is updated from outside, with a new download from YourBook's page on GitHub." }));
   else if (u.busy) box.append(el("p", { textContent: u.busy === "downloading" ? "Downloading…" : "Installing…" }), el("progress", { max: 1, value: u.done ?? 0 }));
   else if (u.ready) {
     box.append(el("p", { textContent: `Version ${u.ready} is ready.` }));
     if (givesApp(path)) box.append(button("Install", true, async () => inApp.install()));
     else {
-      const go = el("button", { type: "button", className: "go", textContent: "Restart Ownbook now" });
-      go.onclick = () => { if (confirm("Restart Ownbook? Everyone who uses it signs in again. A backup that is running goes on after that.")) attempt(go, async () => { await call(path + "/restart", {}); notice("Restarting. Open Ownbook again in a minute."); }); };
+      const go = el("button", { type: "button", className: "go", textContent: "Restart YourBook now" });
+      go.onclick = () => { if (confirm("Restart YourBook? Everyone who uses it signs in again. A backup that is running goes on after that.")) attempt(go, async () => { await call(path + "/restart", {}); notice("Restarting. Open YourBook again in a minute."); }); };
       box.append(go);
     }
   } else if (u.new) {
@@ -53,7 +53,7 @@ function drawUpdate({ path, title, u }) {
     box.append(button("Check for updates", false, async () => {
       await call(path + "/update-look", {});
       const now = await call(path + "/update-now", {});
-      notice(now.new ? `Ownbook ${now.new.version} is here.` : "You have the newest version.");
+      notice(now.new ? `YourBook ${now.new.version} is here.` : "You have the newest version.");
     }));
     if (u.looked) box.append(el("span", { className: "small", textContent: ` Last checked ${new Date(u.looked).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` }));
   }

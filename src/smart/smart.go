@@ -24,8 +24,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -311,7 +311,7 @@ func (h *Home) Bridge(ctx context.Context, kind, address, key string) ([]Thing, 
 			Success struct{ Username string }
 			Error   struct{ Description string }
 		}
-		if err := ask(ctx, "POST", "http://"+address+"/api", "", map[string]string{"devicetype": "ownbook#box"}, &out); err != nil {
+		if err := ask(ctx, "POST", "http://"+address+"/api", "", map[string]string{"devicetype": "yourbook#box"}, &out); err != nil {
 			return nil, err
 		}
 		if len(out) == 0 || out[0].Success.Username == "" {

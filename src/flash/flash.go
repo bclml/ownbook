@@ -1,4 +1,4 @@
-// Package flash makes USB sticks and drives that start the Ownbook system.
+// Package flash makes USB sticks and drives that start the YourBook system.
 //
 // It ERASES the drive it writes to, so it is careful about which one that is:
 // only drives on USB or in a card reader are offered, never the one this
@@ -6,7 +6,7 @@
 // erasing, the drive must still be the same one: same place, name, number and
 // size. Everything written is read back and compared.
 //
-// Only an administrator may write to a whole drive, so Ownbook starts itself
+// Only an administrator may write to a whole drive, so YourBook starts itself
 // once more, just for that, and the computer asks the person first.
 package flash
 
@@ -26,7 +26,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -274,7 +274,7 @@ func (o Order) write(ctx context.Context, tell func(Progress)) error {
 		clear(buffer)
 	}
 	if !in.used {
-		return errors.New("this is not an Ownbook image. The drive is empty now")
+		return errors.New("this is not a YourBook image. The drive is empty now")
 	}
 	if _, err := out.WriteAt(first, 0); err != nil {
 		return fmt.Errorf("the drive could not be written: %w", err)

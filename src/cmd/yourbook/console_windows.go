@@ -17,7 +17,7 @@ var (
 )
 
 // hideConsole does away with the black window that Windows gives a program that
-// was opened with a double click. Programs that Ownbook starts, such as Tor,
+// was opened with a double click. Programs that YourBook starts, such as Tor,
 // need a console, or each would open a window of its own. So there is one that
 // nobody sees.
 //
@@ -48,18 +48,18 @@ func hideConsole() (hidden bool) {
 // showProblem is for someone who has no console to read it in.
 func showProblem(text string) {
 	t, err := windows.UTF16PtrFromString(text)
-	title, _ := windows.UTF16PtrFromString("Ownbook") // it holds no zero
+	title, _ := windows.UTF16PtrFromString("YourBook") // it holds no zero
 	if err == nil {
 		_, _ = windows.MessageBox(0, t, title, windows.MB_ICONWARNING|windows.MB_SETFOREGROUND)
 	}
 }
 
-// letOthersInFront allows the Ownbook that runs already to show its window.
+// letOthersInFront allows the YourBook that runs already to show its window.
 func letOthersInFront() { user.NewProc("AllowSetForegroundWindow").Call(uintptr(^uint32(0))) }
 
 func askYes(question string) bool {
 	t, err := windows.UTF16PtrFromString(question)
-	title, _ := windows.UTF16PtrFromString("Ownbook") // it holds no zero
+	title, _ := windows.UTF16PtrFromString("YourBook") // it holds no zero
 	if err != nil {
 		return false
 	}
@@ -67,8 +67,8 @@ func askYes(question string) bool {
 	return answer == 6
 }
 
-// closeOther ends the Ownbook that has its page at an address, if one runs. It
-// touches no other program. Ownbook's files survive that, as they survive a
+// closeOther ends the YourBook that has its page at an address, if one runs. It
+// touches no other program. YourBook's files survive that, as they survive a
 // power cut.
 func closeOther(address string) error {
 	at, err := netip.ParseAddrPort(address)
@@ -84,7 +84,7 @@ func closeOther(address string) error {
 		code, _, _ = get.Call(uintptr(unsafe.Pointer(&table[0])), uintptr(unsafe.Pointer(&size)), 0, windows.AF_INET, 3, 0) // those that listen
 	}
 	if code != 0 {
-		return errors.New("Windows didn't say which program is the older Ownbook")
+		return errors.New("Windows didn't say which program is the older YourBook")
 	}
 	const row = 24
 	for i := range int(binary.LittleEndian.Uint32(table)) {
@@ -100,7 +100,7 @@ func closeOther(address string) error {
 func end(id uint32) error {
 	p, err := windows.OpenProcess(windows.PROCESS_TERMINATE|windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.SYNCHRONIZE, false, id)
 	if err != nil {
-		return errors.New("the older Ownbook can't be closed from here. Close it yourself first")
+		return errors.New("the older YourBook can't be closed from here. Close it yourself first")
 	}
 	defer windows.CloseHandle(p)
 	path := make([]uint16, 1024)
@@ -108,8 +108,8 @@ func end(id uint32) error {
 	if err := windows.QueryFullProcessImageName(p, 0, &path[0], &n); err != nil {
 		return err
 	}
-	if !strings.Contains(strings.ToLower(filepath.Base(windows.UTF16ToString(path[:n]))), "ownbook") {
-		return errors.New("another program uses Ownbook's place on this computer: " + windows.UTF16ToString(path[:n]))
+	if !strings.Contains(strings.ToLower(filepath.Base(windows.UTF16ToString(path[:n]))), "yourbook") {
+		return errors.New("another program uses YourBook's place on this computer: " + windows.UTF16ToString(path[:n]))
 	}
 	if err := windows.TerminateProcess(p, 0); err != nil {
 		return err

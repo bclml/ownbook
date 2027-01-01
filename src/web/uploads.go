@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/linked"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/linked"
 )
 
 // Listings of very large folders need far more room than any other request.

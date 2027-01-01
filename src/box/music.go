@@ -6,8 +6,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/music"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/music"
 )
 
 // Music is this person's playlists.

@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/places"
 )
 
 func startHouse(t *testing.T, dir string) *house.House {
@@ -120,7 +120,7 @@ func TestBackupMovesToAnotherDrive(t *testing.T) {
 	t.Cleanup(func() { b.Close() })
 	check(t, b.SetPlan(box.BackupPlan{Store: in("old"), Folders: []string{in("photos")}}))
 	check(t, b.BackUp(t.Context()))
-	write(t, dir, "old/mine.txt", "not Ownbook's")
+	write(t, dir, "old/mine.txt", "not YourBook's")
 	// A phone sent this, and has not finished its backup yet.
 	piece, _, err := b.PutPiece(t.Context(), []byte("half a film"))
 	check(t, err)
@@ -135,7 +135,7 @@ func TestBackupMovesToAnotherDrive(t *testing.T) {
 	if got, err := b.Piece(piece); err != nil || string(got) != "half a film" {
 		t.Fatal("the unfinished backup lost a piece", err)
 	}
-	if got := string(must(os.ReadFile(in("old/mine.txt")))); got != "not Ownbook's" {
+	if got := string(must(os.ReadFile(in("old/mine.txt")))); got != "not YourBook's" {
 		t.Fatal(got)
 	}
 	if left := must(os.ReadDir(in("old"))); len(left) != 1 {

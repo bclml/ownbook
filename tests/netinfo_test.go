@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // addressService answers like a public STUN server, ignoring the first packets

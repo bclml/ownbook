@@ -92,7 +92,7 @@ async function refresh() {
   drawMachine();
   show(entering);
   if (entering) loadUpdates().catch(() => {});
-  if (entering && inApp) ownbookPhotos();
+  if (entering && inApp) yourbookPhotos();
 }
 
 // What's new is counted from when each room was last opened in this browser.
@@ -123,13 +123,13 @@ function show(moved = true) {
   const hello = room === "news" && page.status?.name; // a greeting, where people arrive
   $("#title").replaceChildren(el("span", { className: "tile" }, icon(room)), hello ? `Hi, ${hello.split(" ")[0]}!` : room === "chat" && !may("social") ? "Phone" : rooms[room]);
   $("#rooms").className = `t-${room} at-${room}`;
-  document.title = rooms[room] + " - Ownbook";
+  document.title = rooms[room] + " - YourBook";
   for (const feature of Object.keys(featuresOf)) document.body.classList.toggle("no-" + feature, !may(feature));
   if (!may("social")) $("#phone").open = true; // all there is in that room
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
-  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || room === name)).map(([name, title], n) => {
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "YourBook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || room === name)).map(([name, title], n) => {
     const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: name === "chat" && !may("social") ? "Phone" : title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
@@ -359,8 +359,8 @@ function drawHouse() {
   $("#helper").checked = page.status.helper;
   const r = page.status.router;
   $("#router").checked = r.on;
-  $("#router-note").textContent = !r.on ? "This changes a setting on your router, and Ownbook undoes it when you switch this off." : r.open ? "Your router lets friends' boxes in." : r.problem ? `It didn't work: ${r.problem}.` : "Asking your router…";
-  $("#helper-note").textContent = page.status.helperPending ? "This changes the next time Ownbook starts." : "";
+  $("#router-note").textContent = !r.on ? "This changes a setting on your router, and YourBook undoes it when you switch this off." : r.open ? "Your router lets friends' boxes in." : r.problem ? `It didn't work: ${r.problem}.` : "Asking your router…";
+  $("#helper-note").textContent = page.status.helperPending ? "This changes the next time YourBook starts." : "";
 }
 $("#home-only").onchange = (event) => attempt(event.target, async () => {
   const on = event.target.checked;
@@ -418,11 +418,11 @@ onSubmit("#move-over", async (form, { password }) => {
 });
 $("#over-done").onclick = () => location.replace(location.pathname);
 onSubmit("#move-out", async (form, { into, password }) => {
-  notice("Copying and checking everything. This can take a while. Keep Ownbook open.");
+  notice("Copying and checking everything. This can take a while. Keep YourBook open.");
   await call("move-out", { into: into.trim(), password });
   form.reset();
   await comeIn();
-  notice("Copied and checked. Open Ownbook on your new box and choose \"I already have an account\".");
+  notice("Copied and checked. Open YourBook on your new box and choose \"I already have an account\".");
 });
 $("#signout").onclick = (event) => attempt(event.target, async () => {
   await call("signout", {});

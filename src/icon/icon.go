@@ -1,4 +1,4 @@
-// Package icon draws Ownbook's icon: an open book on a blue square. It is the
+// Package icon draws YourBook's icon: an open book on a blue square. It is the
 // same one as the Android app's, in android/res/drawable/icon.xml.
 package icon
 

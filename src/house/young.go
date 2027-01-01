@@ -3,7 +3,7 @@ package house
 import (
 	"errors"
 
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/yourbook/src/box"
 )
 
 // Waiting is a young person's new friend, as shown to the adult who approves.

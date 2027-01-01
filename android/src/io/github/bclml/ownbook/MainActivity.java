@@ -38,7 +38,7 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Shows Ownbook's page, which is the same one as on a computer. */
+/** Shows YourBook's page, which is the same one as on a computer. */
 public class MainActivity extends Activity {
     static volatile boolean visible;
     private static final int PHONE = 1, CALL = 2, CHOOSE = 3, MUSIC = 5;
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         starting = new TextView(this);
-        starting.setText("Ownbook is starting\u2026");
+        starting.setText("YourBook is starting\u2026");
         starting.setTextSize(18);
         starting.setGravity(android.view.Gravity.CENTER);
         root.addView(starting);
@@ -92,9 +92,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false); // friends' voices
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
-        // Only Ownbook's own page ever loads here; everything else opens in
+        // Only YourBook's own page ever loads here; everything else opens in
         // BrowserActivity. So only that page can use the bridge.
-        web.addJavascriptInterface(new Bridge(), "OwnbookApp");
+        web.addJavascriptInterface(new Bridge(), "YourBookApp");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, agent, disposition, kind, size) -> Sharing.save(this, url, disposition, kind, this::say));
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
     }
 
     private void tellPhotos() {
-        web.evaluateJavascript("if (typeof ownbookPhotos === 'function') ownbookPhotos()", null);
+        web.evaluateJavascript("if (typeof yourbookPhotos === 'function') yourbookPhotos()", null);
     }
 
     /** Saves the page that someone chose to keep in BrowserActivity. Other apps can't write that file. */
@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
         File file = new File(getFilesDir(), BrowserActivity.KEEP);
         try {
             String address = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-            web.evaluateJavascript("typeof ownbookKeep === 'function' && ownbookKeep(" + JSONObject.quote(address) + ")", done -> {
+            web.evaluateJavascript("typeof yourbookKeep === 'function' && yourbookKeep(" + JSONObject.quote(address) + ")", done -> {
                 if ("true".equals(done)) {
                     file.delete();
                 } else if (visible) {
@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 if (!Installer.start(this)) {
-                    say("Allow Ownbook here, then go back.");
+                    say("Allow YourBook here, then go back.");
                 }
             } catch (Exception e) {
                 say("The new version could not be installed.");
@@ -281,7 +281,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Ownbook goes behind everything, so that Back in the browser doesn't come here again. */
+    /** YourBook goes behind everything, so that Back in the browser doesn't come here again. */
     private void toBrowser() {
         startActivity(new Intent(this, BrowserActivity.class));
         moveTaskToBack(true);
@@ -416,7 +416,7 @@ public class MainActivity extends Activity {
         public void remove(String files) {
             new Thread(() -> {
                 remover = new Remover(MainActivity.this, (n, trashed) ->
-                        web.evaluateJavascript("ownbookRemoved(" + n + "," + trashed + ")", null));
+                        web.evaluateJavascript("yourbookRemoved(" + n + "," + trashed + ")", null));
                 try {
                     remover.start(files);
                 } catch (Exception e) {
@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
         public void allFiles() {
             runOnUiThread(() -> {
                 if (Environment.isExternalStorageManager()) {
-                    say("Ownbook can already read all your files. Choose the folders above.");
+                    say("YourBook can already read all your files. Choose the folders above.");
                     return;
                 }
                 startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));

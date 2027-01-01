@@ -11,7 +11,7 @@ UGREEN DXP4800 Pro | NASync DXP4800 Pro ; nas ; mem=8 bays=4 m2=2 video=yes ; In
 UGREEN DXP6800 Pro | NASync DXP6800 Pro ; nas ; mem=8 bays=6 m2=2 video=yes ; Intel Core i5-1235U
 UGREEN DXP8800 Plus | NASync DXP8800 Plus ; nas ; mem=8 bays=8 m2=2 video=yes ; Intel Core i5-1235U
 UGREEN DXP480T Plus | NASync DXP480T Plus ; nas ; mem=8 bays=0 m2=4 video=yes ; Intel Core i5-1235U
-UGREEN DH2300 | UGREEN DH4300 Plus ; none ; ; It has an ARM processor that the Ownbook system doesn't start on. Use it as a server that Ownbook reads
+UGREEN DH2300 | UGREEN DH4300 Plus ; none ; ; It has an ARM processor that the YourBook system doesn't start on. Use it as a server that YourBook reads
 TerraMaster F4-424 Pro ; nas ; mem=32 bays=4 m2=2 video=yes ; Intel Core i3-N305
 TerraMaster F2-424 ; nas ; mem=8 bays=2 m2=2 video=yes ; Intel N95
 TerraMaster F4-424 ; nas ; mem=8 bays=4 m2=2 video=yes ; Intel N95
@@ -26,7 +26,7 @@ Synology DS920+ ; nas ; mem=4 bays=4 m2=2 video=yes screen=no ; Intel Celeron J4
 Synology DS923+ ; nas ; mem=4 bays=4 m2=2 video=no screen=no ; AMD Ryzen R1600. Starting another system on a Synology is not supported by its maker
 Synology DS1522+ ; nas ; mem=8 bays=5 m2=2 video=no screen=no ; AMD Ryzen R1600. Starting another system on a Synology is not supported by its maker
 Synology DS1621+ ; nas ; mem=4 bays=6 m2=2 video=no screen=no ; AMD Ryzen V1500B. Starting another system on a Synology is not supported by its maker
-Synology DS223 | Synology DS223j | Synology DS124 | Synology DS423 | Synology DS218 | Synology DS220j | Synology DS120j ; none ; ; It has an ARM processor that the Ownbook system doesn't start on. Use it as a server that Ownbook reads
+Synology DS223 | Synology DS223j | Synology DS124 | Synology DS423 | Synology DS218 | Synology DS220j | Synology DS120j ; none ; ; It has an ARM processor that the YourBook system doesn't start on. Use it as a server that YourBook reads
 QNAP TS-264 ; nas ; mem=8 bays=2 m2=2 video=yes ; Intel Celeron N5095 or N5105
 QNAP TS-464 ; nas ; bays=4 m2=2 video=yes ; Intel Celeron N5095 or N5105
 QNAP TS-253D ; nas ; mem=4 bays=2 video=yes ; Intel Celeron J4125
@@ -35,7 +35,7 @@ QNAP TS-251D ; nas ; bays=2 video=yes ; Intel Celeron J4025
 ASUSTOR AS5402T ; nas ; mem=4 bays=2 m2=4 video=yes ; Intel Celeron N5105
 ASUSTOR AS5404T ; nas ; mem=4 bays=4 m2=4 video=yes ; Intel Celeron N5105
 ASUSTOR AS6704T ; nas ; mem=4 bays=4 m2=4 video=yes ; Intel Celeron N5105
-WD My Cloud | WD My Cloud Home | WD My Book Live ; none ; ; It can't start another system. Use it as a server that Ownbook reads
+WD My Cloud | WD My Cloud Home | WD My Book Live ; none ; ; It can't start another system. Use it as a server that YourBook reads
 Raspberry Pi 5 | Pi 5 | Raspberry Pi 500 | Pi 500 ; arm ; mem=8 m2=1 video=no ; The M.2 place needs an extra board
 Raspberry Pi 4 | Pi 4 | Raspberry Pi 400 | Pi 400 ; arm ; mem=4 video=no ; Put your files on a USB drive, not on the memory card
 Raspberry Pi 3 | Pi 3 ; arm ; mem=1 video=no ; It works, but slowly. Put your files on a USB drive
@@ -49,23 +49,23 @@ Lenovo ThinkCentre M720q | Lenovo ThinkCentre M920q | ThinkCentre Tiny ; pc ; ba
 HP EliteDesk 800 Mini | HP EliteDesk 800 G4 Mini | HP ProDesk 400 Mini ; pc ; bays=0 m2=1 video=yes ; Often cheap second-hand, and a good box with a USB drive
 HP MicroServer Gen8 ; pc ; bays=4 video=no ; A good box for many drives
 HP MicroServer Gen10 Plus ; pc ; bays=4 video=no ; A good box for many drives
-Mac mini | MacBook | iMac | Mac Studio ; mac ; video=yes ; Ownbook runs as a program on macOS. The Ownbook system does not start on it
-Chromebook ; none ; ; Open Ownbook in its browser, from your box
-iPhone | iPad ; web ; ; There is no app for it. Open Ownbook in its browser while you are at home
-Android phone | Android tablet | Samsung Galaxy | Google Pixel ; android ; ; The Ownbook app backs up its photos and files
-Kindle | Kobo | reMarkable | Boox ; web ; ; Open Ownbook in its browser while you are at home
+Mac mini | MacBook | iMac | Mac Studio ; mac ; video=yes ; YourBook runs as a program on macOS. The YourBook system does not start on it
+Chromebook ; none ; ; Open YourBook in its browser, from your box
+iPhone | iPad ; web ; ; There is no app for it. Open YourBook in its browser while you are at home
+Android phone | Android tablet | Samsung Galaxy | Google Pixel ; android ; ; The YourBook app backs up its photos and files
+Kindle | Kobo | reMarkable | Boox ; web ; ; Open YourBook in its browser while you are at home
 WD Red Plus | WD Red Pro | Seagate IronWolf | Seagate IronWolf Pro | Toshiba N300 ; drive ; ; Made to run all the time
 WD Red SMR | WD Red WD40EFAX | WD Red WD20EFAX | WD Red WD60EFAX ; drive ; slow=yes ; These write very slowly once they are busy. Fine for a second copy, poor for a box with several drives
 Seagate Barracuda | WD Blue ; drive ; ; Good for a second copy. Made for computers that are switched off at night
 WD Elements | WD My Passport | Seagate Expansion | Seagate One Touch | Samsung T7 | SanDisk Extreme Portable ; drive ; usb=yes ; Good for a second copy that you keep somewhere else
 USB stick | Memory card | SD card ; drive ; usb=yes wear=yes ; They wear out without warning. Don't keep your only backup on one
-USB hard drive dock | USB enclosure | Sabrent dock | ORICO enclosure ; case ; ; Choose one with its own power. Some hide the drive's health from Ownbook
+USB hard drive dock | USB enclosure | Sabrent dock | ORICO enclosure ; case ; ; Choose one with its own power. Some hide the drive's health from YourBook
 Blue Yeti | Blue Snowball | USB microphone | HyperX QuadCast | Rode NT-USB ; mic ; ;
 Bluetooth headset | AirPods ; mic ; ; Sound gets worse while its microphone is used. That is how Bluetooth works
 Shelly Plug | Shelly Plus 1 | Shelly 1 | Shelly Pro | Shelly Dimmer ; home ; local=yes ; It answers on your home network without an account
 Tasmota | Sonoff with Tasmota | Athom plug ; home ; local=yes ; It answers on your home network without an account
 WLED ; home ; local=yes ; It answers on your home network without an account
 Philips Hue ; home ; local=yes ; You press the button on its bridge once. It works without an account
-Home Assistant ; home ; local=yes ; Everything you connected to it can be used from Ownbook
+Home Assistant ; home ; local=yes ; Everything you connected to it can be used from YourBook
 Ring Doorbell | Google Nest | Amazon Echo | Amazon Alexa | Wyze ; home ; local=no ; It only works through its maker's servers
-Tuya | Smart Life | Sonoff | TP-Link Tapo | TP-Link Kasa ; home ; local=no ; Ownbook can't use it directly. Home Assistant can use many of these
+Tuya | Smart Life | Sonoff | TP-Link Tapo | TP-Link Kasa ; home ; local=no ; YourBook can't use it directly. Home Assistant can use many of these

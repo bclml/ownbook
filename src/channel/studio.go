@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/bclml/ownbook/src/qr"
+	"github.com/bclml/yourbook/src/qr"
 )
 
 const studioCookie = "ownbook-studio"
@@ -116,7 +116,7 @@ func (c *Channel) Studio() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename="ownbook-`+which+`.csv"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="yourbook-`+which+`.csv"`)
 		w.Write(b.Bytes())
 	})
 	mux.HandleFunc("GET /qr", func(w http.ResponseWriter, r *http.Request) {
@@ -132,7 +132,7 @@ func (c *Channel) Studio() http.Handler {
 		}
 		w.Header().Set("Content-Type", "image/svg+xml")
 		if r.URL.Query().Has("save") {
-			w.Header().Set("Content-Disposition", `attachment; filename="ownbook-code.svg"`)
+			w.Header().Set("Content-Disposition", `attachment; filename="yourbook-code.svg"`)
 		}
 		w.Write(picture)
 	})

@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
 )
 
-// A box on the Ownbook system has no screen, so the person who runs it does
+// A box on the YourBook system has no screen, so the person who runs it does
 // that from a linked computer. These actions never take a path, only names
 // from lists the box made itself.
 var fromHomeOnMachine = map[string]bool{

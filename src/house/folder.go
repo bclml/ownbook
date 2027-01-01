@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/places"
 )
 
 // Everyone's backups can be kept in one folder, where each person has a folder
@@ -128,11 +128,11 @@ func (h *House) mayRun(id string) error {
 // writable makes the folder if needed, and tries to write in it.
 func writable(folder string) error {
 	if err := os.MkdirAll(folder, 0o700); err != nil {
-		return errors.New("Ownbook can't make that folder; choose another one")
+		return errors.New("YourBook can't make that folder; choose another one")
 	}
-	f, err := os.CreateTemp(folder, ".ownbook-*")
+	f, err := os.CreateTemp(folder, ".yourbook-*")
 	if err != nil {
-		return errors.New("Ownbook can't write in that folder; choose another one")
+		return errors.New("YourBook can't write in that folder; choose another one")
 	}
 	return errors.Join(f.Close(), os.Remove(f.Name()))
 }

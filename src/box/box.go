@@ -1,4 +1,4 @@
-// Package box is a running Ownbook box: it connects to friends, delivers
+// Package box is a running YourBook box: it connects to friends, delivers
 // messages and keeps the backups up to date.
 package box
 
@@ -13,29 +13,29 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/desk"
-	"github.com/bclml/ownbook/src/dos"
-	"github.com/bclml/ownbook/src/groups"
-	links "github.com/bclml/ownbook/src/guest"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/keep"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/meshcore"
-	"github.com/bclml/ownbook/src/music"
-	"github.com/bclml/ownbook/src/older"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/pages"
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/podcast"
-	"github.com/bclml/ownbook/src/same"
-	"github.com/bclml/ownbook/src/shop"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/voice"
-	"github.com/bclml/ownbook/src/watch"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/desk"
+	"github.com/bclml/yourbook/src/dos"
+	"github.com/bclml/yourbook/src/groups"
+	links "github.com/bclml/yourbook/src/guest"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/keep"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/meshcore"
+	"github.com/bclml/yourbook/src/music"
+	"github.com/bclml/yourbook/src/older"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/pages"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/podcast"
+	"github.com/bclml/yourbook/src/same"
+	"github.com/bclml/yourbook/src/shop"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/voice"
+	"github.com/bclml/yourbook/src/watch"
 )
 
 const boxNumber = 1

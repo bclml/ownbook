@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // KeepShared copies a friend's photo or video into this person's own library,

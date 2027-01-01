@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/keep"
-	"github.com/bclml/ownbook/src/older"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/places"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/keep"
+	"github.com/bclml/yourbook/src/older"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 type keepRequest struct {
@@ -112,7 +112,7 @@ type oldRequest struct {
 
 // known makes sure that it is one of the backups that were found.
 func (o oldRequest) known() error {
-	if slices.ContainsFunc(places.Backups(), func(f places.Found) bool { return f.Kind == o.Kind && f.Path == o.Path && !f.Ownbook }) {
+	if slices.ContainsFunc(places.Backups(), func(f places.Found) bool { return f.Kind == o.Kind && f.Path == o.Path && !f.YourBook }) {
 		return nil
 	}
 	return errors.New("that backup is no longer there; check that its drive is connected")

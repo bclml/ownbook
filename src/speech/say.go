@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/tools"
+	"github.com/bclml/yourbook/src/tools"
 )
 
 // Mouth speaks with the voice that the computer already has, so nothing has to
@@ -29,7 +29,7 @@ const windowsVoice = `$ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Speech
 $text=(New-Object IO.StreamReader([Console]::OpenStandardInput(),[Text.Encoding]::UTF8)).ReadToEnd()
 $s=New-Object System.Speech.Synthesis.SpeechSynthesizer
-$s.SetOutputToWaveFile($env:OWNBOOK_SAY,(New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(8000,[System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,[System.Speech.AudioFormat.AudioChannel]::Mono)))
+$s.SetOutputToWaveFile($env:YOURBOOK_SAY,(New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(8000,[System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,[System.Speech.AudioFormat.AudioChannel]::Mono)))
 $s.Speak($text)
 $s.Dispose()`
 
@@ -45,7 +45,7 @@ func (m *Mouth) Say(ctx context.Context, text string) ([]byte, error) {
 	if s, ok := m.said[text]; ok {
 		return s, nil
 	}
-	dir, err := os.MkdirTemp("", "ownbook-say-")
+	dir, err := os.MkdirTemp("", "yourbook-say-")
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (m *Mouth) Say(ctx context.Context, text string) ([]byte, error) {
 		return nil, errNoVoice
 	}
 	cmd := tools.Quiet(ctx, run, args...)
-	cmd.Env = append(os.Environ(), "OWNBOOK_SAY="+file)
+	cmd.Env = append(os.Environ(), "YOURBOOK_SAY="+file)
 	cmd.Stdin = strings.NewReader(text)
 	if err := cmd.Run(); err != nil {
 		return nil, errors.New("this computer's voice didn't work")

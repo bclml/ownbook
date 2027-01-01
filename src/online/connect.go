@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/channel"
+	"github.com/bclml/yourbook/src/channel"
 )
 
 // Form is what the person entered to connect a site.
@@ -106,7 +106,7 @@ func (s *Service) Connect(ctx context.Context, f Form, back string) (page string
 			ID     string `json:"client_id"`
 			Secret string `json:"client_secret"`
 		}
-		body, kind := asJSON(map[string]string{"client_name": "Ownbook", "redirect_uris": back, "scopes": mastodonScope})
+		body, kind := asJSON(map[string]string{"client_name": "YourBook", "redirect_uris": back, "scopes": mastodonScope})
 		if err := s.ask(ctx, request{method: "POST", address: a.Server + "/api/v1/apps", body: body, kind: kind}, &app); err != nil {
 			return "", err
 		}

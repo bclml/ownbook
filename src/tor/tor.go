@@ -1,6 +1,6 @@
 // Package tor runs the Tor program so that boxes can find each other when
 // nothing else works. Tor needs no account, server or router changes, but it is
-// slow, so Ownbook only uses it to pass on addresses.
+// slow, so YourBook only uses it to pass on addresses.
 package tor
 
 import (
@@ -12,7 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/bclml/ownbook/src/tools"
+	"github.com/bclml/yourbook/src/tools"
 	"io"
 	"net"
 	"os"
@@ -34,7 +34,7 @@ var (
 // ValidAddress reports whether s is a complete private Tor address.
 func ValidAddress(s string) bool { return address.MatchString(s) }
 
-// Find looks for the Tor program: beside Ownbook, then where the system keeps
+// Find looks for the Tor program: beside YourBook, then where the system keeps
 // programs. It returns an empty string if there is none.
 func Find() string { return tools.Find("tor") }
 
@@ -132,7 +132,7 @@ func (t *Tor) connect(ctx context.Context, at string, cookie []byte) error {
 	if _, err := t.command("AUTHENTICATE " + hex.EncodeToString(cookie)); err != nil {
 		return err
 	}
-	if _, err := t.command("TAKEOWNERSHIP"); err != nil { // stop when Ownbook does
+	if _, err := t.command("TAKEOWNERSHIP"); err != nil { // stop when YourBook does
 		return err
 	}
 	lines, err := t.command("GETINFO net/listeners/socks")

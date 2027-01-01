@@ -8,7 +8,7 @@ import (
 )
 
 // The fans of a NAS are run by its own board, which keeps working whatever the
-// system does, so Ownbook doesn't touch them. It reads how hot the machine is,
+// system does, so YourBook doesn't touch them. It reads how hot the machine is,
 // and does less when that is too much. Lights are used where Linux knows them.
 
 // hottest gives the temperature of the hottest part, in °C, or 0.
@@ -27,7 +27,7 @@ func hottest() int {
 }
 
 // statusLight blinks when a drive needs attention, and is steady otherwise. It
-// is only for machines that are an Ownbook box and nothing else.
+// is only for machines that are a YourBook box and nothing else.
 func statusLight(alarm bool) {
 	all, _ := filepath.Glob("/sys/class/leds/*")
 	for _, led := range all {

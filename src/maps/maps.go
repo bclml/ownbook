@@ -17,7 +17,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Map is one that the household has.

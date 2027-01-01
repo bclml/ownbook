@@ -67,7 +67,7 @@
     </form>
     <div id="pay-part"><h3>Payments</h3>
       <p id="pay-state"></p>
-      <p class="small">Viewers pay on Stripe's own page, straight into your Stripe account. Ownbook takes nothing and never sees card numbers. Stripe charges its own fees, and taxes and refunds are up to you. Anyone with this key can use your Stripe account, so make a restricted key that can only write Checkout Sessions and Subscriptions, and read Invoices.</p>
+      <p class="small">Viewers pay on Stripe's own page, straight into your Stripe account. YourBook takes nothing and never sees card numbers. Stripe charges its own fees, and taxes and refunds are up to you. Anyone with this key can use your Stripe account, so make a restricted key that can only write Checkout Sessions and Subscriptions, and read Invoices.</p>
       <form id="stripe"><label for="stripe-key">Stripe key</label><input id="stripe-key" name="key" type="password" autocomplete="off"><button>Save key</button></form></div>
   </section>
 
@@ -97,7 +97,7 @@
     <form id="member"><label for="m-url">A creator's channel</label><input id="m-url" name="url" type="url" required placeholder="https://"><button>Add a channel</button></form>
     <div id="split-part" hidden><h3>Dividing the income</h3><p id="split-now"></p>
       <form id="split"><label for="by-time">Percentage by time watched (the rest is shared equally)</label><input id="by-time" name="byTime" type="number" min="0" max="100" required><button>Propose to members</button></form>
-      <div id="shares"></div><p class="small">Ownbook shows what each creator is owed. You pay them yourself.</p></div>
+      <div id="shares"></div><p class="small">YourBook shows what each creator is owed. You pay them yourself.</p></div>
   </section>
 </main>
 </body>

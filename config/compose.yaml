@@ -1,15 +1,15 @@
-# Ownbook in a container. Start it with:
+# YourBook in a container. Start it with:
 #   docker compose -f config/compose.yaml up -d
-#   docker compose -f config/compose.yaml logs ownbook
-# The second command shows a code. Open Ownbook on your own computer, choose
+#   docker compose -f config/compose.yaml logs yourbook
+# The second command shows a code. Open YourBook on your own computer, choose
 # "Use my household's box", and enter the code there. It works once.
 services:
-  ownbook:
-    image: ghcr.io/bclml/ownbook:latest
+  yourbook:
+    image: ghcr.io/bclml/yourbook:latest
     restart: unless-stopped
     # Friends' boxes and your other computers find this one by its real
     # address, so it uses the machine's own network.
     network_mode: host
     volumes:
-      - ./ownbook:/data          # Ownbook's own files and backups
+      - ./yourbook:/data          # YourBook's own files and backups
       # - /volume1/photos:/photos:ro   # folders to show in your library

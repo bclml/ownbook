@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // Routers and providers forget an unused outside port, some after 30 seconds.

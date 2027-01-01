@@ -231,7 +231,7 @@ func (c control) open(ctx context.Context, port uint16) (Port, error) {
 	add := func(lease time.Duration) error {
 		_, err := c.call(ctx, "AddPortMapping", "",
 			"NewRemoteHost", "", "NewExternalPort", number, "NewProtocol", "UDP", "NewInternalPort", number,
-			"NewInternalClient", c.own.String(), "NewEnabled", "1", "NewPortMappingDescription", "Ownbook",
+			"NewInternalClient", c.own.String(), "NewEnabled", "1", "NewPortMappingDescription", "YourBook",
 			"NewLeaseDuration", fmt.Sprint(int(lease/time.Second)))
 		return err
 	}

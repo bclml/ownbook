@@ -15,7 +15,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // careful are actions that do something outside the test, or sign out.

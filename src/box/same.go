@@ -6,12 +6,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/same"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/same"
 )
 
 // This file is for what a person's computers do together: one folder that is

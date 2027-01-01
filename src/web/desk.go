@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/desk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/desk"
 )
 
 // deskRequest names a document: one of this person's own, or with an owner, one

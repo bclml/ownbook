@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/servers"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/servers"
 )
 
 // Folders on servers and network drives can be shown in the library without

@@ -11,9 +11,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/board"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/board"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // Friends' boxes that can be reached from the internet keep a notice board

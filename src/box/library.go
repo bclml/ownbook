@@ -11,12 +11,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bclml/ownbook/src/archive"
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/archive"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // shelf remembers the library until there is a new backup.
@@ -138,7 +138,7 @@ func (b *Box) SmallPicture(id string) ([]byte, error) {
 	return store.Cached("small/"+id, func() ([]byte, error) { return b.draw(i, store, media.Small) })
 }
 
-// KeepFilmPicture keeps a picture from a video. Ownbook can't read video itself,
+// KeepFilmPicture keeps a picture from a video. YourBook can't read video itself,
 // but browsers can, so the first one that shows a video sends a picture of it
 // (film.js). After that every device gets it from here.
 func (b *Box) KeepFilmPicture(id string, in io.Reader) error {

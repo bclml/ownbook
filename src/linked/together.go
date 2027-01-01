@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/same"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/same"
 )
 
 // This file is for what this computer does together with the box: the folder

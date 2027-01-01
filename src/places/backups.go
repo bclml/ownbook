@@ -6,15 +6,15 @@ import (
 	"strings"
 )
 
-// Found is a backup that was already here. Ownbook shows these and never
+// Found is a backup that was already here. YourBook shows these and never
 // changes them.
 type Found struct {
-	Kind    string `json:"kind"`
-	Path    string `json:"path"`
-	Ownbook bool   `json:"ownbook"` // can be restored here
+	Kind     string `json:"kind"`
+	Path     string `json:"path"`
+	YourBook bool   `json:"yourbook"` // can be restored here
 }
 
-const ownbookMarker = "ownbook-backup"
+const yourbookMarker = "ownbook-backup"
 
 // Backups looks for backups in the places where programs usually put them: two
 // folders deep on every drive, and in a few folders of this person.
@@ -24,7 +24,7 @@ func Backups() []Found {
 	add := func(kind, path string) {
 		if !seen[path] && len(out) < 200 {
 			seen[path] = true
-			out = append(out, Found{Kind: kind, Path: path, Ownbook: kind == "Ownbook"})
+			out = append(out, Found{Kind: kind, Path: path, YourBook: kind == "YourBook"})
 		}
 	}
 	var look func(dir string, depth int)
@@ -70,8 +70,8 @@ func kindOfFolder(entries []os.DirEntry) string {
 		has[e.Name()] = true
 	}
 	switch {
-	case has[ownbookMarker]:
-		return "Ownbook"
+	case has[yourbookMarker]:
+		return "YourBook"
 	case has["config"] && has["data"] && has["keys"] && has["snapshots"] && has["index"]:
 		return "restic"
 	case has["config"] && has["data"] && has["README"] && has["nonce"]:

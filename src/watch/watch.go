@@ -24,10 +24,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // How long to keep someone else's video, in days.

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/think"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/think"
 )
 
 type phoneRequest struct {

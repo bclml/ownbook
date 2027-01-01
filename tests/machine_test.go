@@ -14,9 +14,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/machine"
-	"github.com/bclml/ownbook/src/olddisks"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/machine"
+	"github.com/bclml/yourbook/src/olddisks"
 )
 
 // pretendNAS has files for disks. Its copies "open" as an ordinary folder.
@@ -102,9 +102,9 @@ func TestNASBecomesABox(t *testing.T) {
 	startMachine(t, in("nas"), at, m)
 	// At home the computer finds the box by itself; here it is told where.
 	var parts map[string]any
-	check(t, json.Unmarshal(must(base64.RawURLEncoding.DecodeString(strings.TrimPrefix(code, "ownbook-home:"))), &parts))
+	check(t, json.Unmarshal(must(base64.RawURLEncoding.DecodeString(strings.TrimPrefix(code, "yourbook-home:"))), &parts))
 	parts["addresses"] = []string{at}
-	link := map[string]string{"code": "ownbook-home:" + base64.RawURLEncoding.EncodeToString(must(json.Marshal(parts)))}
+	link := map[string]string{"code": "yourbook-home:" + base64.RawURLEncoding.EncodeToString(must(json.Marshal(parts)))}
 
 	pc := startComputer(t, in("pc"), "127.0.0.1:0")
 	check(t, pc.do("link", link, nil))

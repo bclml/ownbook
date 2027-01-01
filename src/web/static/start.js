@@ -114,7 +114,7 @@ onSubmit("#setup", async (form, { name, password, folder, join }) => {
 async function askToJoin(name) {
   const { code: secret } = await call("join-ask", { name });
   const runs = page.people.find((p) => p.runner)?.name ?? "the person who runs this box";
-  $("#join-wait").textContent = `Waiting for ${runs} to let you in. They see your question in their Ownbook.`;
+  $("#join-wait").textContent = `Waiting for ${runs} to let you in. They see your question in their YourBook.`;
   try {
     while (shownScreen() === "setup" && step === 0) {
       const { code } = await call("join-wait", { code: secret });

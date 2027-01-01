@@ -1,4 +1,4 @@
-// Winres makes the files that give ownbook.exe its icon, its name and a few
+// Winres makes the files that give yourbook.exe its icon, its name and a few
 // wishes to Windows. Go puts them in the program by their names. Run it again
 // only when something in here or in src/icon changes:
 //
@@ -12,7 +12,7 @@ import (
 	"os"
 	"unicode/utf16"
 
-	"github.com/bclml/ownbook/src/icon"
+	"github.com/bclml/yourbook/src/icon"
 )
 
 const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -46,7 +46,7 @@ func main() {
 	}
 	all = append(all, resource{14, 1, group}, resource{16, 1, version()}, resource{24, 1, []byte(manifest)})
 	for name, machine := range map[string][2]uint16{"amd64": {0x8664, 3}, "386": {0x14C, 7}, "arm64": {0xAA64, 2}} {
-		if err := os.WriteFile("src/cmd/ownbook/icon_windows_"+name+".syso", object(all, machine[0], machine[1]), 0o644); err != nil {
+		if err := os.WriteFile("src/cmd/yourbook/icon_windows_"+name+".syso", object(all, machine[0], machine[1]), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -89,7 +89,7 @@ func version() []byte {
 	}
 	line := func(key, value string) []byte { return block(key, true, wide(value)) }
 	return block("VS_VERSION_INFO", false, fixed,
-		block("StringFileInfo", true, nil, block("040904B0", true, nil, line("FileDescription", "Ownbook"), line("ProductName", "Ownbook"), line("LegalCopyright", "MIT License"))),
+		block("StringFileInfo", true, nil, block("040904B0", true, nil, line("FileDescription", "YourBook"), line("ProductName", "YourBook"), line("LegalCopyright", "MIT License"))),
 		block("VarFileInfo", true, nil, block("Translation", false, []byte{9, 4, 0xB0, 4})))
 }
 

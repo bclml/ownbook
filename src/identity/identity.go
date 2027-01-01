@@ -1,4 +1,4 @@
-// Package identity holds a person's Ownbook identity: the signing authority
+// Package identity holds a person's YourBook identity: the signing authority
 // for their own devices, and the overlay addresses derived from it.
 package identity
 
@@ -21,7 +21,7 @@ const (
 	maxNameLength     = 64
 )
 
-// Overlay is the private IPv6 range every Ownbook device lives in.
+// Overlay is the private IPv6 range every YourBook device lives in.
 var Overlay = netip.MustParsePrefix("fd6f:776e:626b::/48")
 
 // Identity is a person's private identity. It signs only that person's devices.
@@ -140,7 +140,7 @@ func ParseContact(pem string) (Contact, error) {
 		return Contact{}, errors.New("contact has trailing data")
 	}
 	if !c.IsCA() || c.Curve() != cert.Curve_CURVE25519 || len(c.PublicKey()) != ed25519.PublicKeySize {
-		return Contact{}, errors.New("contact is not an Ownbook identity")
+		return Contact{}, errors.New("contact is not a YourBook identity")
 	}
 	if !c.CheckSignature(c.PublicKey()) {
 		return Contact{}, errors.New("contact signature is invalid")

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Started from DOS, the system is one file in the folder OWNBOOK on a DOS drive.
+# Started from DOS, the system is one file in the folder YOURBOOK on a DOS drive.
 # This finds it, and uses it in place of a stick. Nothing else on the drive is
 # touched. See scripts/dos.
 [ "$1" = prereqs ] && { echo; exit 0; }
@@ -8,22 +8,22 @@ case " $(cat /proc/cmdline) " in *" ownbook.dos "*) ;; *) exit 0 ;; esac
 # The small ones of busybox and klibc don't know these options.
 PATH=/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
 for module in loop squashfs vfat nls_cp437 nls_ascii nls_utf8; do modprobe -q $module; done
-at=/run/ownbook/dos
+at=/run/yourbook/dos
 mkdir -p $at
 tries=0
 while [ $tries -lt 30 ]; do
   for part in $(blkid -t TYPE=vfat -o device); do
     mount -t vfat -o ro "$part" $at 2>/dev/null || continue
-    if [ -f $at/OWNBOOK/SYSTEM.SQF ]; then
+    if [ -f $at/YOURBOOK/SYSTEM.SQF ]; then
       umount $at
       name=${part##*/}
       disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/$name")")")
       # protect-disk leaves these two alone from now on.
-      printf '%s\n%s\n' "$disk" "$name" >/run/ownbook-dos
+      printf '%s\n%s\n' "$disk" "$name" >/run/yourbook-dos
       blockdev --setrw "/dev/$disk"
       blockdev --setrw "$part"
       mount -t vfat -o rw,noatime,umask=077,shortname=winnt "$part" $at
-      loop=$(losetup --read-only --find --show $at/OWNBOOK/SYSTEM.SQF)
+      loop=$(losetup --read-only --find --show $at/YOURBOOK/SYSTEM.SQF)
       echo "ROOT=$loop" >>/conf/param.conf
       echo "ROOTFSTYPE=squashfs" >>/conf/param.conf
       exit 0
@@ -33,4 +33,4 @@ while [ $tries -lt 30 ]; do
   tries=$((tries + 1))
   sleep 1
 done
-echo "The folder OWNBOOK was not found on any DOS drive."
+echo "The folder YOURBOOK was not found on any DOS drive."

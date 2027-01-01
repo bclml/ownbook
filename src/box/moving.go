@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // Moving a backup to another folder. On the same drive the folder is simply

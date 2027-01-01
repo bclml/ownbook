@@ -42,7 +42,7 @@ func dial(ctx context.Context, port string) (io.ReadWriteCloser, error) {
 	return openSerial(port)
 }
 
-// Near finds mcIRC on this computer, if its add-on for Ownbook is switched on.
+// Near finds mcIRC on this computer, if its add-on for YourBook is switched on.
 // Two programs can't use one USB radio, so it shares the ones it has.
 func Near(ctx context.Context) []Port {
 	const at = "127.0.0.1:5055"
@@ -105,7 +105,7 @@ func meet(ctx context.Context, device io.ReadWriteCloser, region, key string) (r
 	defer ask.Stop()
 	hello := func() error {
 		_, err := device.Write(slices.Concat(
-			frame(cmdQuery, protocolIs), frame(append([]byte{cmdStart, 0, 0, 0, 0, 0, 0, 0}, "Ownbook"...)...),
+			frame(cmdQuery, protocolIs), frame(append([]byte{cmdStart, 0, 0, 0, 0, 0, 0, 0}, "YourBook"...)...),
 			kissFrame(kissHardware, hwName), kissFrame(kissHardware, hwVersion),
 		))
 		return err

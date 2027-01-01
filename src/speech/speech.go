@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/tools"
+	"github.com/bclml/yourbook/src/tools"
 )
 
 const (
@@ -119,7 +119,7 @@ func (e *Ear) fetch(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Ownbook")
+	req.Header.Set("User-Agent", "YourBook")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return errors.New("the model can't be downloaded right now")
@@ -186,7 +186,7 @@ func (e *Ear) Hear(ctx context.Context, wav []byte) (string, error) {
 	}
 	e.one.Lock()
 	defer e.one.Unlock()
-	f, err := os.CreateTemp("", "ownbook-*.wav")
+	f, err := os.CreateTemp("", "yourbook-*.wav")
 	if err != nil {
 		return "", err
 	}

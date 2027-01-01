@@ -1,5 +1,5 @@
-// Package machine turns a NAS into an Ownbook box without losing anything that
-// was on it. It runs only on the Ownbook system, which starts from a USB stick.
+// Package machine turns a NAS into a YourBook box without losing anything that
+// was on it. It runs only on the YourBook system, which starts from a USB stick.
 //
 // The steps, in order:
 //
@@ -10,7 +10,7 @@
 //  3. Replace: only now may the old disks be erased, and only after the owner
 //     types the words. They become one storage area for the box.
 //  4. Bring back: the folders in the copy can be backed up into the box. The
-//     copy itself is never deleted by Ownbook.
+//     copy itself is never deleted by YourBook.
 //
 // Nothing outside Replace may erase anything.
 package machine
@@ -27,8 +27,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bclml/ownbook/src/olddisks"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/olddisks"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -187,7 +187,7 @@ func (m *Machine) now() state {
 func (m *Machine) Keep(volume string) error {
 	was := m.now()
 	if was.Replaced {
-		return errors.New("this machine was already changed to Ownbook")
+		return errors.New("this machine was already changed to YourBook")
 	}
 	volumes, err := m.sys.Volumes()
 	if err != nil {
@@ -335,7 +335,7 @@ func (m *Machine) waiting() ([]string, []olddisks.Disk) {
 	m.mu.Unlock()
 	switch {
 	case s.Replaced:
-		return []string{"this machine was already changed to Ownbook"}, nil
+		return []string{"this machine was already changed to YourBook"}, nil
 	case s.Volume == nil:
 		return []string{"everything on the old disks must be copied first"}, nil
 	case busy != "":

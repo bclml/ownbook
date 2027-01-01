@@ -1,14 +1,14 @@
-"""Starts the real Ownbook stick in a virtual NAS and goes through every step:
+"""Starts the real YourBook stick in a virtual NAS and goes through every step:
 set up without a screen, keep the old disks, look inside, replace, and bring
 the files back. Needs root and QEMU.
 
-    turn_nas_into_box.py OWNBOOK STICK.img DISKS-FOLDER CODE
+    turn_nas_into_box.py YOURBOOK STICK.img DISKS-FOLDER CODE
 """
 import hashlib, json, os, subprocess, sys, tempfile
 
 from helper import Computer, check
 
-ownbook, stick, disks, code = sys.argv[1:]
+yourbook, stick, disks, code = sys.argv[1:]
 old = [f"{disks}/old-a.img", f"{disks}/old-b.img"]
 log = open("machine.log", "w")
 
@@ -31,7 +31,7 @@ if os.environ.get("UEFI"):
     command += ["-bios", "/usr/share/ovmf/OVMF.fd"]
 nas = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 
-pc = Computer(ownbook, nas)
+pc = Computer(yourbook, nas)
 call, until = pc.call, pc.until
 
 try:
@@ -86,7 +86,7 @@ try:
     kept = json.load(open(f"{at}/ownbook-old-disks/old-disks.json"))
     for n, k in enumerate(kept, 1):
         to = f"{disks}/back-{n}.img"
-        subprocess.run([ownbook, "old-disks", "put-back", "-from", f"{at}/ownbook-old-disks", "-number", str(n), "-to", to], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([yourbook, "old-disks", "put-back", "-from", f"{at}/ownbook-old-disks", "-number", str(n), "-to", to], check=True, stdout=subprocess.DEVNULL)
         check(f"{k['serial']} comes back exactly", fingerprint(to) == before[["OLD-A", "OLD-B"].index(k["serial"])])
 finally:
     subprocess.run(["umount", at], check=True)

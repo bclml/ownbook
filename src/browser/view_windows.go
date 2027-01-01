@@ -103,14 +103,14 @@ func (v *view) own() bool { return v.id == "own" }
 func (v *view) barTab() barTab {
 	t := barTab{ID: v.id, Title: v.title, URL: v.url, Own: v.own(), Busy: v.busy, Saved: v.saved, Back: v.page.number(canGoBack) != 0, Forward: v.page.number(canGoForward) != 0}
 	if t.Own {
-		t.Title, t.URL = "Ownbook", "" // its address is nobody's business
+		t.Title, t.URL = "YourBook", "" // its address is nobody's business
 	} else if t.Title == "" {
 		t.Title = "New tab"
 	}
 	return t
 }
 
-// openBar makes the bar, then Ownbook's own tab, and shows the window.
+// openBar makes the bar, then YourBook's own tab, and shows the window.
 func (s *shell) openBar(fail func(error)) {
 	s.open("bar", func(bar *view, err error) {
 		if err != nil {
@@ -183,7 +183,7 @@ func (s *shell) told(text string) {
 		_ = v.page.call(reload)
 	case "go":
 		if address := Address(m.Text); address != "" && v.own() {
-			s.newTab(address) // Ownbook stays where it is
+			s.newTab(address) // YourBook stays where it is
 		} else if address != "" {
 			_ = v.page.say(navigate, address)
 			_ = v.control.call(moveFocus, 0)
@@ -212,7 +212,7 @@ func (s *shell) told(text string) {
 
 func (s *shell) warn(text string) {
 	t, err := windows.UTF16PtrFromString(text)
-	title, _ := windows.UTF16PtrFromString("Ownbook")
+	title, _ := windows.UTF16PtrFromString("YourBook")
 	if err == nil {
 		_, _ = windows.MessageBox(windows.HWND(s.window), t, title, windows.MB_ICONINFORMATION)
 	}

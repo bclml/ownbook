@@ -1,8 +1,8 @@
 // Package olddisks keeps an exact copy of the disks a machine had before
-// Ownbook, so that turning a NAS into a box never loses anything.
+// YourBook, so that turning a NAS into a box never loses anything.
 //
 // It copies whole disks, byte for byte, instead of files. That way it also
-// keeps what Ownbook doesn't understand: earlier versions, backups of other
+// keeps what YourBook doesn't understand: earlier versions, backups of other
 // computers, user accounts, settings, encrypted folders, disks joined in a
 // RAID, and the old system itself. PutBack makes the old disks again.
 //
@@ -17,7 +17,7 @@
 //     skipped in silence.
 //
 // The copies are plain disk images (not encrypted), so that common tools can
-// read them even if Ownbook is gone.
+// read them even if YourBook is gone.
 package olddisks
 
 import (
@@ -33,7 +33,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -384,16 +384,16 @@ func size(n int64) string {
 	return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
 }
 
-const readMe = `These are exact copies of the disks this machine had before Ownbook.
+const readMe = `These are exact copies of the disks this machine had before YourBook.
 
 Don't delete them until you are sure that you need nothing from before.
 They are not encrypted: anyone who has this drive can read them.
 
-To put a disk back with Ownbook (this erases the disk you put it on):
+To put a disk back with YourBook (this erases the disk you put it on):
 
-    ownbook old-disks put-back -from THIS-FOLDER -number 1 -to DISK
+    yourbook old-disks put-back -from THIS-FOLDER -number 1 -to DISK
 
-Without Ownbook, each old-disk-N.img is a plain disk image. On Linux, "dd"
+Without YourBook, each old-disk-N.img is a plain disk image. On Linux, "dd"
 writes it to a disk of the same size or larger. old-disks.json says which
 disk each image came from.
 `

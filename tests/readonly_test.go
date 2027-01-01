@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/share"
 )
 
 func atom(name string, parts ...string) string {

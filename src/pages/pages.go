@@ -25,10 +25,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/webpage"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/webpage"
 )
 
 const (
@@ -327,7 +327,7 @@ func (s *Service) Save(ctx context.Context, address string) (Page, error) {
 		return Page{}, err
 	}
 	if at = Clean(at); at == "" {
-		return Page{}, errors.New("Ownbook doesn't save pages about accounts, mail or payments")
+		return Page{}, errors.New("YourBook doesn't save pages about accounts, mail or payments")
 	}
 	s.mu.Lock()
 	p := s.pages[idOf(at)]

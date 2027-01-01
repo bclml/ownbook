@@ -1,4 +1,4 @@
-// Package tray shows Ownbook's icon next to the clock while it runs, so that
+// Package tray shows YourBook's icon next to the clock while it runs, so that
 // closing its window doesn't look like the end of it.
 package tray
 
@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/bclml/ownbook/src/icon"
+	"github.com/bclml/yourbook/src/icon"
 )
 
 var (
@@ -74,14 +74,14 @@ type iconData struct {
 var shown atomic.Bool
 
 // Show keeps the icon there until ctx ends. Open is called for a click on it,
-// choose when Ownbook should be the browser of this computer, and leave when the person ends Ownbook.
+// choose when YourBook should be the browser of this computer, and leave when the person ends YourBook.
 func Show(ctx context.Context, open, choose, leave func()) {
 	if !shown.CompareAndSwap(false, true) {
 		return
 	}
 	runtime.LockOSThread() // windows belong to a thread, and it ends with this one
 	defer shown.Store(false)
-	name, _ := windows.UTF16PtrFromString("OwnbookTray") // it holds no zero
+	name, _ := windows.UTF16PtrFromString("YourBookTray") // it holds no zero
 	again, _ := windows.UTF16PtrFromString("TaskbarCreated")
 	restarted, _, _ := registerMessage.Call(uintptr(unsafe.Pointer(again)))
 	var self windows.Handle
@@ -94,7 +94,7 @@ func Show(ctx context.Context, open, choose, leave func()) {
 	}
 	picture := icon.PNG(int(wide))
 	data.icon, _, _ = makeIcon.Call(uintptr(unsafe.Pointer(&picture[0])), uintptr(len(picture)), 1, 0x30000, wide, wide, 0)
-	copy(data.tip[:], windows.StringToUTF16("Ownbook is running"))
+	copy(data.tip[:], windows.StringToUTF16("YourBook is running"))
 	c := windowClass{instance: self, name: name}
 	c.proc = windows.NewCallback(func(window uintptr, message uint32, w, l uintptr) uintptr {
 		switch {
@@ -154,7 +154,7 @@ func Show(ctx context.Context, open, choose, leave func()) {
 func menu(window uintptr) uintptr {
 	m, _, _ := createMenu.Call()
 	defer destroyMenu.Call(m)
-	for id, text := range []string{"Open Ownbook", "Use as my web browser...", "Stop Ownbook"} {
+	for id, text := range []string{"Open YourBook", "Use as my web browser...", "Stop YourBook"} {
 		t, _ := windows.UTF16PtrFromString(text) // it holds no zero
 		appendMenu.Call(m, 0, uintptr(id+1), uintptr(unsafe.Pointer(t)))
 	}

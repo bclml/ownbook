@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // event is one stored change. Exactly one field is set.

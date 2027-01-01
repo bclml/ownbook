@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/linked"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/linked"
 )
 
 // pairOfPorts finds a free port with a free one after it, where a device waits.

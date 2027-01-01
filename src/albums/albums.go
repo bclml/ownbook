@@ -26,9 +26,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -122,7 +122,7 @@ func (s *Shelf) Create(dir, name string, by Member) (Key, error) {
 	}
 	k := Key{ID: rand.Text(), Key: make([]byte, 32)}
 	rand.Read(k.Key)
-	k.Dir = filepath.Join(dir, "ownbook-album-"+strings.ToLower(k.ID[:10]))
+	k.Dir = filepath.Join(dir, "yourbook-album-"+strings.ToLower(k.ID[:10]))
 	if _, err := backup.Create(k.Dir, k.Key); err != nil {
 		return Key{}, err
 	}

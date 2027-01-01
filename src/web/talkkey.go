@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/hotkey"
+	"github.com/bclml/yourbook/src/hotkey"
 )
 
 // talkKey tells the page when the key for talking goes down and up. It runs on

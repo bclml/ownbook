@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Android app into bin/ownbook.apk, without Gradle.
+# Builds the Android app into bin/yourbook.apk, without Gradle.
 #
 # It needs Go, a JDK, and the Android SDK with build-tools 36 and platform 36:
 #   ANDROID_HOME=/path/to/sdk scripts/android.sh
@@ -17,18 +17,18 @@ code=${VERSION_CODE:-1}
 jdk=${JAVA_HOME:+$JAVA_HOME/bin/}
 work=bin/android
 mark=
-[[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || mark="-X github.com/bclml/ownbook/src/update.Version=$version"
+[[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || mark="-X github.com/bclml/yourbook/src/update.Version=$version"
 mkdir -p "$work"
 rm -rf "${work:?}/apk" "${work:?}/classes" "${work:?}/gen"
 mkdir -p "$work/apk/lib/arm64-v8a" "$work/classes" "$work/gen"
 
 # Android only unpacks and runs programs that are named like a library.
-GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/arm64-v8a/libownbook.so" ./src/cmd/ownbook
+GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/arm64-v8a/libyourbook.so" ./src/cmd/yourbook
 if [ -n "${EMULATOR:-}" ]; then
     mkdir -p "$work/apk/lib/x86_64"
     clang=$(ls "${ANDROID_NDK:?say where the NDK is}"/toolchains/llvm/prebuilt/*/bin/clang* | grep -E '/clang(\.exe)?$')
     GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$clang --target=x86_64-linux-android30" \
-        go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/x86_64/libownbook.so" ./src/cmd/ownbook
+        go build -trimpath -ldflags "-s -w $mark" -o "$work/apk/lib/x86_64/libyourbook.so" ./src/cmd/yourbook
 fi
 
 run() { # a tool that is a .bat file on Windows
@@ -41,14 +41,14 @@ run() { # a tool that is a .bat file on Windows
     $(find android/src "$work/gen" -name '*.java')
 run d8 --release --min-api 30 --lib "$platform" --output "$work/apk" $(find "$work/classes" -name '*.class')
 (cd "$work/apk" && "${jdk}jar" uMf ../app.apk classes.dex lib)
-rm -f bin/ownbook.apk
-"$tools/zipalign" -P 16 4 "$work/app.apk" bin/ownbook.apk
+rm -f bin/yourbook.apk
+"$tools/zipalign" -P 16 4 "$work/app.apk" bin/yourbook.apk
 
 key=${KEYSTORE:-$work/testing.keystore}
 pass=${KEYSTORE_PASS:-pass:android}
 if [ -z "${KEYSTORE:-}" ] && [ ! -f "$key" ]; then
-    "${jdk}keytool" -genkeypair -keystore "$key" -storepass android -alias testing -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Ownbook testing"
+    "${jdk}keytool" -genkeypair -keystore "$key" -storepass android -alias testing -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=YourBook testing"
 fi
-run apksigner sign --ks "$key" --ks-pass "$pass" --min-sdk-version 30 bin/ownbook.apk
-run apksigner verify bin/ownbook.apk
-echo "bin/ownbook.apk is ready"
+run apksigner sign --ks "$key" --ks-pass "$pass" --min-sdk-version 30 bin/yourbook.apk
+run apksigner verify bin/yourbook.apk
+echo "bin/yourbook.apk is ready"

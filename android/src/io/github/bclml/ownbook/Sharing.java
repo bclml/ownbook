@@ -74,7 +74,7 @@ final class Sharing {
             JSONObject item = items.getJSONObject(i);
             boolean video = "video".equals(item.getString("kind"));
             videos |= video;
-            String name = "ownbook-" + (i + 1) + (video ? ".mp4" : ".jpg");
+            String name = "yourbook-" + (i + 1) + (video ? ".mp4" : ".jpg");
             try (InputStream from = fetch(App.ORIGIN + "/api/library/shared?id=" + Uri.encode(item.getString("id"))).getInputStream();
                     OutputStream out = new FileOutputStream(new File(folder, name))) {
                 from.transferTo(out);

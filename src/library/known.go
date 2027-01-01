@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/media"
 )
 
 // Fact is what the box found out by reading an item: the words in a document,

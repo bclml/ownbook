@@ -1,29 +1,29 @@
 #!/bin/bash
-# Opens the box's own storage at /srv/ownbook: first on the stick, and later
+# Opens the box's own storage at /srv/yourbook: first on the stick, and later
 # on the disks that package machine made into storage.
 set -euo pipefail
-stick=/run/ownbook/stick
-home=/srv/ownbook
+stick=/run/yourbook/stick
+home=/srv/yourbook
 mkdir -p "$stick" "$home"
 seed=/boot/stick/ownbook-seed
-if [ -e /run/ownbook-dos ]; then
+if [ -e /run/yourbook-dos ]; then
   # Started from DOS: its storage is one big file in the same folder.
-  folder=/run/ownbook/dos/OWNBOOK
-  seed=$folder/OWNBOOK.SED
+  folder=/run/yourbook/dos/YOURBOOK
+  seed=$folder/YOURBOOK.SED
   if [ ! -e "$folder/DATA.IMG" ]; then
     free=$(df --output=avail -m "$folder" | tail -1)
     size=$((free - 200)); most=4000
-    [ "$(blkid -p -s VERSION -o value "$(findmnt --noheadings --output SOURCE /run/ownbook/dos)")" = FAT32 ] || most=2000
+    [ "$(blkid -p -s VERSION -o value "$(findmnt --noheadings --output SOURCE /run/yourbook/dos)")" = FAT32 ] || most=2000
     [ "$size" -le "$most" ] || size=$most
-    [ "$size" -ge 300 ] || { echo "Ownbook needs 500 MB free on the DOS drive."; exit 1; }
-    echo "Making room for Ownbook on the DOS drive. This takes a few minutes."
+    [ "$size" -ge 300 ] || { echo "YourBook needs 500 MB free on the DOS drive."; exit 1; }
+    echo "Making room for YourBook on the DOS drive. This takes a few minutes."
     dd if=/dev/zero of="$folder/DATA.NEW" bs=1M count="$size" status=none
     mkfs.ext4 -q -F -L ownbook-data "$folder/DATA.NEW"
     sync
     mv "$folder/DATA.NEW" "$folder/DATA.IMG"
   fi
   part=$(losetup --find --show "$folder/DATA.IMG")
-  grown=/run/ownbook-dos # there is nothing to grow
+  grown=/run/yourbook-dos # there is nothing to grow
 else
 system=$(findmnt --noheadings --output SOURCE /)
 parent=/dev/$(lsblk --noheadings --output PKNAME "$system" | head -1)
@@ -46,7 +46,7 @@ mkdir -p "$stick/home"
 # What was prepared for the first start is taken only once. Without it, the
 # machine makes its own code and shows it on the screen.
 if [ ! -e "$stick/home/computer.key" ] && [ ! -e "$stick/moved-to" ]; then
-  /usr/local/bin/ownbook first-start -from "$seed" -to "$stick/home" -wifi "$stick/wifi.conf"
+  /usr/local/bin/yourbook first-start -from "$seed" -to "$stick/home" -wifi "$stick/wifi.conf"
 fi
 if [ -s "$stick/wifi.conf" ]; then
   for w in /sys/class/net/*/wireless; do
@@ -65,10 +65,10 @@ fi
 # with the old files on the stick would bring back an old version of the box.
 id=$(cat "$stick/moved-to")
 mapfile -t disks < <(blkid -t UUID="$id" -o device)
-[ ${#disks[@]} -gt 0 ] || { echo "Ownbook's disks are not connected."; exit 1; }
+[ ${#disks[@]} -gt 0 ] || { echo "YourBook's disks are not connected."; exit 1; }
 for d in "${disks[@]}"; do blockdev --setrw "$d"; btrfs device scan "$d" >/dev/null; done
 mount -o noatime UUID="$id" "$home" || {
-  echo "One of Ownbook's disks is missing or failing. Using the others."
+  echo "One of YourBook's disks is missing or failing. Using the others."
   mount -o noatime,degraded UUID="$id" "$home"
 }
 if [ ! -e "$home/.moved" ]; then

@@ -262,7 +262,7 @@ func (t *trunk) request(method, to, from, call string, n int) *message {
 	m.add("call-id", call)
 	m.add("cseq", fmt.Sprint(n, " ", method))
 	m.add("contact", t.contact())
-	m.add("user-agent", "Ownbook")
+	m.add("user-agent", "YourBook")
 	return m
 }
 
@@ -297,6 +297,6 @@ func (t *trunk) reply(m *message, code int, reason, tag string) *message {
 	a.add("to", to)
 	a.add("call-id", m.get("call-id"))
 	a.add("cseq", m.get("cseq"))
-	a.add("user-agent", "Ownbook")
+	a.add("user-agent", "YourBook")
 	return a
 }

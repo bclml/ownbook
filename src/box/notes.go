@@ -11,11 +11,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/board"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/invite"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/board"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/invite"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // When two friends both get new addresses they lose each other. A friend who is

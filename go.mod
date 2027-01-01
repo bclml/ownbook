@@ -1,4 +1,4 @@
-module github.com/bclml/ownbook
+module github.com/bclml/yourbook
 
 go 1.27.5
 

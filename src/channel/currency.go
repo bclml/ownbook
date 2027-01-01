@@ -2,7 +2,7 @@ package channel
 
 import "slices"
 
-// Ownbook keeps every price in hundredths. The payment provider counts in the
+// YourBook keeps every price in hundredths. The payment provider counts in the
 // smallest coin there is, and some currencies have none, or a smaller one. See
 // https://docs.stripe.com/currencies. UGX and ISK count as having hundredths.
 var (

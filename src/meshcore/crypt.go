@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 )
 
-// This is MeshCore's cryptography, and not what Ownbook uses between boxes: a
+// This is MeshCore's cryptography, and not what YourBook uses between boxes: a
 // short key check and no protection of old messages if a key is ever stolen.
 // It has to be exactly this, or other radios wouldn't understand.
 

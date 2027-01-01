@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/meshcore"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/meshcore"
 )
 
 // radioState is everything in the Radio room.

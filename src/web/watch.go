@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/watch"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/watch"
 )
 
 type watchRequest struct {

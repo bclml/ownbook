@@ -14,10 +14,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/recovery"
+	"github.com/bclml/yourbook/src/store"
 	"golang.org/x/crypto/argon2"
 )
 
@@ -203,14 +203,14 @@ func (h Home) lockAgain(seed []byte, password string) error {
 }
 
 // ErrOldBackup is for a backup from before the password opened it.
-var ErrOldBackup = errors.New("this backup is from an older Ownbook: open \"My backup is older\" and type its recovery code too")
+var ErrOldBackup = errors.New("this backup is from an older YourBook: open \"My backup is older\" and type its recovery code too")
 
 // openRecovery opens the identity in a backup folder. Code is only for backups
 // made before version 0.1.6.
 func openRecovery(storeDir, password, code string) (*identity.Identity, []byte, error) {
 	sealed, err := backup.LoadRecovery(storeDir)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, fmt.Errorf("%s is not an Ownbook backup store", storeDir)
+		return nil, nil, fmt.Errorf("%s is not a YourBook backup store", storeDir)
 	}
 	if err != nil {
 		return nil, nil, err

@@ -1,5 +1,5 @@
-// Package tools finds other programs that Ownbook can use if they are there.
-// Ownbook works without all of them. None is ever installed by itself.
+// Package tools finds other programs that YourBook can use if they are there.
+// YourBook works without all of them. None is ever installed by itself.
 package tools
 
 import (
@@ -22,7 +22,7 @@ var known = []Tool{
 	{Name: "ffmpeg", For: "Makes smaller copies of videos, and changes videos and sound into other kinds of file", Site: "https://ffmpeg.org"},
 	{Name: "tesseract", For: "Reads the text in photos of papers and receipts", Site: "https://github.com/tesseract-ocr/tesseract"},
 	{Name: "pdftoppm", For: "Together with tesseract, reads scanned PDF files", Site: "https://poppler.freedesktop.org"},
-	{Name: "whisper-cli", For: "Understands what you say to Ownbook", Site: "https://github.com/ggml-org/whisper.cpp"},
+	{Name: "whisper-cli", For: "Understands what you say to YourBook", Site: "https://github.com/ggml-org/whisper.cpp"},
 	{Name: "smartctl", For: "Looks more closely at the health of your drives", Site: "https://www.smartmontools.org"},
 	{Name: "tor", For: "Finds friends when nothing else works", Site: "https://www.torproject.org"},
 }
@@ -36,7 +36,7 @@ func List() []Tool {
 	return out
 }
 
-// Find looks for a program in a folder of its own beside Ownbook, and then where
+// Find looks for a program in a folder of its own beside YourBook, and then where
 // this computer keeps its programs. It returns nothing if it isn't there.
 func Find(name string) string {
 	file := name

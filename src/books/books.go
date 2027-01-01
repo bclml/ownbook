@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -178,7 +178,7 @@ func (s *Shelf) Remove(id string) error {
 	n := slices.Index(s.paths, b.Path)
 	if n < 0 {
 		s.mu.Unlock()
-		return errors.New("this book is in Ownbook's own folder. Delete the file there: " + b.Path)
+		return errors.New("this book is in YourBook's own folder. Delete the file there: " + b.Path)
 	}
 	s.paths = slices.Delete(s.paths, n, n+1)
 	err := s.save()

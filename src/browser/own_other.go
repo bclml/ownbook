@@ -9,7 +9,7 @@ import (
 )
 
 // Only Windows has a web engine that a program can use without extra parts. So
-// elsewhere, a browser that is on the computer already opens as Ownbook's window.
+// elsewhere, a browser that is on the computer already opens as YourBook's window.
 type shell struct{}
 
 func own() bool { return false }

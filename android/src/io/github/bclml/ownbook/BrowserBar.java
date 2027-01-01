@@ -26,7 +26,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
 
-/** The bar above a page: Ownbook, the address, the tabs and the menu. */
+/** The bar above a page: YourBook, the address, the tabs and the menu. */
 final class BrowserBar {
     final LinearLayout view;
     final int background, card, text, quiet, tone;
@@ -80,7 +80,7 @@ final class BrowserBar {
         LinearLayout row = new LinearLayout(in);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(4), dp(6), dp(4), dp(6));
-        row.addView(button("⌂", "Ownbook", v -> in.home("")), dp(44), dp(44));
+        row.addView(button("⌂", "YourBook", v -> in.home("")), dp(44), dp(44));
         row.addView(address, new LinearLayout.LayoutParams(0, dp(44), 1));
         row.addView(tabs, dp(44), dp(44));
         row.addView(button("⋮", "More", in::menu), dp(40), dp(44));

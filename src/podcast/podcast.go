@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -259,7 +259,7 @@ func (s *Service) get(ctx context.Context, address string) (*http.Response, erro
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Ownbook")
+	req.Header.Set("User-Agent", "YourBook")
 	res, err := s.client.Do(req)
 	if err != nil {
 		return nil, errors.New("the podcast's server can't be reached")

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -94,7 +94,7 @@ func prepare(folder string) error {
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(folder, marker), []byte("Ownbook keeps this folder the same on all your computers. Please leave this file here.\n"), 0o644)
+	return os.WriteFile(filepath.Join(folder, marker), []byte("YourBook keeps this folder the same on all your computers. Please leave this file here.\n"), 0o644)
 }
 
 // bring makes the folder and the box agree. Sure means that the person wants

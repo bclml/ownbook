@@ -1,4 +1,4 @@
-"""What the tests on virtual machines share: an Ownbook on "another computer",
+"""What the tests on virtual machines share: a YourBook on "another computer",
 which sets the machine up as a person would."""
 import base64, http.cookiejar, json, re, subprocess, tempfile, time
 import urllib.error, urllib.request
@@ -7,10 +7,10 @@ PORT = 14751  # leads to the machine's own 4751
 
 
 class Computer:
-    def __init__(self, ownbook, machine):
+    def __init__(self, yourbook, machine):
         self.machine = machine  # the running QEMU
         self.trouble = lambda: False  # says when waiting is of no use
-        self.program = subprocess.Popen([ownbook, "run", "-no-tor", "-no-browser", "-home", tempfile.mkdtemp(), "-web", "127.0.0.1:14750",
+        self.program = subprocess.Popen([yourbook, "run", "-no-tor", "-no-browser", "-home", tempfile.mkdtemp(), "-web", "127.0.0.1:14750",
                                          "-home-listen", "127.0.0.1:14752"], stdout=subprocess.PIPE, text=True)
         self.web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         for line in self.program.stdout:
@@ -30,7 +30,7 @@ class Computer:
         """Uses the first code. At home the box is found by asking the network; here it is told."""
         parts = json.loads(base64.urlsafe_b64decode(code.split(":")[1] + "=="))
         parts["addresses"] = [f"127.0.0.1:{PORT}"]
-        code = "ownbook-home:" + base64.urlsafe_b64encode(json.dumps(parts).encode()).decode().rstrip("=")
+        code = "yourbook-home:" + base64.urlsafe_b64encode(json.dumps(parts).encode()).decode().rstrip("=")
         self.until("the system to start, and take the first code", lambda: self.call("link", {"code": code}) == {}, 400)
 
     def until(self, what, done, seconds=150):

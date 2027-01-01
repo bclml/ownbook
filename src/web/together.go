@@ -8,11 +8,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/places"
-	"github.com/bclml/ownbook/src/same"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/same"
 )
 
 // This file is for the folder that is the same on all of someone's computers,
@@ -59,7 +59,7 @@ func (s *Server) startSame() (err error) {
 func (s *Server) togetherStatus(person string, helping bool) togetherStatus {
 	out := togetherStatus{Status: s.folders.Status(person), Awake: s.tools.Awake.On(), CanAwake: s.tools.Awake.Can(), Helping: helping}
 	if home, err := places.Home(); err == nil {
-		out.Usual = filepath.Join(home, "Ownbook")
+		out.Usual = filepath.Join(home, "YourBook")
 	}
 	return out
 }

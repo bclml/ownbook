@@ -150,12 +150,12 @@ func Ask(ctx context.Context, client *http.Client, address, purpose, id string, 
 	defer res.Body.Close()
 	var s Signed
 	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(&s) != nil {
-		return errors.New("that is not an Ownbook channel")
+		return errors.New("that is not a YourBook channel")
 	}
 	if id == "" { // the first time: the listing says who it is
 		var l Listing
 		if err := json.Unmarshal(s.Data, &l); err != nil {
-			return errors.New("that is not an Ownbook channel")
+			return errors.New("that is not a YourBook channel")
 		}
 		id = l.ID
 	}

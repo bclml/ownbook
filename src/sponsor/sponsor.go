@@ -1,4 +1,4 @@
-// Package sponsor holds the few cards that pay for Ownbook's own costs.
+// Package sponsor holds the few cards that pay for YourBook's own costs.
 //
 // The project publishes one small signed list, and every box downloads the same
 // one, once a day. So nobody learns who sees which card, and nothing about a
@@ -20,13 +20,13 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/update"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/update"
 )
 
 const (
 	// Name is the list's file, and Label what its signature is for.
-	Name  = "ownbook-sponsors.json"
+	Name  = "yourbook-sponsors.json"
 	Label = "ownbook sponsors\x00"
 	every = 24 * time.Hour
 	most  = 100

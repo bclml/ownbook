@@ -18,19 +18,19 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/bclml/ownbook/src/books"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/hardware"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/machine"
-	"github.com/bclml/ownbook/src/maps"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/places"
-	"github.com/bclml/ownbook/src/same"
-	"github.com/bclml/ownbook/src/smart"
-	"github.com/bclml/ownbook/src/speech"
-	"github.com/bclml/ownbook/src/visitors"
+	"github.com/bclml/yourbook/src/books"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/hardware"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/machine"
+	"github.com/bclml/yourbook/src/maps"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/same"
+	"github.com/bclml/yourbook/src/smart"
+	"github.com/bclml/yourbook/src/speech"
+	"github.com/bclml/yourbook/src/visitors"
 )
 
 //go:embed static
@@ -59,7 +59,7 @@ type Server struct {
 	homeListen  string
 	brought     brought
 	headless    bool
-	machine     *machine.Machine // nil except on the Ownbook system
+	machine     *machine.Machine // nil except on the YourBook system
 	tools       Tools
 	window      window
 	folders     *same.Keeper
@@ -76,7 +76,7 @@ type Options struct {
 	// StoreFor chooses the backup folder of someone who joins from another
 	// computer, and so cannot choose one here.
 	StoreFor func(person string) string
-	// Machine is set on the Ownbook system, which is run from another computer.
+	// Machine is set on the YourBook system, which is run from another computer.
 	Machine *machine.Machine
 	// Headless is set where there is no screen, such as in a container. Then
 	// the person who runs the box does everything from another computer.
@@ -240,7 +240,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	cookie, err := r.Cookie(s.cookie)
 	if err != nil || !s.matches(cookie.Value) {
-		http.Error(w, "Open your page with the link Ownbook printed when it started.", http.StatusUnauthorized)
+		http.Error(w, "Open your page with the link YourBook printed when it started.", http.StatusUnauthorized)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, limitFor(r.URL.Path))

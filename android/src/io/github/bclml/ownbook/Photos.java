@@ -9,7 +9,7 @@ import android.os.Environment;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Which of the phone's photos Android lets Ownbook read. */
+/** Which of the phone's photos Android lets YourBook read. */
 final class Photos {
     private Photos() {}
 

@@ -98,7 +98,7 @@ func Coded(sealed []byte) bool { return bytes.HasPrefix(sealed, []byte(header)) 
 func (c Code) Open(sealed []byte) ([]byte, error) {
 	rest, ok := bytes.CutPrefix(sealed, []byte(header))
 	if !ok || len(rest) < saltSize {
-		return nil, errors.New("this is not an Ownbook recovery backup")
+		return nil, errors.New("this is not a YourBook recovery backup")
 	}
 	aead, err := c.cipher(rest[:saltSize])
 	if err != nil {

@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/speech"
-	"github.com/bclml/ownbook/src/think"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/speech"
+	"github.com/bclml/yourbook/src/think"
 )
 
 // office is a box with Ann, who has a phone line, and Ben and Cleo.

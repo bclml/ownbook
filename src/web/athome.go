@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
 )
 
-// fromHome lists everything a linked computer may ask for. Ownbook can read any
+// fromHome lists everything a linked computer may ask for. YourBook can read any
 // folder on the computer it runs on, so nothing that names a folder is here:
 // otherwise people could open each other's files through it.
 var fromHome = map[string]bool{}

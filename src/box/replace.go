@@ -12,8 +12,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
 )
 
 // Replacing a stolen identity happens in three steps:

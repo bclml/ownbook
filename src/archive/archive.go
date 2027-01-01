@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/media"
 )
 
 const (

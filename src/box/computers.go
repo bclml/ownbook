@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // A pass lets one linked computer back up one person's files while nobody is

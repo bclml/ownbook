@@ -1,7 +1,7 @@
-This stick starts a NAS or PC as an Ownbook box.
+This stick starts a NAS or PC as a YourBook box.
 
 1. Put the stick in the NAS or PC, and start it from the stick.
-2. If Ownbook made this stick for you, open Ownbook on your own computer, choose
+2. If YourBook made this stick for you, open YourBook on your own computer, choose
    "Use my household's box", and enter the code you were given.
    Otherwise connect a screen: the code is shown on it.
 

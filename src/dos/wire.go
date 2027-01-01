@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // This file is the talking itself. The packets are in the note of this package.

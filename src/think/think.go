@@ -1,6 +1,6 @@
 // Package think asks a language model that runs at home, such as with the free
 // program Ollama, on the box itself or on another computer there. Nothing goes
-// to a company. Ownbook works without one; some things are smarter with it.
+// to a company. YourBook works without one; some things are smarter with it.
 package think
 
 import (
@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Here is where Ollama answers when it runs on the box itself.

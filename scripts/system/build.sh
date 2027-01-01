@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds the Ownbook system: a disk image for a USB stick that turns a NAS or
-# another PC into an Ownbook box. Run it as root on Debian or Ubuntu:
+# Builds the YourBook system: a disk image for a USB stick that turns a NAS or
+# another PC into a YourBook box. Run it as root on Debian or Ubuntu:
 #
-#   [ARCH=amd64|i386|arm64] scripts/system/build.sh OWNBOOK-PROGRAM OUTPUT.img
+#   [ARCH=amd64|i386|arm64] scripts/system/build.sh YOURBOOK-PROGRAM OUTPUT.img
 #
 # For i386 it also makes OUTPUT.img.dos, a folder that starts from DOS.
 # It makes OUTPUT.img for a whole stick, and OUTPUT.img.slot, which holds only
@@ -63,7 +63,7 @@ type=83
 TABLE
 loop=$(losetup --partscan --find --show "$image")
 udevadm settle
-mkfs.vfat -F 32 -n OWNBOOK "${loop}p1" >/dev/null
+mkfs.vfat -F 32 -n YOURBOOK "${loop}p1" >/dev/null
 mkfs.ext4 -q -L ownbook-new "${loop}p2"
 mkfs.ext4 -q -L ownbook-new "${loop}p3"
 mkfs.ext4 -q -L ownbook-data "${loop}p4"
@@ -91,20 +91,20 @@ done
 mount -t proc proc "$work/root/proc"
 
 cp -r "$here/files/." "$work/root/"
-install -m 755 "$program" "$work/root/usr/local/bin/ownbook"
-chmod 755 "$work/root/usr/local/lib/ownbook/"* "$work/root/etc/initramfs-tools/hooks/ownbook" "$work/root/etc/initramfs-tools/scripts/local-top/ownbook-dos"
+install -m 755 "$program" "$work/root/usr/local/bin/yourbook"
+chmod 755 "$work/root/usr/local/lib/yourbook/"* "$work/root/etc/initramfs-tools/hooks/yourbook" "$work/root/etc/initramfs-tools/scripts/local-top/yourbook-dos"
 in_root() { chroot "$work/root" "$@"; }
-echo ownbook >"$work/root/etc/hostname"
-echo "Ownbook system" >"$work/root/etc/ownbook-system"
+echo yourbook >"$work/root/etc/hostname"
+echo "YourBook system" >"$work/root/etc/yourbook-system"
 cat >"$work/root/etc/fstab" <<'TABLE'
-LABEL=OWNBOOK /boot/stick vfat noatime,umask=077,nofail 0 2
+LABEL=YOURBOOK /boot/stick vfat noatime,umask=077,nofail 0 2
 tmpfs /tmp tmpfs nosuid,nodev,mode=1777 0 0
 TABLE
-mkdir -p "$work/root/boot/stick" "$work/root/srv/ownbook"
+mkdir -p "$work/root/boot/stick" "$work/root/srv/yourbook"
 : >"$work/root/etc/machine-id" # made new in memory at every start
-# No passwords: nobody can sign in to the system itself, only to Ownbook.
+# No passwords: nobody can sign in to the system itself, only to YourBook.
 in_root passwd --lock root >/dev/null
-in_root systemctl enable --quiet ownbook ownbook-storage ownbook-try ownbook-screen systemd-networkd systemd-resolved systemd-timesyncd
+in_root systemctl enable --quiet yourbook yourbook-storage yourbook-try yourbook-screen systemd-networkd systemd-resolved systemd-timesyncd
 in_root systemctl mask --quiet getty@tty1.service
 # Nothing may put old disks together or open them by itself.
 in_root systemctl mask --quiet mdmonitor.service lvm2-monitor.service mdcheck_start.timer mdcheck_continue.timer mdmonitor-oneshot.timer
@@ -123,7 +123,7 @@ if [ "$arch" = arm64 ]; then
   # that asks for it. That is how a new system gets one try. See src/slots.
   stick=$work/root/boot/stick
   cp "$work"/root/boot/firmware/{bootcode.bin,start*.elf,fixup*.dat} "$stick/"
-  /bin/bash "$work/root/usr/local/lib/ownbook/pi-files" "$work/root" "$stick" a
+  /bin/bash "$work/root/usr/local/lib/yourbook/pi-files" "$work/root" "$stick" a
   printf 'os_prefix=a/\narm_64bit=1\nkernel=vmlinuz\ninitramfs initrd.img followkernel\nenable_uart=1\ndtparam=sd_poll_once=on\n' >"$stick/config.txt"
 else
 mkdir -p "$work/root/boot/stick/grub"
@@ -151,9 +151,9 @@ function start {
   linux /vmlinuz root=LABEL=ownbook-$1 ro quiet panic=10 raid=noautodetect systemd.volatile=state $2 console=ttyS0,115200 console=tty0
   initrd /initrd.img
 }
-menuentry "Ownbook" { start $use $trying }
-menuentry "Ownbook, system A" { start a }
-menuentry "Ownbook, system B" { start b }
+menuentry "YourBook" { start $use $trying }
+menuentry "YourBook, system A" { start a }
+menuentry "YourBook, system B" { start b }
 MENU
 grub-install --target=i386-pc --boot-directory="$work/root/boot/stick" --modules="part_msdos fat ext2" "$loop"
 grub-install --target=$efi --removable --no-nvram --efi-directory="$work/root/boot/stick" --boot-directory="$work/root/boot/stick"
@@ -161,14 +161,14 @@ fi
 cp "$here/stick.txt" "$work/root/boot/stick/READ ME.txt"
 umount "$work/root/boot/stick"
 if [ "$arch" = i386 ]; then
-  dos=$image.dos/OWNBOOK
+  dos=$image.dos/YOURBOOK
   mkdir -p "$dos"
   cp "$(readlink -f "$work/root/vmlinuz")" "$dos/VMLINUZ" 2>/dev/null || cp "$work"/root/boot/vmlinuz-* "$dos/VMLINUZ"
   cp "$work"/root/boot/initrd.img-* "$dos/INITRD"
   mksquashfs "$work/root" "$dos/SYSTEM.SQF" -quiet -no-progress -comp zstd -e boot
   for f in "$here/../dos/"*; do sed 's/$/\r/' "$f" >"$dos/$(basename "$f")"; done
   cp "$LOADER" "$dos/OBSTART.EXE"
-  { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$dos/OWNBOOK.SED"
+  { printf 'ownbook-seed: empty until a drive is made\n'; head -c 65536 /dev/zero; } | head -c 65536 >"$dos/YOURBOOK.SED"
 fi
 umount "$work/root"
 for p in /proc/[0-9]*; do # says what would be in the way

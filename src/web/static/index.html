@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Ownbook</title>
+<title>YourBook</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="look.css">
@@ -96,7 +96,7 @@
 <p id="notice" role="alert" hidden></p>
 
 <main id="start" hidden>
-  <p class="brand">Ownbook</p>
+  <p class="brand">YourBook</p>
   <section id="who" hidden>
     <h1>Who's signing in?</h1>
     <ul id="faces" class="faces"></ul>
@@ -123,7 +123,7 @@
   </form>
   <section id="welcome" hidden>
     <svg class="scene" viewBox="0 0 330 170" aria-hidden="true"><path class="d" d="M165 22c9-15 33-12 33 7 0 17-33 32-33 32s-33-15-33-32c0-19 24-22 33-7z"/><rect class="b" x="14" y="62" width="62" height="98" rx="12"/><rect class="p" x="22" y="74" width="46" height="66" rx="4"/><path class="c" d="M22 132l15-20 11 12 8-9 12 17v4a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><circle class="d" cx="55" cy="90" r="6"/><path class="way" d="M90 112h92"/><rect class="a" x="196" y="70" width="112" height="72" rx="9"/><rect class="p" x="206" y="80" width="92" height="52" rx="4"/><path class="c" d="M206 126l24-26 17 17 13-12 38 25a4 4 0 0 1-4 2h-84a4 4 0 0 1-4-4z"/><path class="p" d="M182 146h140l-8 14H190z"/></svg>
-    <h1>Is Ownbook on your computer?</h1>
+    <h1>Is YourBook on your computer?</h1>
     <p>Link this phone to it, and your photos and videos are backed up there by themselves.</p>
     <button type="button" class="go link-phone">Yes, link to my computer</button>
     <button type="button" class="quiet" id="phone-alone">No, only use this phone</button>
@@ -133,14 +133,14 @@
     <div data-step>
       <svg class="scene" viewBox="0 0 330 170" aria-hidden="true"><path class="d" d="M165 22c9-15 33-12 33 7 0 17-33 32-33 32s-33-15-33-32c0-19 24-22 33-7z"/><rect class="b" x="14" y="62" width="62" height="98" rx="12"/><rect class="p" x="22" y="74" width="46" height="66" rx="4"/><path class="c" d="M22 132l15-20 11 12 8-9 12 17v4a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><circle class="d" cx="55" cy="90" r="6"/><path class="way" d="M90 112h92"/><rect class="a" x="196" y="70" width="112" height="72" rx="9"/><rect class="p" x="206" y="80" width="92" height="52" rx="4"/><path class="c" d="M206 126l24-26 17 17 13-12 38 25a4 4 0 0 1-4 2h-84a4 4 0 0 1-4-4z"/><path class="p" d="M182 146h140l-8 14H190z"/></svg>
       <h1>Hi! What's your name?</h1>
-      <p>Ownbook keeps your photos, files and chats safe at home, on your own computer. No company gets to see them.</p>
+      <p>YourBook keeps your photos, files and chats safe at home, on your own computer. No company gets to see them.</p>
       <input id="setup-name" name="name" required maxlength="60" autocomplete="name" aria-label="Your name">
       <div id="join-box" hidden>
         <p>The person who runs this box has to let you in. Press Next to ask them.</p>
         <p id="join-wait" role="status"></p>
         <details><summary>They gave me a code</summary><label for="setup-join">Join code</label>
         <input id="setup-join" name="join" autocomplete="off" spellcheck="false"></details>
-        <p class="small">Only join a box run by someone you trust. Ownbook won't show them your things, but someone who controls this computer could change Ownbook.</p>
+        <p class="small">Only join a box run by someone you trust. YourBook won't show them your things, but someone who controls this computer could change YourBook.</p>
       </div>
     </div>
     <div data-step hidden>
@@ -168,7 +168,7 @@
   <form id="link" hidden>
     <h1 id="link-title">Use your household's box</h1>
     <ol>
-      <li>Open Ownbook on your computer, and choose <b>Settings</b>.</li>
+      <li>Open YourBook on your computer, and choose <b>Settings</b>.</li>
       <li>Press <b>Link my phone</b>.</li>
       <li>Scan the picture it shows.</li>
     </ol>
@@ -177,13 +177,13 @@
     <details id="link-typed"><summary>I have a code to paste</summary><label for="link-code">Code</label>
     <textarea id="link-code" name="code" rows="4" required spellcheck="false"></textarea>
     <button>Connect with this code</button>
-    <p class="small">For a NAS started from an Ownbook stick, use the code you got with the stick.</p></details>
+    <p class="small">For a NAS started from a YourBook stick, use the code you got with the stick.</p></details>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <section id="away" hidden>
     <h1>Can't connect</h1>
     <p id="away-why"></p>
-    <p class="small">Ownbook keeps trying.</p>
+    <p class="small">YourBook keeps trying.</p>
     <button type="button" class="quiet danger unlink">Stop using that box</button>
   </section>
   <form id="recover" hidden>
@@ -213,7 +213,7 @@
   </form>
   <form id="rescue" hidden>
     <h1>Forgot your password?</h1>
-    <div id="rescue-pick"><p>Choose someone to help. Their Ownbook then shows them a PIN with six numbers.</p><div id="rescue-who" class="people"></div></div>
+    <div id="rescue-pick"><p>Choose someone to help. Their YourBook then shows them a PIN with six numbers.</p><div id="rescue-who" class="people"></div></div>
     <p id="rescue-busy" role="status"></p>
     <div id="rescue-pin" hidden>
       <p><b id="rescue-name"></b> can see a PIN now. Meet or call them, and ask for it. It is good for half an hour.</p>
@@ -258,7 +258,7 @@
   <section id="safe">
     <div id="safe-state"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-safe"/></svg><div class="grow"><p id="safe-detail" class="lead"></p>
     <div id="safe-progress" hidden><div class="ends"><b id="safe-percent"></b><span id="safe-left"></span></div><progress id="safe-bar" max="100" aria-label="Backup"></progress><p id="safe-count" class="small"></p></div></div></div>
-    <div id="photos-hidden" class="warning" hidden><p id="photos-why"></p><button type="button" id="photos-allow" class="go">Let Ownbook see my photos</button></div>
+    <div id="photos-hidden" class="warning" hidden><p id="photos-why"></p><button type="button" id="photos-allow" class="go">Let YourBook see my photos</button></div>
     <div class="app-only box-only"><p>This phone isn't linked to a computer, so its backup stays on this phone.</p><button type="button" class="go link-phone">Link to my computer</button></div>
     <button type="button" id="photos-start" class="go" hidden>Back up my photos</button>
     <ul id="safe-problems" class="problems"></ul>
@@ -271,9 +271,9 @@
       <p id="free-one-copy" class="warning" hidden>Your box has no second copy. If you remove these, the only copy is on one drive. Choose a second drive on your box first.</p>
       <button type="button" id="free-start" class="go" disabled>Check and remove</button>
       <p class="small">Photos and videos go to your phone's trash for 30 days. Other files are removed at once.</p>
-      <button type="button" id="free-all-files" class="quiet">Let Ownbook back up documents and other files too</button>
+      <button type="button" id="free-all-files" class="quiet">Let YourBook back up documents and other files too</button>
     </details>
-    <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. Ownbook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
+    <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. YourBook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
     <div class="box-only or-machine" id="keep-in">
     <h2>Where backups are kept</h2>
     <p id="keep-place" class="path"></p>
@@ -350,20 +350,20 @@
     </div>
     <div id="shelf-kinds" class="choices"></div>
     <p id="shelf-empty" hidden></p>
-    <details id="many" hidden><summary>Do something with all of these</summary><button type="button" id="many-guest">Make a link to all of these, for someone without Ownbook</button><div class="row" id="many-kinds"><select id="many-to" aria-label="Kind of file"></select><button type="button" id="many-go"></button></div></details>
-    <details id="guest-links" hidden><summary>Links for people without Ownbook</summary><ul id="guest-list" class="plain orders"></ul></details>
+    <details id="many" hidden><summary>Do something with all of these</summary><button type="button" id="many-guest">Make a link to all of these, for someone without YourBook</button><div class="row" id="many-kinds"><select id="many-to" aria-label="Kind of file"></select><button type="button" id="many-go"></button></div></details>
+    <details id="guest-links" hidden><summary>Links for people without YourBook</summary><ul id="guest-list" class="plain orders"></ul></details>
     <p id="many-state" class="small" role="status"></p><button type="button" id="many-stop" hidden>Stop</button>
     <div id="shelf"></div>
     <button type="button" id="shelf-more" hidden>Show more</button>
     <div class="wizard box-only">
       <h2>Show files from another server</h2>
-      <p>Files on a network drive or another computer at home can show here without being copied. Ownbook only reads them, and never changes or deletes them.</p>
+      <p>Files on a network drive or another computer at home can show here without being copied. YourBook only reads them, and never changes or deletes them.</p>
       <ul id="servers" class="plain"></ul>
       <div id="network" class="cards"></div>
       <div id="find-servers">
         <button type="button" id="server-find">Look for servers at home</button>
         <div id="servers-found" class="cards"></div>
-        <form id="server-signin" class="wizard" hidden><h3 id="server-signin-name"></h3><p class="small">This server needs a name and password. Ownbook keeps them locked in your section.</p><label for="server-user">Name</label><input id="server-user" name="user" required autocomplete="off"><label for="server-password">Password</label><input id="server-password" name="password" type="password" autocomplete="off"><button class="go">Sign in</button></form>
+        <form id="server-signin" class="wizard" hidden><h3 id="server-signin-name"></h3><p class="small">This server needs a name and password. YourBook keeps them locked in your section.</p><label for="server-user">Name</label><input id="server-user" name="user" required autocomplete="off"><label for="server-password">Password</label><input id="server-password" name="password" type="password" autocomplete="off"><button class="go">Sign in</button></form>
       </div>
       <details id="server-else"><summary>Add by address</summary>
         <form id="add-server"><label for="server-path">Full path of the folder</label><input id="server-path" name="folder" required spellcheck="false" placeholder="\\server\photos"><p class="small">This computer must already be able to open it.</p><button>Show it here</button></form>
@@ -392,13 +392,13 @@
       </details>
     </div>
     <details><summary>Google Drive, OneDrive, Dropbox and iCloud</summary>
-      <p class="box-only">If you are signed in to one of these on this computer, its folder is in <a href="#safe">Backup</a>. Tick it there, and Ownbook backs it up with the rest. You don't need to sign in again.</p>
+      <p class="box-only">If you are signed in to one of these on this computer, its folder is in <a href="#safe">Backup</a>. Tick it there, and YourBook backs it up with the rest. You don't need to sign in again.</p>
       <p class="remote-only">If you are signed in to one of these on this computer, its folder is in <a href="#safe">Backup</a>. Tick it there, and it goes to your box with the rest.</p>
       <ul id="cloud-here" class="plain"></ul>
       <p class="small">Google's own documents, such as Docs and Sheets, are only links in that folder. Connect Google Drive below to copy those too, or ask Google for a copy of your data.</p>
     </details>
     <details><summary>Connect an account directly</summary>
-      <p>Ownbook can copy files without the other program, and post to a site by itself when you tick it on a post. What is deleted there stays in your backup.</p>
+      <p>YourBook can copy files without the other program, and post to a site by itself when you tick it on a post. What is deleted there stays in your backup.</p>
       <ul id="online-accounts" class="plain"></ul>
       <form id="online-connect">
         <label for="online-site">Site</label><select id="online-site" name="site"></select>
@@ -406,12 +406,12 @@
         <div id="online-server"><label for="online-server-text">Server address</label><input id="online-server-text" name="server" autocomplete="off" spellcheck="false"></div>
         <div id="online-user"><label for="online-user-text">Name or ID there</label><input id="online-user-text" name="user" autocomplete="off" spellcheck="false"></div>
         <div id="online-secret"><label for="online-secret-text">App password or access token</label><input id="online-secret-text" name="secret" type="password" autocomplete="off"></div>
-        <div id="online-app"><p class="small">This site only lets registered programs in, and Ownbook is not registered there yet. You can use your own registration, or the easier way above. When you register, give this as the redirect address: <b id="online-back"></b></p>
+        <div id="online-app"><p class="small">This site only lets registered programs in, and YourBook is not registered there yet. You can use your own registration, or the easier way above. When you register, give this as the redirect address: <b id="online-back"></b></p>
           <label for="online-app-id">Client ID</label><input id="online-app-id" name="appId" autocomplete="off" spellcheck="false">
           <label for="online-app-key">Client secret, if you got one</label><input id="online-app-key" name="appKey" type="password" autocomplete="off"></div>
         <p id="online-reddit" hidden><a href="https://www.reddit.com/settings/data-request" target="_blank" rel="noreferrer noopener">Ask Reddit for your data</a></p>
         <button>Connect</button></form>
-      <form id="online-finish" class="wizard" hidden><p><a id="online-page" target="_blank" rel="noopener noreferrer">Open the site and allow Ownbook</a>. You then come to a page that says "Almost done".</p>
+      <form id="online-finish" class="wizard" hidden><p><a id="online-page" target="_blank" rel="noopener noreferrer">Open the site and allow YourBook</a>. You then come to a page that says "Almost done".</p>
         <label for="online-code">Paste that page's address here</label><input id="online-code" name="code" required autocomplete="off" spellcheck="false"><button class="go">Finish</button></form>
     </details>
     <div id="shared" hidden>
@@ -490,7 +490,7 @@
         <label>Your phone number there<input name="number" type="tel" maxlength="40"></label>
         <label>Voicemail answers<select name="seconds"><option value="15">after 15 seconds</option><option value="25">after 25 seconds</option><option value="40">after 40 seconds</option><option value="0">never</option></select></label><button>Save</button></form>
         <p id="phone-greet-state"></p><button type="button" id="phone-greet">Record a greeting</button><button type="button" id="phone-greet-drop" class="quiet">Use the computer's voice</button>
-        <p class="small">Your number stays hidden from friends until you switch it on for each of them, under Friends. Phone companies can hear ordinary calls; calls between Ownbooks can't be heard by anyone else. Emergency calls always go through your own phone.</p></details>
+        <p class="small">Your number stays hidden from friends until you switch it on for each of them, under Friends. Phone companies can hear ordinary calls; calls between YourBooks can't be heard by anyone else. Emergency calls always go through your own phone.</p></details>
     </details>
   </section>
 
@@ -673,7 +673,7 @@
       <button type="button" data-open="join">I have an invite</button>
     </div>
     <div id="invite" class="wizard" hidden>
-      <div data-step><h2>1. Send your friend this code</h2><textarea id="invite-code" rows="3" readonly aria-label="Your invite code"></textarea><button class="go" type="button" data-copy="invite-code">Copy</button><button type="button" data-qr="invite-code">Show as a picture to scan</button><canvas id="invite-code-qr" class="qr" hidden></canvas><p class="small">Send it privately. Keep Ownbook open until you're connected.</p></div>
+      <div data-step><h2>1. Send your friend this code</h2><textarea id="invite-code" rows="3" readonly aria-label="Your invite code"></textarea><button class="go" type="button" data-copy="invite-code">Copy</button><button type="button" data-qr="invite-code">Show as a picture to scan</button><canvas id="invite-code-qr" class="qr" hidden></canvas><p class="small">Send it privately. Keep YourBook open until you're connected.</p></div>
       <div><h2>2. Paste their reply</h2><textarea id="invite-reply" rows="3" spellcheck="false" aria-label="Their reply code"></textarea><button type="button" data-scan="invite-reply">Scan a code</button><button class="go" type="button" id="accept">Add friend</button></div>
     </div>
     <form id="join" class="wizard" hidden>
@@ -722,19 +722,19 @@
     <h2>Save a web page</h2>
     <form id="find-save" class="row"><input name="url" type="url" required maxlength="2000" placeholder="https://" aria-label="Address of the page"><button>Save</button></form>
     <div id="browse-box" hidden>
-      <h2>Ownbook is your browser too</h2>
-      <p>Open websites here instead of in Chrome. It shares nothing with your other browser, and you can save a page in Ownbook from its menu.</p>
+      <h2>YourBook is your browser too</h2>
+      <p>Open websites here instead of in Chrome. It shares nothing with your other browser, and you can save a page in YourBook from its menu.</p>
       <button type="button" id="browse" class="go">Browse the web</button>
     </div>
     <div id="window-box" hidden>
-      <h2>Ownbook is your browser too</h2>
-      <p>Open websites in tabs next to Ownbook. Pages you read there for a while can be found again here, and pages you visit often are kept for when the internet is out. It shares nothing with your other browser.</p>
+      <h2>YourBook is your browser too</h2>
+      <p>Open websites in tabs next to YourBook. Pages you read there for a while can be found again here, and pages you visit often are kept for when the internet is out. It shares nothing with your other browser.</p>
       <button type="button" id="window-open" class="go">Open the window</button>
-      <div id="window-default" hidden><button type="button">Use Ownbook instead of my other browser</button><p class="small">Windows opens its settings. Choose <b>Set default</b> there. Links from mail and other programs then open in Ownbook.</p></div>
-      <label class="check"><input type="checkbox" id="window-always">Open Ownbook this way, not in my other browser</label>
+      <div id="window-default" hidden><button type="button">Use YourBook instead of my other browser</button><p class="small">Windows opens its settings. Choose <b>Set default</b> there. Links from mail and other programs then open in YourBook.</p></div>
+      <label class="check"><input type="checkbox" id="window-always">Open YourBook this way, not in my other browser</label>
     </div>
     <details><summary>What is remembered</summary>
-      <p>Only pages you read in Ownbook's own window, and only on your box. Pages with a password or card field, banks, mail, checkouts and private windows are never remembered.</p>
+      <p>Only pages you read in YourBook's own window, and only on your box. Pages with a password or card field, banks, mail, checkouts and private windows are never remembered.</p>
       <form id="find-rules"><label class="check"><input type="checkbox" name="on">Remember pages I read</label><label class="check"><input type="checkbox" name="copies">Keep a copy of pages I visit often</label>
         <label>Room for copies, in GB<input name="room" type="number" min="0.1" max="1000" step="0.1" required></label>
         <label>Never remember these sites, one per line<textarea name="blocked" rows="3" spellcheck="false" placeholder="example.com"></textarea></label><button>Save</button></form>
@@ -752,10 +752,10 @@
       <label id="radio-region-box" hidden>Where you live<select id="radio-region"></select></label>
       <ul id="radio-ports" class="plain orders"></ul>
       <button type="button" id="radio-stop" class="quiet" hidden>Stop using this radio</button>
-      <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for Ownbook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
+      <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for YourBook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
     </div>
     <h2>Lights and plugs at home</h2>
-    <p id="smart-none">None yet. Ownbook switches them directly, without the maker's cloud.</p>
+    <p id="smart-none">None yet. YourBook switches them directly, without the maker's cloud.</p>
     <div id="smart-scenes"></div><ul id="smart-list" class="plain orders"></ul>
     <p id="speech-state" class="small"></p><div id="speech-get"></div>
     <div id="smart-setup">
@@ -776,10 +776,10 @@
     </details>
     <div id="checker-found" aria-live="polite"></div>
     <details id="dos"><summary>Back up a computer that still runs DOS</summary>
-      <p>Ownbook makes a small disk for it. It needs a network card with its packet driver. The connection is not locked, because these computers are too slow for that, so use it only on your own home network.</p>
+      <p>YourBook makes a small disk for it. It needs a network card with its packet driver. The connection is not locked, because these computers are too slow for that, so use it only on your own home network.</p>
       <ul id="dos-list" class="plain orders"></ul>
       <form id="dos-form" class="row"><input name="title" required maxlength="40" placeholder="Name, such as Workshop 486" aria-label="Name of the computer"><button>Add it</button></form>
-      <p class="small">A 32-bit computer with 512 MB or more can start the whole Ownbook system from DOS instead, and keep its DOS files. Download ownbook-dos-system.zip from <a href="https://github.com/bclml/ownbook/releases/latest" target="_blank" rel="noreferrer noopener">the releases page</a> and copy its folder to C:.</p></details>
+      <p class="small">A 32-bit computer with 512 MB or more can start the whole YourBook system from DOS instead, and keep its DOS files. Download yourbook-dos-system.zip from <a href="https://github.com/bclml/yourbook/releases/latest" target="_blank" rel="noreferrer noopener">the releases page</a> and copy its folder to C:.</p></details>
     <details id="maker"><summary>Make a drive that turns a NAS or old PC into a box</summary>
       <p>The other computer starts from this drive. Nothing on its own disks is changed until you decide.</p>
       <form id="maker-form">
@@ -830,7 +830,7 @@
       <p id="machine-problem" class="bad" role="alert" hidden></p>
       <ul id="machine-disks" class="plain"></ul>
       <form id="machine-keep" hidden>
-        <p>Connect a drive that is larger than all the old disks together. Ownbook adds a folder to it and leaves everything else on it alone. The copy is not encrypted, so keep that drive somewhere safe.</p>
+        <p>Connect a drive that is larger than all the old disks together. YourBook adds a folder to it and leaves everything else on it alone. The copy is not encrypted, so keep that drive somewhere safe.</p>
         <div id="machine-volumes" class="cards"></div>
         <button class="go">Copy the old disks</button>
       </form>
@@ -839,8 +839,8 @@
         <ul id="machine-folders" class="plain"></ul>
       </div>
       <form id="machine-replace" hidden>
-        <h3>Use the old disks for Ownbook</h3>
-        <p>First check in your library that your files are there. This erases the old disks. A small drive that only the old system started from stays as it is. Your copy stays on the other drive, and Ownbook never deletes it.</p>
+        <h3>Use the old disks for YourBook</h3>
+        <p>First check in your library that your files are there. This erases the old disks. A small drive that only the old system started from stays as it is. Your copy stays on the other drive, and YourBook never deletes it.</p>
         <label class="check"><input type="checkbox" required> I looked through the copy, and my files are there</label>
         <label for="machine-words">Type: <b id="machine-say"></b></label>
         <input id="machine-words" name="words" required autocomplete="off" spellcheck="false">
@@ -853,10 +853,10 @@
       <ul id="home-devices" class="plain"></ul>
       <div id="home-add"><button type="button" id="home-mine" class="go">Link my phone</button><button type="button" id="home-code">Link someone else's device</button></div>
       <div id="home-code-box" hidden>
-        <p id="home-code-how">Open Ownbook on the phone, tap <b>Link to my computer</b>, and scan this. Use the same Wi-Fi on both.</p>
+        <p id="home-code-how">Open YourBook on the phone, tap <b>Link to my computer</b>, and scan this. Use the same Wi-Fi on both.</p>
         <canvas id="home-code-text-qr" class="qr" hidden></canvas>
         <p id="home-code-life" class="small"></p>
-        <details><summary>Link a computer instead</summary><p>Start Ownbook there, choose <b>Use my household's box</b>, and paste this code.</p>
+        <details><summary>Link a computer instead</summary><p>Start YourBook there, choose <b>Use my household's box</b>, and paste this code.</p>
         <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
         <button type="button" data-copy="home-code-text">Copy</button></details>
       </div>
@@ -865,7 +865,7 @@
     <div id="help-box" class="remote-only"><h2>Two computers, one box</h2>
       <label class="check"><input type="checkbox" id="same-help"> Let this computer help my box</label>
       <p class="small">It reads files so that search finds more, turns speech into text, makes smaller videos, and keeps a locked copy of your backup. Your box picks what it is good at.</p></div>
-    <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
+    <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start YourBook when I sign in to this computer</label></div>
     <h2>If you forget your password</h2>
     <p>Choose friends or family who can let you back in. One of them is enough. They see a PIN, and give it to you once they are sure it's you. They can't open your account or see your things.</p>
     <p id="rescue-now"></p>
@@ -924,7 +924,7 @@
     </form>
     <label class="check"><input type="checkbox" id="holding"> Let messages between my friends wait on my box while one of them is offline</label>
     <p class="small">The messages are locked. Your box only learns who writes to whom, and when.</p>
-    <label class="check" id="awake-line" hidden><input type="checkbox" id="awake"> Keep this computer awake while Ownbook runs. The screen can still turn off, and a laptop can sleep on its battery.</label>
+    <label class="check" id="awake-line" hidden><input type="checkbox" id="awake"> Keep this computer awake while YourBook runs. The screen can still turn off, and a laptop can sleep on its battery.</label>
     <h2>Your box</h2>
     <details id="stolen"><summary>My box was stolen</summary>
       <p>Whoever has it could pretend to be you. This gives you a new identity, and tells your friends' boxes to stop trusting the old one. Your friends, messages and files stay. Do this on your new box.</p>
@@ -937,7 +937,7 @@
         <button class="go">Send my account</button></form>
       <div id="over-code" hidden><label for="over-text">Code for the new box, good for one day. Keep this box on.</label><textarea id="over-text" rows="4" readonly></textarea><button type="button" data-copy="over-text">Copy</button> <button type="button" id="over-done">Done</button></div>
       <form id="move-out" class="box-only">
-        <p><b>Or put it on a drive.</b> This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your password. Your friends don't have to add you again.</p>
+        <p><b>Or put it on a drive.</b> This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another YourBook with your password. Your friends don't have to add you again.</p>
         <p>Your account then stops on this box. Nothing is deleted.</p>
         <label>Which drive?</label><div id="move-drives" class="cards"></div>
         <label for="move-into">Folder</label><input id="move-into" name="into" required spellcheck="false">
@@ -968,7 +968,7 @@
   <p id="where-problem" class="problems" role="alert"></p>
   <div class="ends"><button type="button" id="where-cancel" class="quiet">Cancel</button><button type="button" id="where-take" class="go">Use this folder</button></div>
 </dialog>
-<dialog id="emergency" class="dialog"><h2>Use a real phone for this</h2><p>Ownbook can't tell emergency services where you are, so it never calls them. Your phone can.</p><a id="emergency-call" class="go"></a><button type="button" id="emergency-close" class="quiet">Close</button></dialog>
+<dialog id="emergency" class="dialog"><h2>Use a real phone for this</h2><p>YourBook can't tell emergency services where you are, so it never calls them. Your phone can.</p><a id="emergency-call" class="go"></a><button type="button" id="emergency-close" class="quiet">Close</button></dialog>
 <div id="ringing" role="alert" hidden><b id="ringing-name"></b><button type="button" class="go" id="ringing-answer">Answer</button><button type="button" class="quiet danger" id="ringing-decline">Decline</button></div>
 <div id="voice-bar" hidden><b id="voice-title"></b><ul id="voice-people" class="plain"></ul><div id="voice-pictures"></div><div class="row"><button type="button" id="voice-mute">Mute</button><button type="button" id="voice-deaf">Deafen</button><button type="button" id="voice-camera">Camera</button><button type="button" id="voice-screen">Share screen</button></div>
   <details><summary>Push to talk</summary><label for="talk-key">Only send my voice while I hold</label><select id="talk-key"></select><p class="small" id="talk-key-note"></p></details><button type="button" class="danger" id="voice-leave">Leave</button></div>
@@ -983,7 +983,7 @@
   <button type="button" id="viewer-next">Next</button>
   <button type="button" id="viewer-share">Post to friends</button>
   <span id="viewer-dos" class="row" hidden></span>
-  <button type="button" id="viewer-guest" hidden>Link for someone without Ownbook</button>
+  <button type="button" id="viewer-guest" hidden>Link for someone without YourBook</button>
   <button type="button" id="viewer-channel" hidden>Add to my channel</button>
   <a id="viewer-save" class="button" download>Save</a>
   <select id="viewer-change" aria-label="Save as another kind of file"></select>
@@ -999,7 +999,7 @@
   <label class="check"><input type="checkbox" name="hidden">Hide it for now</label><button class="go">Save</button></form><button type="button" id="listing-drop" class="quiet danger">Take it out</button> <button type="button" id="listing-close" class="quiet">Close</button></dialog>
 <dialog id="story" aria-label="Story"><p id="story-who" class="name"></p><div id="story-stage"></div><form id="story-say"><input required maxlength="1000" placeholder="Answer privately" aria-label="Answer privately"><button>Send</button></form><div><button type="button" id="story-back">Back</button> <button type="button" id="story-next">Next</button> <button type="button" id="story-delete">Delete</button> <button type="button" id="story-close">Close</button></div></dialog>
 <dialog id="stage" aria-label="Slides" tabindex="-1"></dialog>
-<dialog id="ask" class="dialog" aria-labelledby="ask-title"><h2 id="ask-title">Ask Ownbook</h2>
+<dialog id="ask" class="dialog" aria-labelledby="ask-title"><h2 id="ask-title">Ask YourBook</h2>
   <form id="ask-form" class="row"><input id="ask-words" name="words" required maxlength="500" autocomplete="off" placeholder="Turn off the kitchen light" aria-label="What do you want?"><button class="go">Ask</button></form>
   <button type="button" id="ask-say">Talk</button>
   <div id="ask-reply" aria-live="polite"></div><button type="button" id="ask-close" class="quiet">Close</button></dialog>
@@ -1013,7 +1013,7 @@
   <button type="button" id="pdf-close" class="quiet">Close</button></dialog>
 <dialog id="sign" class="dialog"><h2>Your signature</h2><p class="small">It stays on your box, locked. Sign with a finger, a pen or the mouse.</p><canvas id="sign-pad" width="700" height="200"></canvas>
   <div class="row"><button type="button" class="go" id="sign-save">Keep it</button><button type="button" id="sign-again">Again</button><button type="button" id="sign-close" class="quiet">Close</button></div></dialog>
-<dialog id="guest" class="dialog" aria-labelledby="guest-title"><h2 id="guest-title">A link for someone without Ownbook</h2><p id="guest-what" class="small"></p>
+<dialog id="guest" class="dialog" aria-labelledby="guest-title"><h2 id="guest-title">A link for someone without YourBook</h2><p id="guest-what" class="small"></p>
   <form id="guest-form"><label>Name that they see<input name="title" required maxlength="100"></label><label>It works for<select name="hours"><option value="24">a day</option><option value="168" selected>a week</option><option value="720">30 days</option><option value="2160">90 days</option></select></label><button class="go">Make the link</button></form>
   <div id="guest-made" hidden></div><button type="button" id="guest-close" class="quiet">Close</button></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>

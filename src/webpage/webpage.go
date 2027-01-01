@@ -24,7 +24,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/bclml/ownbook/src/channel"
+	"github.com/bclml/yourbook/src/channel"
 )
 
 const (
@@ -303,7 +303,7 @@ func get(ctx context.Context, address string, most int64) (Part, string, error) 
 	if err != nil {
 		return Part{}, "", err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Ownbook)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; YourBook)")
 	// This client only connects to real internet addresses, never to something
 	// at home, whatever a page asks for.
 	res, err := channel.Outward().Do(req)

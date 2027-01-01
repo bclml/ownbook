@@ -5,7 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/older"
+	"github.com/bclml/yourbook/src/older"
 )
 
 // CopyOld copies another program's backup to another drive, and checks it.

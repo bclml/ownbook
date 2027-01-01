@@ -18,11 +18,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // When a friend's box is off, a message can wait on the box of someone who is

@@ -15,7 +15,7 @@ import (
 const (
 	piConfig = "/boot/stick/config.txt"
 	piOnce   = "/boot/stick/tryboot.txt"
-	piFiles  = "/usr/local/lib/ownbook/pi-files"
+	piFiles  = "/usr/local/lib/yourbook/pi-files"
 )
 
 func isPi() bool {
@@ -70,7 +70,7 @@ func piForget() error {
 
 // piTry takes the new system's own start files out of it.
 func piTry(ctx context.Context, device, slot string) error {
-	dir, err := os.MkdirTemp("/run/ownbook", "new-system")
+	dir, err := os.MkdirTemp("/run/yourbook", "new-system")
 	if err != nil {
 		return err
 	}

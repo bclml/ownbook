@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

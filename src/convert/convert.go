@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/tools"
+	"github.com/bclml/yourbook/src/tools"
 )
 
 // Source opens a file to read.
@@ -157,14 +157,14 @@ func Change(ctx context.Context, open Source, kind string) (*os.File, func(), er
 	case "jpg", "png":
 		args = append(args, "-frames:v", "1", "-q:v", "3", "-update", "1")
 	default:
-		return nil, nil, errors.New("Ownbook can't make that kind of file")
+		return nil, nil, errors.New("YourBook can't make that kind of file")
 	}
 	address, stop, err := feed(open)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer stop()
-	dir, err := os.MkdirTemp("", "ownbook")
+	dir, err := os.MkdirTemp("", "yourbook")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -231,7 +231,7 @@ func Scanned(ctx context.Context, document io.Reader) (string, error) {
 	if program == "" || !CanRead() {
 		return "", ErrMissing
 	}
-	dir, err := os.MkdirTemp("", "ownbook")
+	dir, err := os.MkdirTemp("", "yourbook")
 	if err != nil {
 		return "", err
 	}

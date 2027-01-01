@@ -13,11 +13,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/linked"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/linked"
 )
 
 func cookieHeader(c *computer) http.Header {

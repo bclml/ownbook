@@ -14,9 +14,9 @@ import (
 
 const can = true
 
-// hold uses the system's own program, which lets go when Ownbook ends.
+// hold uses the system's own program, which lets go when YourBook ends.
 func hold(ctx context.Context) {
-	name, args := "systemd-inhibit", []string{"--what=sleep:idle", "--who=Ownbook", "--why=This computer is an Ownbook box", "--mode=block", "cat"}
+	name, args := "systemd-inhibit", []string{"--what=sleep:idle", "--who=YourBook", "--why=This computer is a YourBook box", "--mode=block", "cat"}
 	if runtime.GOOS == "darwin" {
 		name, args = "caffeinate", []string{"-s", "cat"} // -s: only while plugged in
 	}
@@ -41,7 +41,7 @@ func hold(ctx context.Context) {
 			}
 		}()
 		cmd := exec.CommandContext(plugged, name, args...)
-		// "cat" ends when its input closes, even if Ownbook is killed.
+		// "cat" ends when its input closes, even if YourBook is killed.
 		in, err := cmd.StdinPipe()
 		if err != nil || cmd.Start() != nil {
 			unplugged()

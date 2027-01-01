@@ -21,14 +21,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/books"
-	window "github.com/bclml/ownbook/src/browser"
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/dos"
-	"github.com/bclml/ownbook/src/guest"
-	"github.com/bclml/ownbook/src/maps"
-	"github.com/bclml/ownbook/src/webpage"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/books"
+	window "github.com/bclml/yourbook/src/browser"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/dos"
+	"github.com/bclml/yourbook/src/guest"
+	"github.com/bclml/yourbook/src/maps"
+	"github.com/bclml/yourbook/src/webpage"
 )
 
 type closer struct{ *bytes.Reader }
@@ -114,7 +114,7 @@ func TestDOSComputer(t *testing.T) {
 	z := must(zip.NewReader(bytes.NewReader(disk.Bytes()), int64(disk.Len())))
 	setup := map[string]string{}
 	for _, f := range z.File {
-		if f.Name == "OWNBOOK.CFG" {
+		if f.Name == "YOURBOOK.CFG" {
 			for _, line := range strings.Split(string(must(io.ReadAll(must(f.Open())))), "\r\n") {
 				k, v, _ := strings.Cut(line, "=")
 				setup[k] = v
@@ -383,7 +383,7 @@ func TestAddressBar(t *testing.T) {
 	}
 }
 
-// Ownbook's own browser window remembers what was read there.
+// YourBook's own browser window remembers what was read there.
 func TestOwnWindow(t *testing.T) {
 	t.Parallel()
 	if !window.Found() {

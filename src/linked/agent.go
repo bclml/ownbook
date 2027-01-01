@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/archive"
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/archive"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

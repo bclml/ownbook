@@ -1,4 +1,4 @@
-// Package update finds and installs new versions of Ownbook.
+// Package update finds and installs new versions of YourBook.
 //
 // Every release has a small list of its files, signed with the project's
 // release key. Nothing is installed unless the signature is right and the file
@@ -30,20 +30,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Version is this program's own. Releases set it while building.
 var Version = "0.0.0"
 
 // releaseKey is the public half of the key that signs releases. The other half
-// is in the project's secrets. Whoever builds their own Ownbook makes their own
+// is in the project's secrets. Whoever builds their own YourBook makes their own
 // with "ownbook release-key"; without one nothing can be installed.
 var releaseKey = "HYW8v6ovVW8kWFoPFib8/A3E4q/Uq9GlqNqGkSA2AoQ="
 
 const (
-	from      = "https://github.com/bclml/ownbook/releases/latest/download/"
-	listName  = "ownbook-release.json"
+	from      = "https://github.com/bclml/yourbook/releases/latest/download/"
+	listName  = "yourbook-release.json"
 	stateFile = "update.json"
 	every     = 24 * time.Hour
 	maxList   = 1 << 20
@@ -96,7 +96,7 @@ func Signed(label string, data []byte, out any) error {
 	}
 	var s sealed
 	if err := json.Unmarshal(data, &s); err != nil || !ed25519.Verify(key, append([]byte(label), s.Release...), s.Sign) {
-		return errors.New("that list is not signed by the Ownbook project")
+		return errors.New("that list is not signed by the YourBook project")
 	}
 	return json.Unmarshal(s.Release, out)
 }
@@ -152,7 +152,7 @@ func ReadList(path string) (Release, error) {
 }
 
 // ErrNoKey means that this build can't check releases.
-var ErrNoKey = errors.New("this version of Ownbook can't update itself; download new versions from its page on GitHub")
+var ErrNoKey = errors.New("this version of YourBook can't update itself; download new versions from its page on GitHub")
 
 var versionShape = regexp.MustCompile(`^\d{1,5}\.\d{1,5}\.\d{1,5}$`)
 
@@ -253,7 +253,7 @@ func fetch(ctx context.Context, name string) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Ownbook")
+	req.Header.Set("User-Agent", "YourBook")
 	client := http.Client{CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if r.URL.Scheme != "https" || len(via) > 5 {
 			return errors.New("bad redirect")
@@ -476,10 +476,10 @@ func ReplaceProgram(_ context.Context, path, _ string) error {
 		return err
 	}
 	if err := os.WriteFile(self+".new", data, 0o755); err != nil {
-		return errors.New("Ownbook may not write in the folder it is in; move it to one of your own folders")
+		return errors.New("YourBook may not write in the folder it is in; move it to one of your own folders")
 	}
 	if err := os.Remove(self + ".old"); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return errors.New("restart Ownbook first; the last update isn't in use yet")
+		return errors.New("restart YourBook first; the last update isn't in use yet")
 	}
 	if err := os.Rename(self, self+".old"); err != nil {
 		return err

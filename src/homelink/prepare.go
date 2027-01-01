@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Prepare makes the first code for a box that has no screen of its own. The
@@ -49,7 +49,7 @@ func Unclaimed(dir string) bool {
 // PrepareFiles is Prepare for a box that isn't here: the files go into what is
 // written on its stick.
 func PrepareFiles() (code string, files map[string][]byte, err error) {
-	dir, err := os.MkdirTemp("", "ownbook")
+	dir, err := os.MkdirTemp("", "yourbook")
 	if err != nil {
 		return "", nil, err
 	}

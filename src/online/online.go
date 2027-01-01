@@ -1,4 +1,4 @@
-// Package online connects one person's Ownbook to their accounts elsewhere. It
+// Package online connects one person's YourBook to their accounts elsewhere. It
 // copies files from online storage into their backup, and posts to other social
 // sites when they choose to.
 //
@@ -8,7 +8,7 @@
 //
 // There are two kinds of sites. Some let anyone in with a code that the person
 // makes in their settings there. Others only talk to programs that a developer
-// registered. Ownbook has no company behind it, so for those the person enters
+// registered. YourBook has no company behind it, so for those the person enters
 // the ID of their own registration, unless the project has one (see ours).
 package online
 
@@ -26,7 +26,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -89,12 +89,12 @@ var sites = []Site{
 	// Reddit lets no new programs in since October 2026, and ended its feeds in
 	// November. So people post on its own page, filled in by phone.js, and bring
 	// in the copy of their data that it gives them (package archive).
-	{ID: "reddit", Name: "Reddit", ByHand: true, Needs: []string{}, Help: "Reddit doesn't let programs like Ownbook in, so there is nothing to connect. To post there, write your post in your feed and choose Reddit under it. To get your posts, comments and saved posts, ask Reddit for your data, and bring in the zip file above."},
+	{ID: "reddit", Name: "Reddit", ByHand: true, Needs: []string{}, Help: "Reddit doesn't let programs like YourBook in, so there is nothing to connect. To post there, write your post in your feed and choose Reddit under it. To get your posts, comments and saved posts, ask Reddit for your data, and bring in the zip file above."},
 	{ID: "x", Name: "X", Posts: true, Needs: []string{"app"}, Help: "Register an app in X's developer portal. X charges you for each post.", Limit: 280},
 }
 
 // ours holds registrations made by the project. A site in this list needs
-// nothing but a normal sign-in on its own page, by anyone who uses Ownbook.
+// nothing but a normal sign-in on its own page, by anyone who uses YourBook.
 // There are none yet. Only public client IDs belong here, never a secret.
 var ours = map[string]App{}
 

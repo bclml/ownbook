@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/phone"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/phone"
 )
 
 // Whoever runs the box chooses what others can use.

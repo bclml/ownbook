@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // Files go with mail. They stay on the sender's box, which gives them to the

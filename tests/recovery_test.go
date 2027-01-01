@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/recovery"
 	"golang.org/x/crypto/argon2"
 )
 

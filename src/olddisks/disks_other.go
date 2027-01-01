@@ -7,7 +7,7 @@ import (
 	"os"
 )
 
-// Real disks are only handled on Linux, which the Ownbook system for NAS
+// Real disks are only handled on Linux, which the YourBook system for NAS
 // devices uses. Elsewhere this works with disk images, for testing.
 
 // Disks is not available here.

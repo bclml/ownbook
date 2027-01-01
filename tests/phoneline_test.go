@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/phone"
+	"github.com/bclml/yourbook/src/phone"
 )
 
 // company is a small phone company. It echoes what it hears.

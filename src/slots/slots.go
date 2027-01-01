@@ -1,7 +1,7 @@
-// Package slots updates the Ownbook system. There are two copies of it on the
+// Package slots updates the YourBook system. There are two copies of it on the
 // stick, A and B. A new version goes into the one that isn't running, and is
-// started once to try it. If Ownbook runs well, it stays; if the machine hangs,
-// restarts or Ownbook doesn't answer, the next start uses the old one again.
+// started once to try it. If YourBook runs well, it stays; if the machine hangs,
+// restarts or YourBook doesn't answer, the next start uses the old one again.
 //
 // GRUB, which starts the machine, reads two notes from its own small file:
 // "slot" is the copy that works, and "try" is the one to start just once. GRUB
@@ -23,8 +23,8 @@ import (
 // These match scripts/system.
 const (
 	notes    = "/boot/stick/grub/grubenv"
-	goodFile = "/run/ownbook/good" // tells ownbook-try that all is well
-	newLabel = "ownbook-new"       // on a copy that isn't ready to start yet
+	goodFile = "/run/yourbook/good" // tells yourbook-try that all is well
+	newLabel = "ownbook-new"        // on a copy that isn't ready to start yet
 	size     = 1024
 	title    = "# GRUB Environment Block\n"
 )
@@ -92,7 +92,7 @@ func Running() string {
 	return strings.ToUpper(slot)
 }
 
-// Good says that this copy works. Ownbook calls it once its page answers.
+// Good says that this copy works. YourBook calls it once its page answers.
 func Good() error {
 	slot, err := running()
 	if err != nil {

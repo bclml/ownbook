@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/shop"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/shop"
 )
 
 type orderRequest struct {

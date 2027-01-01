@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/channel"
+	"github.com/bclml/yourbook/src/channel"
 )
 
 // reader plays a video from its pieces.

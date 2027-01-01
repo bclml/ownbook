@@ -1,4 +1,4 @@
-// Package startup puts Ownbook in its place on a computer, for one person, and
+// Package startup puts YourBook in its place on a computer, for one person, and
 // starts it whenever they sign in. It needs no administrator.
 package startup
 
@@ -43,7 +43,7 @@ func Install() (string, error) {
 	// Windows can't replace a program that is running, but can rename it.
 	old := to + ".old"
 	if err := os.Remove(old); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", errors.New("close the other Ownbook first")
+		return "", errors.New("close the other YourBook first")
 	}
 	if err := os.Rename(to, old); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", err
@@ -60,7 +60,7 @@ func same(a, b string) bool {
 	return errX == nil && errY == nil && os.SameFile(x, y)
 }
 
-// Set starts Ownbook with the computer, or stops doing so.
+// Set starts YourBook with the computer, or stops doing so.
 func Set(on bool) error {
 	if !on {
 		return unregister()
@@ -72,7 +72,7 @@ func Set(on bool) error {
 	return register(path)
 }
 
-// On reports whether Ownbook starts with the computer.
+// On reports whether YourBook starts with the computer.
 func On() bool { return registered() }
 
 // sameContent compares two programs.

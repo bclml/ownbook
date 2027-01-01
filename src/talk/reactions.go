@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // Replies and likes live on the box of whoever wrote the post. Others send
@@ -304,7 +304,7 @@ func (s *Service) sendReactions(ctx context.Context, id PersonID, c identity.Con
 func (s *Service) fetchReactions(ctx context.Context, id PersonID, c identity.Contact) error {
 	body, err := s.call(ctx, c, share.Feed, http.MethodGet, "/reactions", nil)
 	if errors.Is(err, errRefused) {
-		return nil // an older Ownbook without replies
+		return nil // an older YourBook without replies
 	}
 	if err != nil {
 		return err

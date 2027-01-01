@@ -3,8 +3,8 @@ package box
 import (
 	"net"
 
-	"github.com/bclml/ownbook/src/dos"
-	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/yourbook/src/dos"
+	"github.com/bclml/yourbook/src/home"
 )
 
 // Dos keeps this person's computers that still run DOS.

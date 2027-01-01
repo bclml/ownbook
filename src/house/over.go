@@ -5,10 +5,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/keep"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/keep"
 )
 
 // HandOver stops a section here and lets another box in this home fetch it. It

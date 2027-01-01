@@ -25,7 +25,7 @@ final class BrowserStart {
         all.addView(title);
         mine(in, look, all);
         if (in.canBeDefault()) {
-            TextView use = look.label("Use Ownbook instead of my other browser", 16, look.background);
+            TextView use = look.label("Use YourBook instead of my other browser", 16, look.background);
             use.setGravity(Gravity.CENTER);
             use.setBackground(look.round(look.tone, 24));
             use.setOnClickListener(v -> in.beDefault());
@@ -43,7 +43,7 @@ final class BrowserStart {
     /** The person's own things, above the web. */
     private static void mine(BrowserActivity in, BrowserBar look, LinearLayout all) {
         if (!new File(App.home(in), "people.json").exists()) {
-            TextView set = look.label("Set up Ownbook: back up this phone", 16, look.background);
+            TextView set = look.label("Set up YourBook: back up this phone", 16, look.background);
             set.setGravity(Gravity.CENTER);
             set.setBackground(look.round(look.tone, 24));
             set.setOnClickListener(v -> in.home(""));

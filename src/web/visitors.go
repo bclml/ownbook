@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/smart"
-	"github.com/bclml/ownbook/src/visitors"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/smart"
+	"github.com/bclml/yourbook/src/visitors"
 )
 
 // household gives guests what whoever runs the box chose. See package visitors.
@@ -22,7 +22,7 @@ type household struct {
 	things *smart.Home
 }
 
-var errAsleep = errors.New("whoever lives here has to sign in to Ownbook first")
+var errAsleep = errors.New("whoever lives here has to sign in to YourBook first")
 
 func (h household) box() (*box.Box, error) {
 	for _, p := range h.s.house.People() {

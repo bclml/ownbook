@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // Live is a backup that runs now, or ended a short while ago. It never says

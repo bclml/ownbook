@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // A person's phone or laptop can use the box from anywhere. It gets its own

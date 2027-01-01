@@ -4,7 +4,7 @@ package machine
 
 import "errors"
 
-// ThisComputer works only on the Ownbook system, which is Linux.
+// ThisComputer works only on the YourBook system, which is Linux.
 func ThisComputer() (System, error) {
-	return nil, errors.New("this works only on the Ownbook system")
+	return nil, errors.New("this works only on the YourBook system")
 }

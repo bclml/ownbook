@@ -15,17 +15,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/dos"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/dos"
 )
 
 // TestRealDOS runs the real program on FreeDOS, on a virtual computer with an
-// old network card. OWNBOOK_DOS is a folder with boot.img (a floppy that starts
+// old network card. YOURBOOK_DOS is a folder with boot.img (a floppy that starts
 // FreeDOS), NE2000.COM and OBSYNC.EXE. It needs mtools and qemu-system-i386.
 func TestRealDOS(t *testing.T) {
-	from := os.Getenv("OWNBOOK_DOS")
+	from := os.Getenv("YOURBOOK_DOS")
 	if from == "" {
-		t.Skip("OWNBOOK_DOS is not set")
+		t.Skip("YOURBOOK_DOS is not set")
 	}
 	dir := t.TempDir()
 	in := func(name string) string { return filepath.Join(dir, name) }
@@ -50,7 +50,7 @@ func TestRealDOS(t *testing.T) {
 	z := must(zip.NewReader(bytes.NewReader(disk.Bytes()), int64(disk.Len())))
 	for _, f := range z.File {
 		data := must(io.ReadAll(must(f.Open())))
-		if f.Name == "OWNBOOK.CFG" { // where QEMU puts this computer, and another drive
+		if f.Name == "YOURBOOK.CFG" { // where QEMU puts this computer, and another drive
 			data = []byte(strings.NewReplacer("BOX=127.0.0.1", "BOX=10.0.2.2", `BACKUP=C:\`, `BACKUP=B:\`, `INBOX=C:\`, `INBOX=B:\`).Replace(string(data)))
 		}
 		check(t, os.WriteFile(in(f.Name), data, 0o600))

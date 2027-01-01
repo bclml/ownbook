@@ -15,15 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	sync "github.com/bclml/ownbook/src/same"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	sync "github.com/bclml/yourbook/src/same"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Without a second copy, a damaged piece comes again from the computer.

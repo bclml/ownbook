@@ -1,7 +1,7 @@
-OWNBOOK FOR DOS
+YOURBOOK FOR DOS
 ===============
 
-This disk backs up a DOS computer to your Ownbook box. Nothing on the
+This disk backs up a DOS computer to your YourBook box. Nothing on the
 computer is changed or removed.
 
 You need a network card, and the "packet driver" that belongs to it. It
@@ -9,7 +9,7 @@ came with the card. Start it first, for example:
 
     NE2000 0x60 10 0x300
 
-Then look at OWNBOOK.CFG with EDIT. Each BACKUP= line is a drive or folder
+Then look at YOURBOOK.CFG with EDIT. Each BACKUP= line is a drive or folder
 that is copied. INBOX= is where files go that you send to this computer.
 
 Start it with:

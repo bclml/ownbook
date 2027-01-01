@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // Found is an answer to a search.

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/books"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/maps"
+	"github.com/bclml/yourbook/src/books"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/maps"
 )
 
 const (

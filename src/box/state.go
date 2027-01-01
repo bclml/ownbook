@@ -7,11 +7,11 @@ import (
 	"io/fs"
 	"time"
 
-	"github.com/bclml/ownbook/src/albums"
-	"github.com/bclml/ownbook/src/invite"
-	"github.com/bclml/ownbook/src/servers"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/albums"
+	"github.com/bclml/yourbook/src/invite"
+	"github.com/bclml/yourbook/src/servers"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // settings is what the box remembers between runs, apart from its history.

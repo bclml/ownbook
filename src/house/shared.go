@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/albums"
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/yourbook/src/albums"
+	"github.com/bclml/yourbook/src/box"
 )
 
 // noticeTime is how long someone has to take their section with them, after

@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/servers"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/servers"
 )
 
 // everythingIn describes every file exactly, to show that nothing changed.

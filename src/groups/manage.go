@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // The owner can let members help: add friends of theirs, remove people, and

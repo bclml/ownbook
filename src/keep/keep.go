@@ -3,7 +3,7 @@
 //
 // What arrives was locked by its owner with a key the keeper never has. The
 // keeper sees how much there is and when it arrives, and nothing else. The copy
-// is an ordinary Ownbook backup folder, so it can also be handed over on a
+// is an ordinary YourBook backup folder, so it can also be handed over on a
 // drive. Nothing in it is ever replaced, except three small files that say how
 // to open it.
 package keep
@@ -27,7 +27,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

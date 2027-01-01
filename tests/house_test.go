@@ -11,10 +11,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // openHouseAt starts a house again, at the address it had.

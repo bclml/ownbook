@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 func pid(p person) talk.PersonID { return talk.PersonID(must(p.contact().Fingerprint())) }

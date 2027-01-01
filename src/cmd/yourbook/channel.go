@@ -15,16 +15,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/certs"
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/certs"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // A public channel runs on a server with its own web address. It gets its HTTPS
 // certificate by itself, for free, from Let's Encrypt. One server can hold
 // several channels: the first at the address itself, others at /@name.
 
-const channelUsage = `ownbook channel -domain DOMAIN [-dir DIR] [-also NAME,NAME] [-accept-terms]
+const channelUsage = `yourbook channel -domain DOMAIN [-dir DIR] [-also NAME,NAME] [-accept-terms]
 
 Runs a public video channel on this server, at https://DOMAIN.
 Several creators can share a server: -also anna,ben adds channels at
@@ -42,7 +42,7 @@ func runChannel(ctx context.Context, args []string, out io.Writer) error {
 	flags.SetOutput(out)
 	flags.Usage = func() { fmt.Fprint(out, channelUsage) }
 	domain := flags.String("domain", "", "")
-	dir := flags.String("dir", "ownbook-channel", "")
+	dir := flags.String("dir", "yourbook-channel", "")
 	also := flags.String("also", "", "")
 	newKey := flags.String("new-key", "", "")
 	behind := flags.String("behind", "", "")

@@ -48,7 +48,7 @@ func fingerprint(f File) string {
 	return b.String()
 }
 
-// safePath is for names of files that Ownbook makes itself. It accepts only names that stay inside a folder on every system.
+// safePath is for names of files that YourBook makes itself. It accepts only names that stay inside a folder on every system.
 func safePath(path string) bool {
 	return path != "" && path != "." && !strings.ContainsAny(path, "\\\x00") && filepath.IsLocal(filepath.FromSlash(path))
 }

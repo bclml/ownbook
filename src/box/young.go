@@ -5,12 +5,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/invite"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/invite"
 )
 
 // An adult in the household can approve a young person's new friends. Until
-// then a new friend is kept apart from the others, so nothing else in Ownbook
+// then a new friend is kept apart from the others, so nothing else in YourBook
 // connects to them or shows them anything.
 
 // Asking is a new friend who waits for an adult's approval.

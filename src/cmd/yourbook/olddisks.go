@@ -11,16 +11,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bclml/ownbook/src/olddisks"
+	"github.com/bclml/yourbook/src/olddisks"
 )
 
 const oldDisksUsage = `Keep an exact copy of a machine's disks before changing its system (Linux).
 Start the machine from another disk first, so that these are not in use.
 
-  ownbook old-disks list                                    show the disks
-  ownbook old-disks keep     -to DIR DISK...                copy disks, then check the copy
-  ownbook old-disks ready    -from DIR DISK...              say whether everything is safely kept
-  ownbook old-disks put-back -from DIR -number N -to DISK   make an old disk again
+  yourbook old-disks list                                    show the disks
+  yourbook old-disks keep     -to DIR DISK...                copy disks, then check the copy
+  yourbook old-disks ready    -from DIR DISK...              say whether everything is safely kept
+  yourbook old-disks put-back -from DIR -number N -to DISK   make an old disk again
 
 "keep" only reads the disks, and carries on where it stopped. The copies are
 not encrypted. "put-back" erases the disk it writes to, and asks first.
@@ -87,7 +87,7 @@ func oldDisks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		fmt.Fprintln(out, "The old disk is back, and was checked.")
 		return nil
 	}
-	return fmt.Errorf("unknown command %q; run \"ownbook old-disks\"", args[0])
+	return fmt.Errorf("unknown command %q; run \"yourbook old-disks\"", args[0])
 }
 
 func ready(out io.Writer, folder string, disks []olddisks.Disk) error {

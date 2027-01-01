@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/house"
 )
 
 var sixNumbers = regexp.MustCompile(`^\d{6}$`)

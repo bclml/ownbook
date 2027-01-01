@@ -15,7 +15,7 @@ import (
 // line is "address 192.168.0.20/24", "dns 192.168.0.1", "metered yes" or "vpn yes".
 
 func lines(kind string) []string {
-	data, err := os.ReadFile(os.Getenv("OWNBOOK_NETWORK"))
+	data, err := os.ReadFile(os.Getenv("YOURBOOK_NETWORK"))
 	if err != nil {
 		return nil
 	}

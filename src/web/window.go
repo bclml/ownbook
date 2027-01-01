@@ -11,17 +11,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/browser"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/pages"
-	"github.com/bclml/ownbook/src/startup"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/webpage"
+	"github.com/bclml/yourbook/src/browser"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/pages"
+	"github.com/bclml/yourbook/src/startup"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/webpage"
 )
 
-const windowFile = "no-window" // exists if Ownbook should open in the usual browser
+const windowFile = "no-window" // exists if YourBook should open in the usual browser
 
-// window is Ownbook's own browser window on this computer. What is read in it
+// window is YourBook's own browser window on this computer. What is read in it
 // belongs to whoever is signed in there.
 type window struct {
 	mu   sync.Mutex
@@ -54,13 +54,13 @@ func (v *window) set(r *reader) {
 	v.who = r
 }
 
-// PrefersWindow reports whether Ownbook should open in its own window.
+// PrefersWindow reports whether YourBook should open in its own window.
 func (s *Server) PrefersWindow() bool {
 	_, err := os.Stat(filepath.Join(s.house.Root(), windowFile))
 	return errors.Is(err, os.ErrNotExist) && browser.Found()
 }
 
-// OpenWindow opens it, or a tab in it. An empty address is Ownbook itself.
+// OpenWindow opens it, or a tab in it. An empty address is YourBook itself.
 func (s *Server) OpenWindow(ctx context.Context, address string) error {
 	if address == "" {
 		address = s.URL() + "#window"

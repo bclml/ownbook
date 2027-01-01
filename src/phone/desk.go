@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // firstExtension leaves room under it, as emergency numbers such as 110 and 112
@@ -23,7 +23,7 @@ type Person struct {
 	Name      string `json:"name"`
 	Extension string `json:"extension"`
 	Young     bool   `json:"young,omitempty"` // callers from outside don't get to them by themselves
-	Here      bool   `json:"here"`            // their section is open, so their Ownbook can ring
+	Here      bool   `json:"here"`            // their section is open, so their YourBook can ring
 }
 
 // Desk is the switchboard of a box: everyone's extension, and the way from one

@@ -109,7 +109,7 @@ type report struct {
 	} `json:"nvme_smart_health_information_log"`
 }
 
-// withSmartctl uses the program of smartmontools. The Ownbook system has it;
+// withSmartctl uses the program of smartmontools. The YourBook system has it;
 // on other computers it is used if it is there.
 func withSmartctl(ctx context.Context) (all []Disk, asleep int, err error) {
 	out, err := exec.CommandContext(ctx, "smartctl", "--scan", "--json=c").Output()

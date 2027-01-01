@@ -114,7 +114,7 @@ func (l *line) offer(host string) []byte {
 		kinds = strconv.Itoa(int(l.kind)) + " " + tone
 	}
 	l.mu.Unlock()
-	return fmt.Appendf(nil, "v=0\r\no=ownbook %d 1 IN IP4 %s\r\ns=-\r\nc=IN IP4 %s\r\nt=0 0\r\nm=audio %d RTP/AVP %s\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:%s telephone-event/8000\r\na=fmtp:%s 0-15\r\na=ptime:20\r\na=sendrecv\r\n",
+	return fmt.Appendf(nil, "v=0\r\no=yourbook %d 1 IN IP4 %s\r\ns=-\r\nc=IN IP4 %s\r\nt=0 0\r\nm=audio %d RTP/AVP %s\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:%s telephone-event/8000\r\na=fmtp:%s 0-15\r\na=ptime:20\r\na=sendrecv\r\n",
 		l.id, host, host, l.port(), kinds, tone, tone)
 }
 
@@ -136,7 +136,7 @@ func (l *line) answer(sdp []byte) error {
 		if m, ok := strings.CutPrefix(s, "m=audio "); ok {
 			f := strings.Fields(m)
 			if len(f) < 3 || f[1] != "RTP/AVP" {
-				return errors.New("the phone company wants a kind of sound Ownbook doesn't know")
+				return errors.New("the phone company wants a kind of sound YourBook doesn't know")
 			}
 			port, _ = strconv.Atoi(f[0])
 			kinds = f[2:]
@@ -155,7 +155,7 @@ func (l *line) answer(sdp []byte) error {
 		}
 	}
 	if kind == 255 {
-		return errors.New("the phone company wants a kind of sound Ownbook doesn't know")
+		return errors.New("the phone company wants a kind of sound YourBook doesn't know")
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()

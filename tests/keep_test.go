@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/keep"
-	"github.com/bclml/ownbook/src/older"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/keep"
+	"github.com/bclml/yourbook/src/older"
 )
 
 func count(t *testing.T, dir string) (n int) {
@@ -207,7 +207,7 @@ func TestMoveStraightToAnotherBox(t *testing.T) {
 		t.Error("the section still runs on the old box")
 	}
 	none := func(int, int) {}
-	if fresh.Bring(t.Context(), over[:len(over)-4], "", in("x"), none) == nil || fresh.Bring(t.Context(), "ownbook-home:"+strings.TrimPrefix(over, "ownbook-move:"), "", in("x"), none) == nil {
+	if fresh.Bring(t.Context(), over[:len(over)-4], "", in("x"), none) == nil || fresh.Bring(t.Context(), "yourbook-home:"+strings.TrimPrefix(over, "yourbook-move:"), "", in("x"), none) == nil {
 		t.Error("took a damaged code")
 	}
 	dial, _ := must2(homelink.Take(over))

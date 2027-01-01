@@ -12,17 +12,17 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/groups"
-	"github.com/bclml/ownbook/src/hardware"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/sponsor"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/voice"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/groups"
+	"github.com/bclml/yourbook/src/hardware"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/sponsor"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/voice"
 )
 
 type none struct{}

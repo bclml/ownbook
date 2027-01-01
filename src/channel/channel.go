@@ -7,7 +7,7 @@
 // messages.
 //
 // Money goes from the viewer to the creator's own payment account (pay.go).
-// Ownbook takes nothing and never sees a card number.
+// YourBook takes nothing and never sees a card number.
 //
 // Files, in reading order: channel.go (what is stored), videos.go, access.go
 // (who may watch), pay.go, stats.go, network.go (creators together), public.go
@@ -35,7 +35,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Tier is a monthly subscription.

@@ -112,7 +112,7 @@ final class BrowserTab {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            // Ownbook's own page is not for websites. It also has a key that no
+            // YourBook's own page is not for websites. It also has a key that no
             // site knows, so this is only a second lock.
             Uri u = request.getUrl();
             String host = u.getHost();

@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // limit spreads what is sent to friends over time, so that it doesn't use up

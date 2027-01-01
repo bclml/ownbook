@@ -29,7 +29,7 @@ function drawGear(path, title, g) {
   const pick = el("select", { ariaLabel: `How much work ${title.toLowerCase()} gets` }, el("option", { value: "", textContent: `Automatic (${paces[c.suggests][0]})` }), ...Object.entries(paces).map(([value, [name]]) => el("option", { value, textContent: name })));
   pick.value = c.chosen ?? "";
   pick.onchange = () => attempt(pick, async () => { await call(path + "/pace", { pace: pick.value }); await loadGear(); });
-  box.append(el("label", {}, "How much Ownbook may do here", pick), el("p", { className: "small", textContent: paces[c.pace][1] }));
+  box.append(el("label", {}, "How much YourBook may do here", pick), el("p", { className: "small", textContent: paces[c.pace][1] }));
 
   box.append(el("h3", { textContent: "Drives" }));
   if (!g.disks.length) box.append(el("p", { className: "small", textContent: "Nothing could be read about the drives. On Linux this needs smartmontools." }));
@@ -39,7 +39,7 @@ function drawGear(path, title, g) {
   check.onclick = () => attempt(check, async () => { await call(path + "/disks", {}); await loadGear(); });
   box.append(check);
 
-  box.append(el("details", {}, el("summary", { textContent: "Helper programs" }), el("p", { className: "small", textContent: "Ownbook can do more if these are installed on the computer. They are free, and Ownbook works without them." }),
+  box.append(el("details", {}, el("summary", { textContent: "Helper programs" }), el("p", { className: "small", textContent: "YourBook can do more if these are installed on the computer. They are free, and YourBook works without them." }),
     el("ul", { className: "plain orders" }, ...g.tools.map((t) => el("li", {}, el("span", { className: "dot " + (t.found ? "good" : "") }), el("span", { className: "grow" }, el("b", { textContent: t.name }), ` ${t.for}`), t.found ? "Installed" : el("a", { href: t.site, target: "_blank", rel: "noreferrer noopener", textContent: "Get it" }))))));
   return box;
 }
@@ -56,7 +56,7 @@ onSubmit("#checker", async (form, { words }) => drawAnswers(await call("gear/fin
 onSubmit("#checker-judge", async (form, v) => drawAnswers([await call("gear/judge", { bits: Number(v.bits), memory: Number(v.memory), bays: Number(v.bays || 0) })], ""));
 
 // The drive maker. It erases a drive, so the person types words first.
-const makeSteps = { downloading: "Downloading the system. This can take a while.", waiting: "Your computer asks if Ownbook may write to the drive. Say yes there.", writing: "Writing the drive. Don't take it out.", checking: "Reading it back to check it.", done: "The drive is ready. Take it out, and start the other computer from it.", failed: "It didn't work." };
+const makeSteps = { downloading: "Downloading the system. This can take a while.", waiting: "Your computer asks if YourBook may write to the drive. Say yes there.", writing: "Writing the drive. Don't take it out.", checking: "Reading it back to check it.", done: "The drive is ready. Take it out, and start the other computer from it.", failed: "It didn't work." };
 let makeDrives = [];
 $("#maker").ontoggle = () => { if ($("#maker").open) attempt(null, findDrives); };
 async function findDrives() {

@@ -1,5 +1,5 @@
 // Package dos receives backups from computers that still run MS-DOS or FreeDOS
-// and are too small for the Ownbook system. The program for them is in the
+// and are too small for the YourBook system. The program for them is in the
 // folder agent.
 //
 // Packets are UDP, on the home network only. Each starts with "OB", a 1, what
@@ -38,9 +38,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -274,12 +274,12 @@ func (s *Service) Disk(w io.Writer, id string, program []byte) error {
 	if address == "" {
 		return errors.New("this box has no address on a home network now")
 	}
-	config := fmt.Sprintf("; Made by Ownbook for %s. Keep it to yourself.\nBOX=%s\nPORT=%d\nCODE=%s\n; Your own address, or DHCP to ask the router\nIP=DHCP\nBACKUP=C:\\\nINBOX=C:\\INBOX\n", ascii(k.Name), address, port, k.Code)
+	config := fmt.Sprintf("; Made by YourBook for %s. Keep it to yourself.\nBOX=%s\nPORT=%d\nCODE=%s\n; Your own address, or DHCP to ask the router\nIP=DHCP\nBACKUP=C:\\\nINBOX=C:\\INBOX\n", ascii(k.Name), address, port, k.Code)
 	z := zip.NewWriter(w)
 	for _, f := range []struct {
 		name string
 		data []byte
-	}{{"OBSYNC.EXE", program}, {"OWNBOOK.CFG", dosLines(config)}, {"README.TXT", dosLines(readme)}} {
+	}{{"OBSYNC.EXE", program}, {"YOURBOOK.CFG", dosLines(config)}, {"README.TXT", dosLines(readme)}} {
 		out, err := z.CreateHeader(&zip.FileHeader{Name: f.name, Method: zip.Store, Modified: time.Now()})
 		if err != nil {
 			return err

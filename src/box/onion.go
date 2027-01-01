@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/tor"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/tor"
 )
 
 // Onions is the last way for boxes to find each other. It is used only to swap

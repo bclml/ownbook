@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // Two friends whose routers let neither in need a box between them. If one of

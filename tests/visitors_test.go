@@ -19,7 +19,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/visitors"
+	"github.com/bclml/yourbook/src/visitors"
 )
 
 func aPicture(t *testing.T) []byte {

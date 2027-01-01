@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Fetch downloads an episode. Only one comes at a time, so it waits for its turn.
@@ -168,7 +168,7 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, show, episode st
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Ownbook")
+	req.Header.Set("User-Agent", "YourBook")
 	if part := r.Header.Get("Range"); part != "" {
 		req.Header.Set("Range", part)
 	}

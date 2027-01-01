@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/yourbook/src/identity"
 )
 
 // Guest is a friend of a friend. Guests can only help carry sealed traffic, or

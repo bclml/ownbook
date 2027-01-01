@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/netinfo"
 	"io"
 	"log"
 	"net"

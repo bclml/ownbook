@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/meshcore"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/meshcore"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // The air is a few made-up radios that hear each other. Each is a small server
@@ -380,11 +380,11 @@ func TestRadioTrouble(t *testing.T) {
 }
 
 // The real add-on of mcIRC, with pretend nodes, on a real connection. It needs
-// Python and the add-on's folder, in OWNBOOK_MCIRC.
+// Python and the add-on's folder, in YOURBOOK_MCIRC.
 func TestRadioThroughMcIRC(t *testing.T) {
-	dir := os.Getenv("OWNBOOK_MCIRC")
+	dir := os.Getenv("YOURBOOK_MCIRC")
 	if dir == "" {
-		t.Skip("OWNBOOK_MCIRC is not set")
+		t.Skip("YOURBOOK_MCIRC is not set")
 	}
 	t.Parallel()
 	// Two add-ons share one pretend air. The second wants a key.

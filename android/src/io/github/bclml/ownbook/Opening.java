@@ -7,8 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 
 /**
- * What the app's icon opens: the browser, which is ready at once and has Ownbook
- * one tap away. Everything else, such as a notification, goes to Ownbook itself.
+ * What the app's icon opens: the browser, which is ready at once and has YourBook
+ * one tap away. Everything else, such as a notification, goes to YourBook itself.
  */
 final class Opening {
     private Opening() {}
@@ -24,8 +24,8 @@ final class Opening {
         if (seen.getBoolean("asked", false)) {
             return;
         }
-        new AlertDialog.Builder(in).setTitle("Welcome to Ownbook")
-                .setMessage("Ownbook can back up this phone's photos and videos, and tell you about messages. Android now asks you to allow that. For photos, choose \"Allow all\", or the rest won't be backed up.\n\nNothing is sent to any company.")
+        new AlertDialog.Builder(in).setTitle("Welcome to YourBook")
+                .setMessage("YourBook can back up this phone's photos and videos, and tell you about messages. Android now asks you to allow that. For photos, choose \"Allow all\", or the rest won't be backed up.\n\nNothing is sent to any company.")
                 .setPositiveButton("Next", (d, w) -> ask.run()).setOnDismissListener(d -> seen.edit().putBoolean("asked", true).apply()).show();
     }
 }

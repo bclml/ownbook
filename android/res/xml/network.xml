@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A browser must open old sites, and routers at home, that have no encryption.
-     It says "Not secure" there. Ownbook itself speaks without encryption only
+     It says "Not secure" there. YourBook itself speaks without encryption only
      to the program inside this app. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />

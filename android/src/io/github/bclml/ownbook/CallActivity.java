@@ -13,7 +13,7 @@ import android.widget.TextView;
 
 /**
  * Rings over the lock screen. It only shows who is calling: to answer, the
- * phone must be unlocked, so nobody else can look into Ownbook this way.
+ * phone must be unlocked, so nobody else can look into YourBook this way.
  */
 public class CallActivity extends Activity {
     private static CallActivity shown;

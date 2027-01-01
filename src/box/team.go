@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/keep"
-	"github.com/bclml/ownbook/src/library"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/keep"
+	"github.com/bclml/yourbook/src/library"
 )
 
 // Several computers can work as one box. Each one that helps says what it can

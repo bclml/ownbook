@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -167,9 +167,9 @@ func (k *Keeper) Set(person, folder string) error {
 		return nil
 	}
 	folder = filepath.Clean(folder)
-	// A folder that holds Ownbook's own files would copy them round and round.
+	// A folder that holds YourBook's own files would copy them round and round.
 	if within(folder, k.dir) || holdsBackup(folder) {
-		return errors.New("Ownbook keeps its own files there; choose another folder")
+		return errors.New("YourBook keeps its own files there; choose another folder")
 	}
 	if err := prepare(folder); err != nil {
 		return err

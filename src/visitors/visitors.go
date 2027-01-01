@@ -33,8 +33,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -377,7 +377,7 @@ func (s *Service) give(w http.ResponseWriter, r *http.Request, can Can, small bo
 // leave keeps photos and videos that a guest brought.
 func (s *Service) leave(w http.ResponseWriter, r *http.Request) error {
 	if !s.home.Ready() {
-		return errors.New("whoever lives here has to sign in to Ownbook first")
+		return errors.New("whoever lives here has to sign in to YourBook first")
 	}
 	parts, err := r.MultipartReader()
 	if err != nil {

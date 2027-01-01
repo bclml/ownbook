@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/machine"
-	"github.com/bclml/ownbook/src/web"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/machine"
+	"github.com/bclml/yourbook/src/web"
 )
 
 type computer struct {
@@ -25,13 +25,13 @@ type computer struct {
 	page *web.Server
 }
 
-// startComputer runs Ownbook's page with a browser signed in to it.
+// startComputer runs YourBook's page with a browser signed in to it.
 func startComputer(t *testing.T, root, homeListen string) *computer {
 	t.Helper()
 	return startMachine(t, root, homeListen, nil)
 }
 
-// startMachine does the same for the Ownbook system, which has no screen.
+// startMachine does the same for the YourBook system, which has no screen.
 func startMachine(t *testing.T, root, homeListen string, m *machine.Machine) *computer {
 	t.Helper()
 	l := must(net.Listen("tcp", "127.0.0.1:0"))

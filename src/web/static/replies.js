@@ -70,7 +70,7 @@ async function record(to, title) {
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true } });
   } catch {
-    throw new Error("Ownbook needs your permission to use the microphone.");
+    throw new Error("YourBook needs your permission to use the microphone.");
   }
   const parts = [], recorder = new MediaRecorder(mic, { mimeType: kind, audioBitsPerSecond: 16000 });
   const began = Date.now(), seconds = () => Math.min(longest, Math.round((Date.now() - began) / 1000));

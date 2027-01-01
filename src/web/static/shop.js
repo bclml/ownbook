@@ -1,6 +1,6 @@
 "use strict";
 // The Shop room: what friends sell, what I bought, and my own shop. The money
-// goes straight from buyer to seller. Ownbook only keeps the orders.
+// goes straight from buyer to seller. YourBook only keeps the orders.
 
 const goodsPrice = (cents, currency) => { try { return (cents / 100).toLocaleString([], { style: "currency", currency }); } catch { return `${money(cents / 100)} ${currency}`; } };
 const orderStates = { asked: "Waiting for the seller", accepted: "Accepted. Time to pay", paid: "Paid", ready: "Sent, or ready to pick up", done: "Finished", cancelled: "Cancelled" };

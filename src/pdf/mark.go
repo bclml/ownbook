@@ -73,10 +73,10 @@ func (d *Doc) Put(marks []Mark, picture image.Image) error {
 			all[key] = v
 			resources[kind] = all
 		}
-		with("Font", "OwnbookF", font)
-		with("ExtGState", "OwnbookG", through)
+		with("Font", "YourBookF", font)
+		with("ExtGState", "YourBookG", through)
 		if stamp != 0 {
-			with("XObject", "OwnbookS", stamp)
+			with("XObject", "YourBookS", stamp)
 		}
 		p.dict["Resources"] = resources
 		if p.id != 0 {
@@ -122,14 +122,14 @@ func (d *Doc) draw(out *strings.Builder, p page, m Mark) {
 	left, top, mw, mh := m.X*wide, high-m.Y*high, m.Width*wide, m.Height*high
 	switch m.Kind {
 	case "highlight":
-		fmt.Fprintf(out, "/OwnbookG gs 1 0.92 0.3 rg %.3f %.3f %.3f %.3f re f ", left, top-mh, mw, mh)
+		fmt.Fprintf(out, "/YourBookG gs 1 0.92 0.3 rg %.3f %.3f %.3f %.3f re f ", left, top-mh, mw, mh)
 	case "box":
 		fmt.Fprintf(out, "0.85 0.1 0.1 RG 1.5 w %.3f %.3f %.3f %.3f re S ", left, top-mh, mw, mh)
 	case "picture":
-		fmt.Fprintf(out, "%.3f 0 0 %.3f %.3f %.3f cm /OwnbookS Do ", mw, mh, left, top-mh)
+		fmt.Fprintf(out, "%.3f 0 0 %.3f %.3f %.3f cm /YourBookS Do ", mw, mh, left, top-mh)
 	case "text":
 		size := max(4, min(m.Size, 144))
-		fmt.Fprintf(out, "BT 0 g /OwnbookF %.2f Tf %.2f TL %.3f %.3f Td ", size, size*1.2, left, top-size)
+		fmt.Fprintf(out, "BT 0 g /YourBookF %.2f Tf %.2f TL %.3f %.3f Td ", size, size*1.2, left, top-size)
 		for _, line := range strings.Split(m.Text, "\n") {
 			fmt.Fprintf(out, "<%x> Tj T* ", western(line))
 		}
@@ -316,13 +316,13 @@ func (d *Doc) Fill(values map[string]string) error {
 				y = (h - size*0.7) / 2
 			}
 			var s strings.Builder
-			fmt.Fprintf(&s, "/Tx BMC q 1 1 %.2f %.2f re W n BT /OwnbookF %.2f Tf %.2f TL 0 g 2 %.2f Td ", max(0, w-2), max(0, h-2), size, size*1.15, y)
+			fmt.Fprintf(&s, "/Tx BMC q 1 1 %.2f %.2f re W n BT /YourBookF %.2f Tf %.2f TL 0 g 2 %.2f Td ", max(0, w-2), max(0, h-2), size, size*1.15, y)
 			for _, l := range lines {
 				fmt.Fprintf(&s, "<%x> Tj T* ", western(l))
 			}
 			s.WriteString("ET Q EMC")
 			look := pack(dict{"Type": name("XObject"), "Subtype": name("Form"), "BBox": []any{raw("0"), raw("0"), raw(fmt.Sprintf("%.2f", w)), raw(fmt.Sprintf("%.2f", h))},
-				"Resources": dict{"Font": dict{"OwnbookF": font}}}, []byte(s.String()))
+				"Resources": dict{"Font": dict{"YourBookF": font}}}, []byte(s.String()))
 			b["AP"] = dict{"N": d.add(look)}
 		}
 	}

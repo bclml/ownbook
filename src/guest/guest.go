@@ -1,4 +1,4 @@
-// Package guest shows a few photos or files to someone without Ownbook, through
+// Package guest shows a few photos or files to someone without YourBook, through
 // a link that stops working by itself.
 //
 // There is no central server, so a link works in two places:
@@ -32,8 +32,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

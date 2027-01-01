@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/certs"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/certs"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // A paused server is left alone, and its files still show.

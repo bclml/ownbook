@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/netip"
 
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // door answers a friend's box. What it returns is sent back as JSON.

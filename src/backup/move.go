@@ -65,7 +65,7 @@ func (s *Store) pieces(do func(PieceID, int64) error) error {
 }
 
 // Discard removes a store after everything was copied elsewhere. Only what
-// Ownbook put there goes; the folder itself goes if nothing else is in it.
+// YourBook put there goes; the folder itself goes if nothing else is in it.
 func Discard(dir string) error {
 	// Without its marker it can't be taken for a whole backup, even if this
 	// stops half way.

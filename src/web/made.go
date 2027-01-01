@@ -8,10 +8,10 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/dos"
-	"github.com/bclml/ownbook/src/guest"
-	"github.com/bclml/ownbook/src/podcast"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/dos"
+	"github.com/bclml/yourbook/src/guest"
+	"github.com/bclml/yourbook/src/podcast"
 )
 
 type madeRequest struct {
@@ -104,7 +104,7 @@ func (s *Server) made(mux *http.ServeMux) {
 			return err
 		}
 		w.Header().Set("Content-Type", "application/zip")
-		w.Header().Set("Content-Disposition", `attachment; filename="ownbook-dos.zip"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="yourbook-dos.zip"`)
 		_, _ = disk.WriteTo(w)
 		return nil
 	})

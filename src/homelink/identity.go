@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -31,7 +31,7 @@ const (
 	DefaultListen = "0.0.0.0:4751"
 
 	keyFile      = "computer.key"
-	codePrefix   = "ownbook-home:"
+	codePrefix   = "yourbook-home:"
 	maxCode      = 4096
 	maxAddresses = 8
 )

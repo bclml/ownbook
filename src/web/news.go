@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/qr"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/qr"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // news is what the phone app shows as notifications. It says who, never what,

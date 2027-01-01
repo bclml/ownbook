@@ -7,8 +7,8 @@ import (
 	"net"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
 )
 
 // Someone who forgot their password picks a friend, or family on this box, who

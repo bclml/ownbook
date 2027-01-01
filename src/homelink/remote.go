@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -103,7 +103,7 @@ func Link(ctx context.Context, dir, typed string) (*Remote, error) {
 	if err != nil {
 		return nil, err
 	}
-	name := os.Getenv("OWNBOOK_NAME") // the phone app knows a better one
+	name := os.Getenv("YOURBOOK_NAME") // the phone app knows a better one
 	if name == "" {
 		name, _ = os.Hostname()
 	}

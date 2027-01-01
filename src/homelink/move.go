@@ -19,7 +19,7 @@ import (
 // files are locked with the person's password besides.
 
 const (
-	movePrefix = "ownbook-move:"
+	movePrefix = "yourbook-move:"
 	moveLife   = 24 * time.Hour
 )
 

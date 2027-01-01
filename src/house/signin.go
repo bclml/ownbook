@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/yourbook/src/home"
 )
 
 // ErrMoved means a section is at rest because it lives on another box.

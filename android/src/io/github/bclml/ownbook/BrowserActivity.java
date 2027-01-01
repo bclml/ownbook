@@ -35,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ownbook's browser on a phone. Android can use it instead of Chrome.
+ * YourBook's browser on a phone. Android can use it instead of Chrome.
  *
  * It runs in a process of its own with its own cookies (see App), and no page
  * here has a bridge to the app. So a website is as far away from someone's
@@ -43,7 +43,7 @@ import java.util.List;
  * Android keeps up to date.
  */
 public class BrowserActivity extends Activity {
-    static final String KEEP = "keep-page"; // a page to save in Ownbook, for MainActivity
+    static final String KEEP = "keep-page"; // a page to save in YourBook, for MainActivity
     private static final int CHOOSE = 20, ROLE = 22, AWAKE = 4;
 
     BrowserShelf shelf;
@@ -94,7 +94,7 @@ public class BrowserActivity extends Activity {
         opens(intent, false);
     }
 
-    /** Opens what another app, or Ownbook, wants to show. */
+    /** Opens what another app, or YourBook, wants to show. */
     private boolean opens(Intent intent, boolean again) {
         String address = intent.getDataString();
         if (again || !Intent.ACTION_VIEW.equals(intent.getAction()) || !Address.web(address)
@@ -200,12 +200,12 @@ public class BrowserActivity extends Activity {
     void unsafe(String host) {
         if (!isFinishing()) {
             new AlertDialog.Builder(this).setTitle("This page isn't safe")
-                    .setMessage("Ownbook can't be sure that this really is " + host + ". Someone could be reading along, so it wasn't opened.")
+                    .setMessage("YourBook can't be sure that this really is " + host + ". Someone could be reading along, so it wasn't opened.")
                     .setPositiveButton("OK", null).show();
         }
     }
 
-    /** Opens Ownbook itself, in one of the rooms in app.js, or where it was. */
+    /** Opens YourBook itself, in one of the rooms in app.js, or where it was. */
     void home(String room) {
         startActivity(new Intent(this, MainActivity.class).putExtra("room", room));
     }
@@ -223,7 +223,7 @@ public class BrowserActivity extends Activity {
                 show(now);
             });
             item(m, shelf.favourite(now.url) ? "Remove from favourites" : "Add to favourites", () -> shelf.toggle(now.url, now.title));
-            item(m, "Save in Ownbook", () -> keep(now.url));
+            item(m, "Save in YourBook", () -> keep(now.url));
             item(m, "Share", () -> share(now.url));
             item(m, "Find on this page", () -> bar.find(now.web));
             item(m, now.desktop ? "Show the phone version" : "Show the computer version", () -> now.desktop(!now.desktop));
@@ -272,7 +272,7 @@ public class BrowserActivity extends Activity {
                 }).show();
     }
 
-    /** Ownbook's page does the saving, as only it knows who this person is. */
+    /** YourBook's page does the saving, as only it knows who this person is. */
     private void keep(String address) {
         try {
             Files.write(new File(getFilesDir(), KEEP).toPath(), address.getBytes(StandardCharsets.UTF_8));
@@ -316,7 +316,7 @@ public class BrowserActivity extends Activity {
 
     void download(String address, String agent, String disposition, String kind) {
         if (!Address.web(address)) {
-            say("This site makes the file in a way that Ownbook can't save yet.");
+            say("This site makes the file in a way that YourBook can't save yet.");
             return;
         }
         String name = URLUtil.guessFileName(address, disposition, kind);
@@ -396,7 +396,7 @@ public class BrowserActivity extends Activity {
             choosing = null;
         } else if (code == ROLE) {
             if (result == RESULT_OK) {
-                say("Links now open in Ownbook.");
+                say("Links now open in YourBook.");
             }
             if (now.web == null) {
                 show(now); // without the button

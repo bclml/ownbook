@@ -24,7 +24,7 @@ const (
 	maxWords    = 40 << 10 // bytes of different words kept per document
 )
 
-// ErrNoText means this kind of file has no words Ownbook can read.
+// ErrNoText means this kind of file has no words YourBook can read.
 var ErrNoText = errors.New("no text in this kind of file")
 
 // inside says which parts of a zipped document hold its text.
@@ -40,7 +40,7 @@ var inside = map[string]*regexp.Regexp{
 
 // Words returns the different words in a document, in lower case.
 func Words(name string, in io.Reader) (words string, err error) {
-	// These files come from anywhere. A broken one must not stop Ownbook.
+	// These files come from anywhere. A broken one must not stop YourBook.
 	defer func() {
 		if recover() != nil {
 			words, err = "", ErrNoText

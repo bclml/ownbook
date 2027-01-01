@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/tor"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/tor"
 )
 
 // onions imitates Tor inside one test.
@@ -80,11 +80,11 @@ func TestTorReunitesHomes(t *testing.T) {
 }
 
 // This one uses the real Tor network, so it runs only when asked:
-// OWNBOOK_TOR=path/to/tor
+// YOURBOOK_TOR=path/to/tor
 func TestRealTor(t *testing.T) {
-	program := os.Getenv("OWNBOOK_TOR")
+	program := os.Getenv("YOURBOOK_TOR")
 	if program == "" {
-		t.Skip("OWNBOOK_TOR is not set")
+		t.Skip("YOURBOOK_TOR is not set")
 	}
 	n := must(tor.Start(t.Context(), program, t.TempDir()))
 	defer n.Close()
@@ -115,9 +115,9 @@ func TestRealTor(t *testing.T) {
 // The whole path over the real Tor network: two homes lose each other, and find
 // each other again with nobody's help.
 func TestRealTorReunitesHomes(t *testing.T) {
-	program := os.Getenv("OWNBOOK_TOR")
+	program := os.Getenv("YOURBOOK_TOR")
 	if program == "" {
-		t.Skip("OWNBOOK_TOR is not set")
+		t.Skip("YOURBOOK_TOR is not set")
 	}
 	service := addressService(t, 0)
 	alice, bob := behindRouter(t, "alice", service), behindRouter(t, "bob", service)

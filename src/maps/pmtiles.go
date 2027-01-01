@@ -62,7 +62,7 @@ func open(in io.ReaderAt) (*pack, error) {
 	u, f := func(at int) uint64 { return binary.LittleEndian.Uint64(b[at:]) }, func(at int) float64 { return float64(int32(binary.LittleEndian.Uint32(b[at:]))) / 1e7 }
 	h := header{u(8), u(16), u(24), u(32), u(40), u(48), u(56), u(64), b[97], b[98], b[99], b[100], b[101], Box{f(102), f(106), f(110), f(114)}}
 	if h.inside != plain && h.inside != zip || h.tiles != plain && h.tiles != zip && h.kind == vector || h.max > 22 || h.rootLen > maxDir {
-		return nil, errors.New("this map is packed in a way Ownbook can't read")
+		return nil, errors.New("this map is packed in a way YourBook can't read")
 	}
 	return &pack{in: in, h: h, lists: map[uint64][]entry{}}, nil
 }

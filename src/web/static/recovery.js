@@ -101,7 +101,7 @@ for (const button of document.querySelectorAll("[data-qr]")) {
 // Before signing in: getting an account back.
 async function offerBackups(root, field) {
   const { found } = await call("backups-here");
-  const ours = found.filter((f) => f.ownbook);
+  const ours = found.filter((f) => f.yourbook);
   root.replaceChildren(...ours.map((f, i) => card("radio", "found", f.path, i === 0, "drive", f.path)));
   if (ours.length) field.value = ours[0].path;
   root.onchange = (event) => { field.value = event.target.value; };

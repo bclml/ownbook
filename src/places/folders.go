@@ -10,7 +10,7 @@ import (
 )
 
 // boxFolder is where backups go on a drive unless someone chooses a folder.
-const boxFolder = "Ownbook"
+const boxFolder = "YourBook"
 
 // Inside is a free folder for a person inside another one. Taken lists folders
 // that are spoken for but not made yet.

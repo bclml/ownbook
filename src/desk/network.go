@@ -5,8 +5,8 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // A shared document stays on its owner's box. Friends open it there and save it

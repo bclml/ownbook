@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/bclml/ownbook/src/awake"
-	"github.com/bclml/ownbook/src/flash"
-	"github.com/bclml/ownbook/src/hardware"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/sponsor"
-	"github.com/bclml/ownbook/src/tools"
-	"github.com/bclml/ownbook/src/update"
+	"github.com/bclml/yourbook/src/awake"
+	"github.com/bclml/yourbook/src/flash"
+	"github.com/bclml/yourbook/src/hardware"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/sponsor"
+	"github.com/bclml/yourbook/src/tools"
+	"github.com/bclml/yourbook/src/update"
 )
 
 // Tools are about a computer itself and not about anyone's section.
@@ -24,7 +24,7 @@ type Tools struct {
 	Awake    *awake.Keeper // nil where it makes no sense
 	// Restart starts the program or machine again, to use a new version.
 	Restart func() error
-	// Slot is the copy of the system in use, on an Ownbook system.
+	// Slot is the copy of the system in use, on a YourBook system.
 	Slot string
 }
 
@@ -92,7 +92,7 @@ func (s *Server) hardware(mux *http.ServeMux, name string, may func(*http.Reques
 	})
 	add("/restart", func(context.Context, gearRequest) (any, error) {
 		if t.Restart == nil {
-			return nil, errors.New("close Ownbook and start it again")
+			return nil, errors.New("close YourBook and start it again")
 		}
 		return none{}, t.Restart()
 	})

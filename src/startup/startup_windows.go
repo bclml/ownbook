@@ -10,7 +10,7 @@ import (
 
 const (
 	runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
-	name   = "Ownbook"
+	name   = "YourBook"
 )
 
 func programPath() (string, error) {
@@ -18,7 +18,7 @@ func programPath() (string, error) {
 	if dir == "" {
 		return "", errors.New("no folder for programs")
 	}
-	return filepath.Join(dir, "Programs", name, "ownbook.exe"), nil
+	return filepath.Join(dir, "Programs", name, "yourbook.exe"), nil
 }
 
 func register(path string) error {

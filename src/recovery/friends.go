@@ -79,8 +79,8 @@ func inverse(a byte) byte { // a to the power 254
 }
 
 const (
-	askPrefix   = "ownbook-help:"
-	replyPrefix = "ownbook-share:"
+	askPrefix   = "yourbook-help:"
+	replyPrefix = "yourbook-share:"
 	maxReply    = 16 << 20
 )
 

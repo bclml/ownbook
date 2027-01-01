@@ -204,7 +204,7 @@ func newTag() string { return strings.ToLower(rand.Text()[:16]) }
 func sign(question, method, to, user, password string) (string, error) {
 	kind, rest, _ := strings.Cut(strings.TrimSpace(question), " ")
 	if !strings.EqualFold(kind, "digest") {
-		return "", errors.New("the phone company asks for a kind of sign-in Ownbook doesn't know")
+		return "", errors.New("the phone company asks for a kind of sign-in YourBook doesn't know")
 	}
 	p := map[string]string{}
 	for rest != "" {
@@ -226,7 +226,7 @@ func sign(question, method, to, user, password string) (string, error) {
 	case "SHA-256":
 		make = sha256.New
 	default:
-		return "", errors.New("the phone company asks for a kind of sign-in Ownbook doesn't know")
+		return "", errors.New("the phone company asks for a kind of sign-in YourBook doesn't know")
 	}
 	sum := func(s string) string {
 		h := make()
@@ -242,7 +242,7 @@ func sign(question, method, to, user, password string) (string, error) {
 			ok = ok || w == "auth"
 		}
 		if !ok {
-			return "", errors.New("the phone company asks for a kind of sign-in Ownbook doesn't know")
+			return "", errors.New("the phone company asks for a kind of sign-in YourBook doesn't know")
 		}
 		own := newTag()
 		out += fmt.Sprintf(`, qop=auth, nc=00000001, cnonce="%s", response="%s"`, own, sum(a+":"+p["nonce"]+":00000001:"+own+":auth:"+b))

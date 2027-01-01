@@ -20,11 +20,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 // video is one being watched.

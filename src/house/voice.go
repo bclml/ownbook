@@ -3,9 +3,9 @@ package house
 import (
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/phone"
-	"github.com/bclml/ownbook/src/speech"
-	"github.com/bclml/ownbook/src/think"
+	"github.com/bclml/yourbook/src/phone"
+	"github.com/bclml/yourbook/src/speech"
+	"github.com/bclml/yourbook/src/think"
 )
 
 // switchboard connects everyone's phone lines, and lets it speak and think.

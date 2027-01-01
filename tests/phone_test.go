@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/linked"
-	"github.com/bclml/ownbook/src/qr"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/linked"
+	"github.com/bclml/yourbook/src/qr"
 )
 
 // linkedPair is a box and a phone that uses it, both with Ana signed in.
@@ -192,7 +192,7 @@ func TestPhoneAwayFromHome(t *testing.T) {
 // What the camera sees: turned, leaning, small, and with a shadow over it.
 func TestCodesAreReadFromPictures(t *testing.T) {
 	t.Parallel()
-	for _, text := range []string{"HELLO", "https://example.com/c/abc", strings.Repeat("ownbook-invite:Zm9vYmFy", 20)} {
+	for _, text := range []string{"HELLO", "https://example.com/c/abc", strings.Repeat("yourbook-invite:Zm9vYmFy", 20)} {
 		code := must(qr.Draw(text))
 		for _, v := range []struct{ size, turn, lean, shadow float64 }{{4, 0, 0, 0}, {3.3, 0.3, 0, 0}, {5, math.Pi / 2, 0.15, 0}, {4.5, -2.5, 0.1, 0.6}} {
 			n := float64(len(code))
@@ -225,11 +225,11 @@ func TestCodesAreReadFromPictures(t *testing.T) {
 func TestProgramStopsWithItsParent(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "ownbook")
+	bin := filepath.Join(dir, "yourbook")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	if out, err := exec.Command("go", "build", "-o", bin, "../src/cmd/ownbook").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, "../src/cmd/yourbook").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	cmd := exec.Command(bin, "run", "-with-parent", "-no-browser", "-no-tor", "-home", filepath.Join(dir, "home"), "-web", freePort(t))

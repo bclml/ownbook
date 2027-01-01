@@ -8,7 +8,7 @@ import (
 )
 
 // ErrCannotShare means a video may hold things its owner can't see, such as
-// where it was filmed, that Ownbook doesn't know how to leave out.
+// where it was filmed, that YourBook doesn't know how to leave out.
 var ErrCannotShare = errors.New("this kind of video can't be shared yet")
 
 // MovieForFriends reads an MP4 or QuickTime video without the notes the camera

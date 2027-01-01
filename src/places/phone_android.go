@@ -11,10 +11,10 @@ const thisComputer = "This phone (lost if you remove the app)"
 var folderNames = []string{"DCIM", "Pictures", "Movies", "Download", "Documents", "Music"}
 
 // personal is the phone's shared storage. The app says where that is.
-func personal() (string, error) { return given("OWNBOOK_SHARED") }
+func personal() (string, error) { return given("YOURBOOK_SHARED") }
 
 // roomy is the app's own part of the shared storage.
-func roomy() (string, error) { return given("OWNBOOK_ROOM") }
+func roomy() (string, error) { return given("YOURBOOK_ROOM") }
 
 func given(name string) (string, error) {
 	if dir := os.Getenv(name); dir != "" {

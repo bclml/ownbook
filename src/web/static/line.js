@@ -6,7 +6,7 @@ let lineNow = null, lineSound = null;
 async function loadPhone() {
   const n = lineNow = await call("phone", {}), a = n.account, form = $("#phone-form").elements;
   drawExtensions(n);
-  $("#phone-state").textContent = !a.on ? "Connect an account from a phone company for internet calls, such as VoIP.ms, to call any number. They charge you, usually about a cent a minute. Ownbook takes nothing." : n.ready ? `Your line is ready${a.number ? `. Your number is ${a.number}` : ""}.` : n.problem || "Connecting…";
+  $("#phone-state").textContent = !a.on ? "Connect an account from a phone company for internet calls, such as VoIP.ms, to call any number. They charge you, usually about a cent a minute. YourBook takes nothing." : n.ready ? `Your line is ready${a.number ? `. Your number is ${a.number}` : ""}.` : n.problem || "Connecting…";
   $("#phone-dial").hidden = !a.on;
   if (!$("#phone-form").contains(document.activeElement)) {
     for (const k of ["server", "user", "login", "password", "way", "number", "seconds"]) form[k].value = a[k] || (k === "way" ? "udp" : k === "seconds" ? "25" : "");
@@ -37,7 +37,7 @@ onSubmit("#phone-form", async (form, v) => {
 });
 onSubmit("#phone-dial", (form, { number }) => dialNumber(number));
 
-// Emergency numbers go to the phone's own dialer. Ownbook never calls them.
+// Emergency numbers go to the phone's own dialer. YourBook never calls them.
 async function dialNumber(number) {
   const { emergency } = await call("phone-dial", { number });
   if (emergency) {
@@ -55,7 +55,7 @@ $("#emergency-close").onclick = () => $("#emergency").close();
 async function openLine() {
   lineSound?.close();
   let mic;
-  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { throw new Error("Ownbook needs your permission to use the microphone."); }
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { throw new Error("YourBook needs your permission to use the microphone."); }
   inApp?.talking(true);
   const sound = new AudioContext({ sampleRate: rate }), stop = new AbortController(), line = lineSound = { muted: false, close() {
     stop.abort();

@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 	"golang.org/x/crypto/acme"
 )
 

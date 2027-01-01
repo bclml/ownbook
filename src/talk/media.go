@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // Photos and videos in posts are only for looking at. A friend's box fetches

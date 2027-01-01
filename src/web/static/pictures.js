@@ -53,7 +53,7 @@ async function showPictures(kind, ended) {
       ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: look.rate }, audio: false })
       : await navigator.mediaDevices.getUserMedia({ video: { width: look.width, height: look.height, frameRate: look.rate } });
   } catch {
-    throw new Error(kind === "screen" ? "No screen was chosen." : "Ownbook needs your permission to use the camera.");
+    throw new Error(kind === "screen" ? "No screen was chosen." : "YourBook needs your permission to use the camera.");
   }
   const own = el("video", { muted: true, autoplay: true, playsInline: true, srcObject: stream, title: "What you show" });
   const canvas = el("canvas");

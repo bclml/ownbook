@@ -20,11 +20,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/channel"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/watch"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/channel"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/watch"
 )
 
 // film is a video of about n bytes, as it is after the place was taken out.

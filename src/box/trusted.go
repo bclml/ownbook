@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/recovery"
 )
 
 // Trusted friends can bring back an identity together. Each keeps three things:

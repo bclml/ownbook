@@ -18,12 +18,12 @@ import (
 // is for this person only, so it needs no administrator.
 const (
 	clientKey    = `Software\Clients\StartMenuInternet\` + name
-	pageKey      = `Software\Classes\OwnbookPage`
+	pageKey      = `Software\Classes\YourBookPage`
 	programsKey  = `Software\RegisteredApplications`
 	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\` + name
 )
 
-// CanInstall reports whether Ownbook can become a program of this computer.
+// CanInstall reports whether YourBook can become a program of this computer.
 func CanInstall() bool { return true }
 
 // State is how the program that runs compares to the installed one.
@@ -42,7 +42,7 @@ func State() (installed, same bool) {
 	return true, sameContent(from, to)
 }
 
-// InstallProgram installs Ownbook with its icons in the Start menu and on the
+// InstallProgram installs YourBook with its icons in the Start menu and on the
 // desktop, and tells Windows that it can open web pages. It returns its path.
 func InstallProgram() (string, error) {
 	path, err := Install()
@@ -51,7 +51,7 @@ func InstallProgram() (string, error) {
 	}
 	open := `"` + path + `" open "%1"`
 	for _, v := range []struct{ key, name, value string }{
-		{pageKey, "", "Ownbook web page"},
+		{pageKey, "", "YourBook web page"},
 		{pageKey, "URL Protocol", ""},
 		{pageKey + `\DefaultIcon`, "", path + ",0"},
 		{pageKey + `\shell\open\command`, "", open},
@@ -62,12 +62,12 @@ func InstallProgram() (string, error) {
 		{clientKey + `\Capabilities`, "ApplicationDescription", "Your own backup, your own place to share, and a web browser."},
 		{clientKey + `\Capabilities`, "ApplicationIcon", path + ",0"},
 		{clientKey + `\Capabilities\StartMenu`, "StartMenuInternet", name},
-		{clientKey + `\Capabilities\URLAssociations`, "http", "OwnbookPage"},
-		{clientKey + `\Capabilities\URLAssociations`, "https", "OwnbookPage"},
+		{clientKey + `\Capabilities\URLAssociations`, "http", "YourBookPage"},
+		{clientKey + `\Capabilities\URLAssociations`, "https", "YourBookPage"},
 		{programsKey, name, clientKey + `\Capabilities`},
 		{uninstallKey, "DisplayName", name},
 		{uninstallKey, "DisplayIcon", path + ",0"},
-		{uninstallKey, "Publisher", "The Ownbook project"},
+		{uninstallKey, "Publisher", "The YourBook project"},
 		{uninstallKey, "InstallLocation", filepath.Dir(path)},
 		{uninstallKey, "UninstallString", `"` + path + `" uninstall`},
 	} {
@@ -88,7 +88,7 @@ func InstallProgram() (string, error) {
 	return path, nil
 }
 
-// Uninstall takes the program away. What people keep in Ownbook stays.
+// Uninstall takes the program away. What people keep in YourBook stays.
 func Uninstall() error {
 	path, err := programPath()
 	if err != nil {
@@ -116,13 +116,13 @@ func Uninstall() error {
 	// little later. It only deletes the folder if nothing else is in it.
 	cmd := exec.Command("cmd.exe")
 	cmd.Dir = os.TempDir()
-	cmd.Env = append(os.Environ(), "OWNBOOK_PROGRAM="+path, "OWNBOOK_FOLDER="+filepath.Dir(path))
+	cmd.Env = append(os.Environ(), "YOURBOOK_PROGRAM="+path, "YOURBOOK_FOLDER="+filepath.Dir(path))
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW,
-		CmdLine: `cmd.exe /d /v:on /c "ping -n 4 127.0.0.1 >nul & del /q "!OWNBOOK_PROGRAM!" "!OWNBOOK_PROGRAM!.old" & rd "!OWNBOOK_FOLDER!""`}
+		CmdLine: `cmd.exe /d /v:on /c "ping -n 4 127.0.0.1 >nul & del /q "!YOURBOOK_PROGRAM!" "!YOURBOOK_PROGRAM!.old" & rd "!YOURBOOK_FOLDER!""`}
 	return errors.Join(append(errs, cmd.Start())...)
 }
 
-// ChooseBrowser opens the place where a person makes Ownbook the browser of
+// ChooseBrowser opens the place where a person makes YourBook the browser of
 // this computer. Windows lets no program do that by itself.
 func ChooseBrowser() error {
 	if installed, _ := State(); !installed {

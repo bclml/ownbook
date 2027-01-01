@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/olddisks"
+	"github.com/bclml/yourbook/src/olddisks"
 )
 
 // pretendDisk has data, a large empty stretch, and an odd size.

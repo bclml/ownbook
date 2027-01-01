@@ -12,7 +12,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // A backup of a big folder that runs for years has thousands of snapshots, each

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // Until the adult approves, a young person's new friend gets nothing.

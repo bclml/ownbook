@@ -37,13 +37,13 @@ function drawNews() {
   nodes.forEach((node, i) => { if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null); });
 }
 
-// sponsorCard is one of the cards that pay for Ownbook. Every box has the same
+// sponsorCard is one of the cards that pay for YourBook. Every box has the same
 // list, so nobody learns who sees them.
 const sponsorNodes = new Map();
 function sponsorCard(where, n, tag) {
   const day = Math.floor(Date.now() / 864e5), c = page.sponsors[(day + n) % page.sponsors.length], key = [where, n, c.link].join(" ");
   if (!sponsorNodes.has(key)) {
-    sponsorNodes.set(key, el(tag, { className: "sponsor" }, el("span", { className: "small", textContent: c.affiliate ? "Sponsor. Ownbook earns a little if you buy" : "Sponsor" }), el("br"), el("b", { textContent: c.who }), " ", c.text, " ",
+    sponsorNodes.set(key, el(tag, { className: "sponsor" }, el("span", { className: "small", textContent: c.affiliate ? "Sponsor. YourBook earns a little if you buy" : "Sponsor" }), el("br"), el("b", { textContent: c.who }), " ", c.text, " ",
       el("a", { href: c.link.startsWith("https://") ? c.link : "#", target: "_blank", rel: "noreferrer noopener sponsored", textContent: "Visit" })));
   }
   return sponsorNodes.get(key);

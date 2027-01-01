@@ -96,7 +96,7 @@ class Remover {
         try {
             activity.startIntentSenderForResult(question.getIntentSender(), ASK, (Intent) null, 0, 0, 0);
         } catch (Exception e) {
-            Log.w("Ownbook", "could not ask to remove files", e);
+            Log.w("YourBook", "could not ask to remove files", e);
             done.removed(removed, trashed);
         }
     }

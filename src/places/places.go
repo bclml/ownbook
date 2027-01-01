@@ -62,7 +62,7 @@ const littleRoom = 20 << 30
 // another drive than the one the computer runs from, with the most room.
 func Drives(person string) []Drive {
 	out := []Drive{}
-	folder := "Ownbook backup " + plain(person)
+	folder := "YourBook backup " + plain(person)
 	add := func(name, path string, main bool) {
 		free, _ := Free(path) // 0 if it is not known
 		out = append(out, Drive{Name: name, Path: path, Folder: filepath.Join(path, boxFolder), Store: unused(filepath.Join(path, folder)), Main: main, Free: free})

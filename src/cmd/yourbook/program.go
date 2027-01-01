@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/startup"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/startup"
 )
 
 const defaultWeb = "127.0.0.1:4750"
 
-// offerInstall asks someone who opened a download whether Ownbook should be a
+// offerInstall asks someone who opened a download whether YourBook should be a
 // program of this computer, or whether the installed one should be this one. It
 // returns the program to start instead of this one.
 func offerInstall() (string, error) {
@@ -31,9 +31,9 @@ func offerInstall() (string, error) {
 	declined := h.Path("not-installed")
 	installed, same := startup.State()
 	if !same {
-		question := "Install Ownbook on this computer?\n\nIt gets an icon on your desktop and in the Start menu. Choose No to only open it this time."
+		question := "Install YourBook on this computer?\n\nIt gets an icon on your desktop and in the Start menu. Choose No to only open it this time."
 		if installed {
-			question = "Replace the Ownbook that is installed with this one?\n\nEverything you keep in Ownbook stays."
+			question = "Replace the YourBook that is installed with this one?\n\nEverything you keep in YourBook stays."
 		} else if _, err := os.Stat(declined); err == nil {
 			return "", nil
 		}
@@ -52,9 +52,9 @@ func offerInstall() (string, error) {
 	return startup.InstallProgram()
 }
 
-// takeOver is for when an older Ownbook runs, which can't show this window.
+// takeOver is for when an older YourBook runs, which can't show this window.
 func takeOver(ctx context.Context, address string) (net.Listener, error) {
-	if !askYes("An older Ownbook is still running. Close it and open this one?\n\nEverything you keep in Ownbook stays.") {
+	if !askYes("An older YourBook is still running. Close it and open this one?\n\nEverything you keep in YourBook stays.") {
 		return nil, nil
 	}
 	if err := closeOther(address); err != nil {
@@ -67,10 +67,10 @@ func takeOver(ctx context.Context, address string) (net.Listener, error) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return nil, errors.New("the older Ownbook didn't close")
+	return nil, errors.New("the older YourBook didn't close")
 }
 
-// showRunning asks the Ownbook that runs already to open its window, with a web
+// showRunning asks the YourBook that runs already to open its window, with a web
 // page if there is one. Other is true if the person wants their usual browser.
 func showRunning(ctx context.Context, address, page string) (shown, other bool) {
 	letOthersInFront()
@@ -93,7 +93,7 @@ func uninstall(context.Context, []string, io.Reader, io.Writer) error {
 	if !startup.CanInstall() {
 		return startup.Uninstall()
 	}
-	if !askYes("Remove Ownbook from this computer?\n\nYour backups and what you keep in Ownbook stay on your drives. Backups stop.") {
+	if !askYes("Remove YourBook from this computer?\n\nYour backups and what you keep in YourBook stay on your drives. Backups stop.") {
 		return nil
 	}
 	if err := closeOther(defaultWeb); err != nil {

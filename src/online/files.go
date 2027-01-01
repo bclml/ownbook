@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/yourbook/src/backup"
 )
 
 const maxFiles = 2_000_000

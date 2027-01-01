@@ -14,17 +14,17 @@ import (
 func programPath() (string, error) {
 	own, err := os.UserHomeDir()
 	if runtime.GOOS == "darwin" {
-		return filepath.Join(own, "Library", "Application Support", "Ownbook", "ownbook"), err
+		return filepath.Join(own, "Library", "Application Support", "YourBook", "yourbook"), err
 	}
-	return filepath.Join(own, ".local", "bin", "ownbook"), err
+	return filepath.Join(own, ".local", "bin", "yourbook"), err
 }
 
 func startFile() (string, error) {
 	own, err := os.UserHomeDir()
 	if runtime.GOOS == "darwin" {
-		return filepath.Join(own, "Library", "LaunchAgents", "ownbook.plist"), err
+		return filepath.Join(own, "Library", "LaunchAgents", "yourbook.plist"), err
 	}
-	return filepath.Join(own, ".config", "autostart", "ownbook.desktop"), err
+	return filepath.Join(own, ".config", "autostart", "yourbook.desktop"), err
 }
 
 func register(path string) error {
@@ -41,7 +41,7 @@ func register(path string) error {
 		content = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>Label</key><string>ownbook</string>
+<key>Label</key><string>yourbook</string>
 <key>ProgramArguments</key><array><string>` + safe.String() + `</string><string>run</string><string>-no-browser</string></array>
 <key>RunAtLoad</key><true/>
 </dict></plist>
@@ -50,7 +50,7 @@ func register(path string) error {
 		if strings.ContainsAny(path, "\"\\`$%\n") {
 			return errors.New("the folder's name has characters that can't be used here")
 		}
-		content = "[Desktop Entry]\nType=Application\nName=Ownbook\nExec=\"" + path + "\" run -no-browser\nTerminal=false\n"
+		content = "[Desktop Entry]\nType=Application\nName=YourBook\nExec=\"" + path + "\" run -no-browser\nTerminal=false\n"
 	}
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return err

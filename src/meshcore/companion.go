@@ -32,7 +32,7 @@ const (
 	notKnown = 1 // the error for a command that the firmware doesn't have
 
 	maxFrame   = 176
-	protocolIs = 9 // the version of this that Ownbook was written for
+	protocolIs = 9 // the version of this that YourBook was written for
 )
 
 type companion struct {

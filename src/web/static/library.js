@@ -255,7 +255,7 @@ function drawImport() {
   const out = $("#import-result");
   for (const button of document.querySelectorAll("#archives button, #import-path button")) button.disabled = busy;
   if (busy) {
-    out.textContent = "Working… You can keep using Ownbook.";
+    out.textContent = "Working… You can keep using YourBook.";
     $("#import-problems").replaceChildren();
     return;
   }

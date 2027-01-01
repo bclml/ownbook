@@ -15,23 +15,23 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/bclml/ownbook/src/awake"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/browser"
-	"github.com/bclml/ownbook/src/flash"
-	"github.com/bclml/ownbook/src/hardware"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/machine"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/slots"
-	"github.com/bclml/ownbook/src/sponsor"
-	"github.com/bclml/ownbook/src/startup"
-	"github.com/bclml/ownbook/src/store"
-	"github.com/bclml/ownbook/src/tor"
-	"github.com/bclml/ownbook/src/tray"
-	"github.com/bclml/ownbook/src/update"
-	"github.com/bclml/ownbook/src/web"
+	"github.com/bclml/yourbook/src/awake"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/browser"
+	"github.com/bclml/yourbook/src/flash"
+	"github.com/bclml/yourbook/src/hardware"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/machine"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/slots"
+	"github.com/bclml/yourbook/src/sponsor"
+	"github.com/bclml/yourbook/src/startup"
+	"github.com/bclml/yourbook/src/store"
+	"github.com/bclml/yourbook/src/tor"
+	"github.com/bclml/yourbook/src/tray"
+	"github.com/bclml/yourbook/src/update"
+	"github.com/bclml/yourbook/src/web"
 )
 
 func runBox(ctx context.Context, o options) error {
@@ -60,7 +60,7 @@ func runBox(ctx context.Context, o options) error {
 				return err // or the person would rather not
 			}
 		} else {
-			return fmt.Errorf("open your page (is Ownbook already running?): %w", err)
+			return fmt.Errorf("open your page (is YourBook already running?): %w", err)
 		}
 	}
 	options := box.Options{Listen: o.listen, STUN: netinfo.DefaultSTUN}
@@ -112,9 +112,9 @@ func runBox(ctx context.Context, o options) error {
 		<-ctx.Done()
 		server.Close()
 	}()
-	fmt.Fprintf(o.out, "Ownbook is running. Your page is private to this computer:\n\n    %s\n\nPress Ctrl+C to stop.\n", page.URL())
+	fmt.Fprintf(o.out, "YourBook is running. Your page is private to this computer:\n\n    %s\n\nPress Ctrl+C to stop.\n", page.URL())
 	// The address holds the key to the page, so only this person may read it.
-	// The folder isn't there yet when Ownbook runs for the first time.
+	// The folder isn't there yet when YourBook runs for the first time.
 	err = os.MkdirAll(o.home.Path(""), 0o700)
 	if err == nil {
 		err = store.Replace(o.home.Path(addressFile), []byte(page.URL()))
@@ -134,7 +134,7 @@ func runBox(ctx context.Context, o options) error {
 		}
 		if err != nil {
 			fmt.Fprintf(o.out, "The window didn't open: %v\n", err)
-			showProblem("Ownbook's window didn't open: " + err.Error() + ".")
+			showProblem("YourBook's window didn't open: " + err.Error() + ".")
 		}
 	}
 	if !o.noBrowser {
@@ -157,7 +157,7 @@ func runBox(ctx context.Context, o options) error {
 	return errors.Join(err, page.Close())
 }
 
-// again is set when Ownbook stops only to start again, as a new version.
+// again is set when YourBook stops only to start again, as a new version.
 var again atomic.Bool
 
 func startAgain() error {
@@ -209,7 +209,7 @@ func tools(o options, stop func()) web.Tools {
 
 const addressFile = "page-address"
 
-// answers checks that an address still belongs to a running Ownbook.
+// answers checks that an address still belongs to a running YourBook.
 func answers(ctx context.Context, address string) bool {
 	if !strings.HasPrefix(address, "http://127.0.0.1:") {
 		return false
@@ -269,7 +269,7 @@ func showFirstCode(o options) error {
 	if !homelink.Unclaimed(o.home.Path("")) {
 		return os.Remove(file)
 	}
-	fmt.Fprintf(o.out, "On your own computer, open Ownbook, choose \"Use my household's box\", and enter this code. It works once:\n\n%s\n\n", code)
+	fmt.Fprintf(o.out, "On your own computer, open YourBook, choose \"Use my household's box\", and enter this code. It works once:\n\n%s\n\n", code)
 	return nil
 }
 

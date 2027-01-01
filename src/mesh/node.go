@@ -1,4 +1,4 @@
-// Package mesh connects Ownbook nodes over an embedded Nebula overlay and
+// Package mesh connects YourBook nodes over an embedded Nebula overlay and
 // enforces each friend's share switches at the packet layer.
 package mesh
 
@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
 	"github.com/slackhq/nebula"
 	"github.com/slackhq/nebula/config"
 	"github.com/slackhq/nebula/overlay"
@@ -104,7 +104,7 @@ func Start(opts Options) (*Node, error) {
 	if err := n.config.LoadString(raw); err != nil {
 		return nil, fmt.Errorf("load overlay config: %w", err)
 	}
-	control, err := nebula.Main(n.config, false, "ownbook", log, overlay.NewUserDeviceFromConfig)
+	control, err := nebula.Main(n.config, false, "yourbook", log, overlay.NewUserDeviceFromConfig)
 	if err != nil {
 		return nil, fmt.Errorf("start overlay: %w", err)
 	}

@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * The Android app is a thin shell. All of Ownbook is the same Go program as on
+ * The Android app is a thin shell. All of YourBook is the same Go program as on
  * a computer; BoxService runs it, and MainActivity shows its page.
  */
 public class App extends Application {
@@ -25,12 +25,12 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         if (getProcessName().endsWith(":browser")) {
-            // Websites get cookies and storage of their own, away from Ownbook's page.
+            // Websites get cookies and storage of their own, away from YourBook's page.
             WebView.setDataDirectorySuffix("browser");
             return;
         }
         NotificationManager notes = getSystemService(NotificationManager.class);
-        notes.createNotificationChannel(new NotificationChannel(RUNNING, "Ownbook is running", NotificationManager.IMPORTANCE_MIN));
+        notes.createNotificationChannel(new NotificationChannel(RUNNING, "YourBook is running", NotificationManager.IMPORTANCE_MIN));
         notes.createNotificationChannel(new NotificationChannel(MESSAGES, "Messages and mail", NotificationManager.IMPORTANCE_DEFAULT));
         NotificationChannel calls = new NotificationChannel(CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH);
         calls.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),

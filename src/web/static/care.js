@@ -6,7 +6,7 @@ const dated = (time) => new Date(time).toLocaleDateString([], { dateStyle: "medi
 
 function drawCare() {
   const { care, quiet, keep } = page.status;
-  $("#care").textContent = neverHappened(care.checked) ? "Ownbook reads your whole backup back once a week, to be sure it still works."
+  $("#care").textContent = neverHappened(care.checked) ? "YourBook reads your whole backup back once a week, to be sure it still works."
     : care.problems?.length ? `Checked ${dated(care.checked)}: something is wrong. Connect your second copy and check again, and replace this drive soon.`
       : `Checked ${dated(care.checked)}: everything can be read${care.sample ? ", and a test restore worked" : ""}.${care.repaired ? ` ${care.repaired} damaged parts were repaired from your second copy.` : ""}`;
   $("#care-problems").replaceChildren(...(care.problems ?? []).map((p) => el("li", { textContent: p })), ...(quiet ?? []).map((q) => el("li", { textContent: `${q.name} has not backed up since ${dated(q.last)}.` })));
@@ -52,7 +52,7 @@ onSubmit("#keep-for", async (form, { friend, gb, drive }) => {
   if (!friend) throw new Error("Choose a friend.");
   const join = drive.includes("\\") ? "\\" : "/";
   const name = nameOf(friend).replace(/[^\p{L}\p{N} -]/gu, "").trim() || "a friend";
-  await call("keep-for", { friend, gb: Number(gb), dir: `${drive.replace(/[\\/]$/, "")}${join}Ownbook copy for ${name} ${friend.slice(0, 6)}` });
+  await call("keep-for", { friend, gb: Number(gb), dir: `${drive.replace(/[\\/]$/, "")}${join}YourBook copy for ${name} ${friend.slice(0, 6)}` });
   form.reset();
   await refresh();
   notice(`Saved. Now ${nameOf(friend)} can choose you under Backup.`);
@@ -66,7 +66,7 @@ onSubmit("#keep-back", async (_, { friend, into }) => {
 // Backups that other programs made. Nothing here changes one.
 async function drawOtherBackups() {
   const { found } = await call("backups-here");
-  const others = found.filter((f) => !f.ownbook);
+  const others = found.filter((f) => !f.yourbook);
   $("#other-backups").hidden = !others.length;
   $("#other-backups-list").replaceChildren(...others.map((f) => {
     const box = el("details", {}, el("summary", {}, el("b", { textContent: f.kind }), " ", f.path));
@@ -80,8 +80,8 @@ async function drawOld(f, box) {
   const old = await call("old-measure", { kind: f.kind, path: f.path });
   note.textContent = `${old.partly ? "At least " : ""}${sizeText(old.bytes)}, newest from ${dated(old.newest)}, oldest from ${dated(old.oldest)}. That drive has ${sizeText(old.free)} left.`;
   const plan = backupState().plan;
-  if (plan.store && driveOf(plan.store) === driveOf(f.path) && old.free < 20e9) box.append(el("p", { className: "warning", textContent: "Your Ownbook backup is on the same drive, and it is nearly full. Choose another drive for one of them." }));
-  box.append(el("p", { textContent: "You can leave it where it is. Ownbook only uses the free space beside it." }));
+  if (plan.store && driveOf(plan.store) === driveOf(f.path) && old.free < 20e9) box.append(el("p", { className: "warning", textContent: "Your YourBook backup is on the same drive, and it is nearly full. Choose another drive for one of them." }));
+  box.append(el("p", { textContent: "You can leave it where it is. YourBook only uses the free space beside it." }));
   if (old.steps?.length) box.append(el("p", { textContent: "To copy it somewhere else, use the system's own tools:" }), el("ol", {}, ...old.steps.map((s) => el("li", { textContent: s }))));
   else {
     const drives = places.drives.filter((d) => d !== driveOf(f.path));

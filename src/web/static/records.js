@@ -30,7 +30,7 @@ const recordKinds = {
   contacts: {
     fields: [["name", "Name", "text"], ["phone", "Phone", "tel"], ["email", "Email", "email"], ["address", "Address", "long"], ["birthday", "Birthday", "date"], ["work", "Work", "text"], ["note", "Notes", "long"]],
     title: (r) => r.name, add: "Add someone", start: () => ({}), sorted: true,
-    help: "People who don't have Ownbook too. Only you see this.",
+    help: "People who don't have YourBook too. Only you see this.",
   },
 };
 const money = (n) => (Number(n) || 0).toLocaleString([], { minimumFractionDigits: 2, maximumFractionDigits: 2 });

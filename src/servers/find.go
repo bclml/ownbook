@@ -12,7 +12,7 @@ import (
 
 	"github.com/miekg/dns"
 
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 // Found is a server on the home network that shares folders.

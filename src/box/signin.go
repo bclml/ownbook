@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/servers"
+	"github.com/bclml/yourbook/src/servers"
 )
 
 // SignInTo signs this computer in to a server at home and remembers how, locked

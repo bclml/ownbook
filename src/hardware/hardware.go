@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/store"
 )
 
-// Pace is how much work Ownbook gives a computer.
+// Pace is how much work YourBook gives a computer.
 type Pace string
 
 const (

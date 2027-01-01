@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/pages"
-	"github.com/bclml/ownbook/src/webpage"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/pages"
+	"github.com/bclml/yourbook/src/webpage"
 )
 
 type findRequest struct {

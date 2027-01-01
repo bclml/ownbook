@@ -4,7 +4,7 @@ ConditionKernelCommandLine=ownbook.try
 
 [Service]
 Type=exec
-ExecStart=/usr/local/lib/ownbook/try
+ExecStart=/usr/local/lib/yourbook/try
 
 [Install]
 WantedBy=multi-user.target

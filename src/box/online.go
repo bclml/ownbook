@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/media"
-	"github.com/bclml/ownbook/src/online"
-	"github.com/bclml/ownbook/src/talk"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/media"
+	"github.com/bclml/yourbook/src/online"
+	"github.com/bclml/yourbook/src/talk"
 )
 
 const (

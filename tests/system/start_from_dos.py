@@ -1,13 +1,13 @@
-"""Starts the Ownbook system from a folder on the disk of a virtual DOS computer,
+"""Starts the YourBook system from a folder on the disk of a virtual DOS computer,
 sets it up, pulls the plug, and starts it again. Needs root, QEMU and mtools.
 
-    start_from_dos.py OWNBOOK STICK.img.dos FOLDER-OF-freedos.sh
+    start_from_dos.py YOURBOOK STICK.img.dos FOLDER-OF-freedos.sh
 """
 import json, os, re, subprocess, sys, tempfile, time
 
 from helper import PORT, Computer, check
 
-ownbook, system, freedos = sys.argv[1:]
+yourbook, system, freedos = sys.argv[1:]
 work = tempfile.mkdtemp()
 floppy, disk = f"{work}/a.img", f"{work}/c.img"
 partition = f"{disk}@@1M"
@@ -20,17 +20,17 @@ run("mkfs.vfat", "-F", "32", "--offset", "2048", disk, str(3499 * 1024), stdout=
 letter = b"Dear Ben,\r\n" * 5000
 open(f"{work}/letter", "wb").write(letter)
 run("mcopy", "-i", partition, f"{work}/letter", "::LETTER.TXT")
-# The drive maker writes the first code into OWNBOOK.SED in the same way.
-told = run(ownbook, "prepare", "-to", work, stdout=subprocess.PIPE, text=True).stdout
-code = re.search(r"^ownbook-home:\S+", told, re.M)[0]
-folder = f"{system}/OWNBOOK"
-run("cp", f"{work}/ownbook-seed", f"{folder}/OWNBOOK.SED")
+# The drive maker writes the first code into YOURBOOK.SED in the same way.
+told = run(yourbook, "prepare", "-to", work, stdout=subprocess.PIPE, text=True).stdout
+code = re.search(r"^yourbook-home:\S+", told, re.M)[0]
+folder = f"{system}/YOURBOOK"
+run("cp", f"{work}/ownbook-seed", f"{folder}/YOURBOOK.SED")
 with open(f"{folder}/START.TXT", "ab") as f:  # so that this test can read along
     f.write(b"console=tty0\r\nconsole=ttyS0,115200\r\n")
 run("mcopy", "-s", "-i", partition, folder, "::")
 run("cp", f"{freedos}/boot.img", floppy)
 for name, text in {"FDCONFIG.SYS": "FILES=20\r\nSHELL=A:\\COMMAND.COM A:\\ /E:512 /P=A:\\AUTOEXEC.BAT\r\n",
-                   "AUTOEXEC.BAT": "C:\r\nCD \\OWNBOOK\r\nDIR\r\nOWNBOOK\r\n"}.items():
+                   "AUTOEXEC.BAT": "C:\r\nCD \\YOURBOOK\r\nDIR\r\nYOURBOOK\r\n"}.items():
     open(f"{work}/{name}", "w", newline="").write(text)
     run("mcopy", "-o", "-i", floppy, f"{work}/{name}", "::")
 
@@ -60,7 +60,7 @@ def pull_the_plug(pc):
 
 
 machine = start()
-computer = Computer(ownbook, machine)
+computer = Computer(yourbook, machine)
 computer.trouble = lambda: "Rebooting automatically" in open(f"{work}/serial", errors="replace").read()
 try:
     computer.link(code)
@@ -76,6 +76,6 @@ finally:
     pull_the_plug(machine)
     computer.program.terminate()
     computer.program.wait(30)
-size = int(re.search(r"DATA *IMG +([0-9 ]+?) +[0-9]{4}-", run("mdir", "-i", partition, "::OWNBOOK", stdout=subprocess.PIPE, text=True).stdout)[1].replace(" ", ""))
+size = int(re.search(r"DATA *IMG +([0-9 ]+?) +[0-9]{4}-", run("mdir", "-i", partition, "::YOURBOOK", stdout=subprocess.PIPE, text=True).stdout)[1].replace(" ", ""))
 check("it took the room that FAT32 allows", size > 2500 << 20)
 check("the files of DOS are as they were", run("mcopy", "-i", partition, "::LETTER.TXT", "-", stdout=subprocess.PIPE).stdout == letter)

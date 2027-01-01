@@ -1,5 +1,5 @@
 "use strict";
-// Turning a NAS into an Ownbook box. The box decides what is safe; this only
+// Turning a NAS into a YourBook box. The box decides what is safe; this only
 // shows it. See src/machine for the steps and their rules.
 const bytes = (n) => n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : `${Math.max(1, Math.round(n / 1e9))} GB`;
 let machineShown = "";
@@ -26,10 +26,10 @@ async function drawMachine() {
   const idle = !busy;
   const old = now.disks.length > 0;
   $("#machine-step").textContent = machineSteps[busy] ?? (
-    finished ? "This machine runs on Ownbook. The copy of the old disks is still on its own drive."
+    finished ? "This machine runs on YourBook. The copy of the old disks is still on its own drive."
       : retry ? "The new storage isn't finished. Your copy is safe. Try again below."
         : chosen && now.inside.length ? "Everything on the old disks is copied and checked. Look through it in your library before you go on."
-          : old ? "These disks were here before Ownbook. They are write-protected, and nothing on them has changed."
+          : old ? "These disks were here before YourBook. They are write-protected, and nothing on them has changed."
             : "No other disks were found.");
   if (progress) $("#machine-step").append(` ${progress.Checking ? "Checking" : "Copying"} ${progress.Disk}: ${bytes(progress.Done)} of ${bytes(progress.Total)}.`);
   $("#machine-progress").hidden = !progress;

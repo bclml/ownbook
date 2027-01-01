@@ -10,19 +10,19 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/olddisks"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/olddisks"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // These match scripts/system, which builds the stick.
 const (
-	marker     = "/etc/ownbook-system" // exists only on the Ownbook system
-	stickLabel = "ownbook-data"        // the stick's own storage
-	diskLabel  = "ownbook-disks"       // the storage made by Replace
-	dosFile    = "/run/ownbook-dos"    // the drive and part the system is on, by name
-	movedFile  = "/run/ownbook/stick/moved-to"
-	holdAt     = "/run/ownbook/hold"
-	oldAt      = "/run/ownbook/old"
+	marker     = "/etc/yourbook-system" // exists only on the YourBook system
+	stickLabel = "ownbook-data"         // the stick's own storage
+	diskLabel  = "ownbook-disks"        // the storage made by Replace
+	dosFile    = "/run/yourbook-dos"    // the drive and part the system is on, by name
+	movedFile  = "/run/yourbook/stick/moved-to"
+	holdAt     = "/run/yourbook/hold"
+	oldAt      = "/run/yourbook/old"
 )
 
 type computer struct {
@@ -32,7 +32,7 @@ type computer struct {
 // ThisComputer returns the real thing. It refuses to work on any other Linux.
 func ThisComputer() (System, error) {
 	if _, err := os.Stat(marker); err != nil {
-		return nil, errors.New("this works only on the Ownbook system")
+		return nil, errors.New("this works only on the YourBook system")
 	}
 	return &computer{}, nil
 }
@@ -80,7 +80,7 @@ func (d device) has(label string) bool {
 	return d.Label == label || slices.ContainsFunc(d.Children, func(c device) bool { return c.has(label) })
 }
 
-// ours lists the disks that belong to the Ownbook system itself.
+// ours lists the disks that belong to the YourBook system itself.
 func ours() (map[string]bool, error) {
 	list, err := devices()
 	if err != nil {
@@ -99,7 +99,7 @@ func ours() (map[string]bool, error) {
 	}
 	if !stick {
 		// Without this, the stick itself could be taken for an old disk.
-		return nil, errors.New("can't tell which disk Ownbook started from")
+		return nil, errors.New("can't tell which disk YourBook started from")
 	}
 	return out, nil
 }
@@ -295,7 +295,7 @@ func (c *computer) show(list []device, why string) ([]Folder, error) {
 		switch d.FS {
 		case "":
 			if d.Kind == "part" && len(d.Children) == 0 && d.Size > 64<<20 {
-				out = append(out, Folder{Name: d.Path, Problem: "Ownbook doesn't know what is on this part of the disk"})
+				out = append(out, Folder{Name: d.Path, Problem: "YourBook doesn't know what is on this part of the disk"})
 			}
 			return
 		case "swap":
@@ -313,7 +313,7 @@ func (c *computer) show(list []device, why string) ([]Folder, error) {
 			options = ",rescue=nologreplay"
 		case "vfat", "exfat", "squashfs", "iso9660", "ntfs":
 		default:
-			out = append(out, Folder{Name: d.Path, Problem: "Ownbook can't open " + d.FS + " yet"})
+			out = append(out, Folder{Name: d.Path, Problem: "YourBook can't open " + d.FS + " yet"})
 			return
 		}
 		kind := d.FS

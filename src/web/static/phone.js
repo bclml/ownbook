@@ -1,6 +1,6 @@
 "use strict";
 // Sharing with other apps and sites through the person's own sign-in there, and
-// what only the Android app can do. The app adds OwnbookApp to the page.
+// what only the Android app can do. The app adds YourBookApp to the page.
 if (inApp) { // the page was written for a computer
   const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (all.nextNode()) all.currentNode.data = all.currentNode.data.replace(/this computer/g, "this phone").replace(/This computer/g, "This phone");
@@ -44,7 +44,7 @@ async function sharedFiles() {
     const answer = await fetch("/api/library/shared?id=" + encodeURIComponent(item.id));
     if (!answer.ok) throw new Error((await answer.json()).error);
     const video = item.kind === "video";
-    return new File([await answer.blob()], `ownbook-${n + 1}.${video ? "mp4" : "jpg"}`, { type: video ? "video/mp4" : "image/jpeg" });
+    return new File([await answer.blob()], `yourbook-${n + 1}.${video ? "mp4" : "jpg"}`, { type: video ? "video/mp4" : "image/jpeg" });
   }));
 }
 $("#share-app").hidden = !inApp && !navigator.share;
@@ -84,7 +84,7 @@ $("#free-start").onclick = (event) => attempt(event.target, async () => {
   inApp.remove(JSON.stringify(now.ready.map((f) => ({ path: f.path, size: f.size, modified: Date.parse(f.modified) }))));
 });
 // The app calls this when the person answered its question.
-async function ownbookRemoved(removed, trashed) {
+async function yourbookRemoved(removed, trashed) {
   await attempt(null, lookForRoom);
   notice(removed ? `Removed ${countFiles(removed)}. They stay in your library.${trashed ? " Photos and videos can also be brought back from your phone's trash for 30 days." : ""}` : "Nothing was removed.");
 }
@@ -100,8 +100,8 @@ const photoFolders = () => places.folders.filter((f) => ["DCIM", "Pictures"].inc
 function drawPhotos(plan, busy) {
   const hidden = photosHidden();
   $("#photos-hidden").hidden = !hidden;
-  $("#photos-why").textContent = hidden === "some" ? "Android shows Ownbook only some of your photos, so the rest aren't backed up. Choose \"Always allow all\"."
-    : "Android hides your photos from Ownbook, so they aren't backed up. Choose \"Always allow all\".";
+  $("#photos-why").textContent = hidden === "some" ? "Android shows YourBook only some of your photos, so the rest aren't backed up. Choose \"Always allow all\"."
+    : "Android hides your photos from YourBook, so they aren't backed up. Choose \"Always allow all\".";
   const start = Boolean(inApp) && page.remote && !plan.folders?.length;
   $("#photos-start").hidden = !start || Boolean(hidden) || busy;
   $("#safe-now").hidden = start;
@@ -113,13 +113,13 @@ async function startPhotos() {
   const folders = photoFolders();
   if (!folders.length) return;
   await changePlan({ folders });
-  if (photosHidden()) inApp.askPhotos(); // and ownbookPhotos goes on
+  if (photosHidden()) inApp.askPhotos(); // and yourbookPhotos goes on
   else $("#safe-now").click();
 }
 $("#photos-start").onclick = (event) => attempt(event.target, startPhotos);
-// The app calls this when someone may have changed what Ownbook can see.
+// The app calls this when someone may have changed what YourBook can see.
 let couldSee = photosHidden() === "";
-function ownbookPhotos() {
+function yourbookPhotos() {
   if (!page?.ready || $("#app").hidden) return; // it is called again when the page is there
   const can = photosHidden() === "", news = can && !couldSee;
   couldSee = can;
@@ -133,7 +133,7 @@ $("#browse").onclick = () => inApp.browse();
 $("#browse-box").hidden = !inApp?.browse;
 // The app calls this with a page that someone chose to save while browsing. It
 // says whether it took it.
-function ownbookKeep(url) {
+function yourbookKeep(url) {
   if (!page?.ready || $("#app").hidden) return false;
   attempt(null, async () => { await call("pages-save", { url }); notice("Saved. You find it again with Search."); });
   return true;

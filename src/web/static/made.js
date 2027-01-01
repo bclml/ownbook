@@ -176,7 +176,7 @@ async function followMany(stop = false) {
 }
 $("#many-stop").onclick = (event) => attempt(event.target, () => followMany(true));
 
-// Links for people without Ownbook. They work at home in any browser, and
+// Links for people without YourBook. They work at home in any browser, and
 // everywhere else in Tor Browser, because there is no central server.
 const isYoung = () => Boolean(page.people.find((p) => p.id === page.person)?.adult);
 let guestItems = [];
@@ -198,7 +198,7 @@ function guestWays(l) {
     return box;
   };
   return [way("On your home network", l.home, l.home ? "For a visitor on your Wi-Fi, in any browser." : "This computer has no home network now."),
-    way("From anywhere", l.tor, l.tor ? "They open it in Tor Browser, which is free, from torproject.org. It can take a minute the first time." : "This needs the free Tor program next to Ownbook.")];
+    way("From anywhere", l.tor, l.tor ? "They open it in Tor Browser, which is free, from torproject.org. It can take a minute the first time." : "This needs the free Tor program next to YourBook.")];
 }
 onSubmit("#guest-form", async (form, { title, hours }) => {
   const link = await call("guest-link", { ids: guestItems.map((i) => i.id), title, hours: Number(hours) });

@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/netinfo"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/netinfo"
+	"github.com/bclml/yourbook/src/share"
 )
 
 // This is how someone who forgot their password asks for a PIN, and how the

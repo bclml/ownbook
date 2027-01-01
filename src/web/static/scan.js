@@ -1,5 +1,5 @@
 "use strict";
-// Reading a QR code with this device's camera. Pictures go only to the Ownbook
+// Reading a QR code with this device's camera. Pictures go only to the YourBook
 // program on this device, which looks for a code in them.
 let scanning = null; // the camera in use
 function stopScan() {

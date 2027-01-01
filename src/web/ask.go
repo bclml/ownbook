@@ -5,12 +5,12 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/ask"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/hardware"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/smart"
-	"github.com/bclml/ownbook/src/speech"
+	"github.com/bclml/yourbook/src/ask"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/hardware"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/smart"
+	"github.com/bclml/yourbook/src/speech"
 )
 
 type askRequest struct {

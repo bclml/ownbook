@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/bclml/ownbook/src/icon"
+	"github.com/bclml/yourbook/src/icon"
 )
 
 var (
@@ -112,7 +112,7 @@ func bitmap(data []byte) []byte {
 var (
 	shells   sync.Map // window to *shell
 	register = sync.OnceValue(func() *uint16 {
-		name, _ := windows.UTF16PtrFromString("OwnbookBrowser") // it holds no zero
+		name, _ := windows.UTF16PtrFromString("YourBookBrowser") // it holds no zero
 		var self windows.Handle
 		_ = windows.GetModuleHandleEx(0, nil, &self) // ourselves, always there
 		cursor, _, _ := loadCursor.Call(0, 32512)

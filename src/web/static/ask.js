@@ -1,5 +1,5 @@
 "use strict";
-// Ask: type or say what you want. Ownbook answers with text, and does nothing
+// Ask: type or say what you want. YourBook answers with text, and does nothing
 // at home or to other people before a tap.
 
 const mostSound = 20; // seconds
@@ -51,7 +51,7 @@ async function recordShort(button, during, after, use) {
   const kind = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((k) => window.MediaRecorder?.isTypeSupported(k));
   if (!kind) throw new Error("This browser can't record sound.");
   let mic;
-  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true } }); } catch { throw new Error("Ownbook needs your permission to use the microphone."); }
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true } }); } catch { throw new Error("YourBook needs your permission to use the microphone."); }
   const parts = [];
   hearing = new MediaRecorder(mic, { mimeType: kind });
   hearing.ondataavailable = (e) => parts.push(e.data);
@@ -116,7 +116,7 @@ async function loadSmart() {
   }));
   $("#scene-things").replaceChildren(...s.things.map((t) => el("label", {}, t.name, el("select", { name: t.id }, el("option", { value: "", textContent: "Leave it" }), el("option", { value: "on", textContent: "On" }), ...(t.dims ? [el("option", { value: "30", textContent: "On, 30%" }), el("option", { value: "60", textContent: "On, 60%" })] : []), el("option", { value: "off", textContent: "Off" })))));
   const sp = s.speech;
-  $("#speech-state").replaceChildren(...(s.helped ? ["Another computer at home understands speech for your box."] : sp.program && sp.model ? [`Your box understands speech. It uses ${sp.model}.`] : [!sp.program ? "To talk to Ownbook, the box needs the free program whisper.cpp: " : "The box has the program. Now it needs a language model.", !sp.program ? el("a", { href: sp.site, target: "_blank", rel: "noreferrer noopener", textContent: "get it here" }) : ""]));
+  $("#speech-state").replaceChildren(...(s.helped ? ["Another computer at home understands speech for your box."] : sp.program && sp.model ? [`Your box understands speech. It uses ${sp.model}.`] : [!sp.program ? "To talk to YourBook, the box needs the free program whisper.cpp: " : "The box has the program. Now it needs a language model.", !sp.program ? el("a", { href: sp.site, target: "_blank", rel: "noreferrer noopener", textContent: "get it here" }) : ""]));
   if (sp.problem) $("#speech-state").append(" ", sp.problem);
   $("#speech-get").replaceChildren(...(s.may && !sp.model ? Object.entries(sp.offers).sort().map(([name, about]) => { const b = el("button", { type: "button", textContent: sp.busy ? `Downloading, ${Math.round(sp.part * 100)}%` : `Download ${about}`, disabled: sp.busy }); b.onclick = () => attempt(b, async () => { await call("speech-get", { name }); await loadSmart(); }); return b; }) : []));
   if (sp.busy && roomNow() === "gear") setTimeout(() => loadSmart().catch(() => {}), 3000);

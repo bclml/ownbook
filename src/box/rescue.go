@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/invite"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/invite"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // A forgotten password: one friend, or someone in the family, can help.

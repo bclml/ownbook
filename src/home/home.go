@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // Home is a folder that holds, or will hold, an identity.
@@ -27,7 +27,7 @@ func At(dir string) (Home, error) {
 		if err != nil {
 			return Home{}, err
 		}
-		dir = filepath.Join(config, "ownbook")
+		dir = filepath.Join(config, "yourbook")
 	}
 	dir, err := filepath.Abs(dir)
 	return Home{dir: dir}, err

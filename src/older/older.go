@@ -1,4 +1,4 @@
-// Package older looks after backups that other programs made before Ownbook
+// Package older looks after backups that other programs made before YourBook
 // came. It measures them, copies them to another drive exactly as they are, and
 // brings in the files of those it can read. It never changes or deletes one.
 package older
@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/places"
 )
 
 // Size is how big an old backup is, and how old.
@@ -77,7 +77,7 @@ func Steps(kind string) []string {
 		return []string{
 			"Connect a second drive that is at least as big as the one with this backup.",
 			"For a backup on a network drive: open the Finder, and copy the whole .sparsebundle or .backupbundle file to the second drive.",
-			"For a backup on its own drive: a normal copy would break it. Keep that drive as it is, and use another drive for Ownbook.",
+			"For a backup on its own drive: a normal copy would break it. Keep that drive as it is, and use another drive for YourBook.",
 			"To see that a copy works, open Time Machine with the Option key held down, choose Browse Other Backup Disks, and open a file from it.",
 		}
 	case "iPhone or iPad":
@@ -226,7 +226,7 @@ var moment = regexp.MustCompile(` \((\d{4}_\d{2}_\d{2} \d{2}_\d{2}_\d{2}) UTC\)(
 func Read(ctx context.Context, kind, from string, to backup.Pieces) (backup.Snapshot, error) {
 	snap := backup.Snapshot{Source: filepath.Base(from), Import: kind, Files: []backup.File{}}
 	if !CanRead(kind) {
-		return snap, errors.New("Ownbook can't read this kind of backup; restore it with the program that made it, then add the folder")
+		return snap, errors.New("YourBook can't read this kind of backup; restore it with the program that made it, then add the folder")
 	}
 	type file struct {
 		at, name string

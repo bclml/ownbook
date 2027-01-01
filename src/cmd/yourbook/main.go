@@ -1,4 +1,4 @@
-// Command ownbook runs a box, or backs up and restores folders by hand.
+// Command yourbook runs a box, or backs up and restores folders by hand.
 package main
 
 import (
@@ -12,37 +12,37 @@ import (
 	"os/signal"
 	"strings"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
-	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
+	"github.com/bclml/yourbook/src/identity"
 )
 
 const defaultListen = "[::]:4747"
 
-const usage = `Ownbook (early version: do not trust it with your only copy)
+const usage = `YourBook (early version: do not trust it with your only copy)
 
-  ownbook run                                  start your box and open its page
+  yourbook run                                  start your box and open its page
                                                (also without a command)
 
 Or use the backup by itself:
-  ownbook setup    -name NAME -store DIR       create your identity and a backup store
-  ownbook backup   -store DIR FOLDER...        back up one or more folders
-  ownbook list     -store DIR                  list snapshots
-  ownbook copy     -store DIR -to DIR          make or update a second copy
-  ownbook check    -store DIR                  read everything and look for damage
-  ownbook repair   -store DIR -from DIR        fix damage using the other copy
-  ownbook restore  -store DIR -to DIR [-snapshot ID] [-path PATH]
-  ownbook recover  -store DIR                  get your identity back with your password
+  yourbook setup    -name NAME -store DIR       create your identity and a backup store
+  yourbook backup   -store DIR FOLDER...        back up one or more folders
+  yourbook list     -store DIR                  list snapshots
+  yourbook copy     -store DIR -to DIR          make or update a second copy
+  yourbook check    -store DIR                  read everything and look for damage
+  yourbook repair   -store DIR -from DIR        fix damage using the other copy
+  yourbook restore  -store DIR -to DIR [-snapshot ID] [-path PATH]
+  yourbook recover  -store DIR                  get your identity back with your password
 
 For creators, on a server with its own web address:
-  ownbook channel -domain DOMAIN               run a public video channel
+  yourbook channel -domain DOMAIN               run a public video channel
 
 Before changing the system of a NAS or another computer:
-  ownbook old-disks                            keep an exact copy of its disks
-  ownbook prepare  -to DIR                     get a USB stick with the Ownbook system ready
+  yourbook old-disks                            keep an exact copy of its disks
+  yourbook prepare  -to DIR                     get a USB stick with the YourBook system ready
 
 The backup commands also accept -home DIR, the folder that holds your identity.
 If several people share this box, add -person NAME.
@@ -69,7 +69,7 @@ func main() {
 	instead := ""
 	if unseen && len(os.Args) == 1 { // opened with a double click
 		if instead, err = offerInstall(); err != nil {
-			showProblem("Ownbook couldn't be installed: " + err.Error() + ".")
+			showProblem("YourBook couldn't be installed: " + err.Error() + ".")
 		}
 	}
 	if instead != "" {
@@ -81,9 +81,9 @@ func main() {
 		err = errors.Join(err, startAgain())
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "ownbook:", err)
+		fmt.Fprintln(os.Stderr, "yourbook:", err)
 		if unseen {
-			showProblem("Ownbook stopped: " + err.Error())
+			showProblem("YourBook stopped: " + err.Error())
 		}
 		os.Exit(1)
 	}
@@ -122,7 +122,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	}
 	command, ok := commands[args[0]]
 	if !ok {
-		return fmt.Errorf("unknown command %q; run \"ownbook help\"", args[0])
+		return fmt.Errorf("unknown command %q; run \"yourbook help\"", args[0])
 	}
 	o := options{in: in, out: out}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -142,7 +142,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.quiet, "quiet", false, "do not open your page, and show only the icon next to the clock (run only)")
 	flags.BoolVar(&o.container, "container", false, "run without a screen: set up from another computer with the code it prints (run only)")
-	flags.BoolVar(&o.system, "system", false, "this is the Ownbook system for a NAS (run only)")
+	flags.BoolVar(&o.system, "system", false, "this is the YourBook system for a NAS (run only)")
 	flags.BoolVar(&o.withParent, "with-parent", false, "stop when the program that started this stops (run only)")
 	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -167,7 +167,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	return command(ctx, o)
 }
 
-// signIn opens the section of someone who set Ownbook up on its page.
+// signIn opens the section of someone who set YourBook up on its page.
 func (o *options) signIn() error {
 	people, err := house.Open(o.home.Path(""), box.Options{Listen: defaultListen})
 	if err != nil {
@@ -368,7 +368,7 @@ func onlySource(store *backup.Store) (backup.Snapshot, error) {
 func recoverIdentity(_ context.Context, o options) error {
 	in, lines := bufio.NewReader(o.in), [2]string{}
 	id, err := (*identity.Identity)(nil), home.ErrOldBackup
-	for i, question := range []string{"Password: ", "Recovery code, as this backup is from an older Ownbook: "} {
+	for i, question := range []string{"Password: ", "Recovery code, as this backup is from an older YourBook: "} {
 		if !errors.Is(err, home.ErrOldBackup) {
 			break
 		}

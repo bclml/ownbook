@@ -1,9 +1,9 @@
 [Unit]
-Description=Show on the screen how to reach Ownbook
-After=ownbook.service
+Description=Show on the screen how to reach YourBook
+After=yourbook.service
 
 [Service]
-ExecStart=/usr/local/bin/ownbook screen
+ExecStart=/usr/local/bin/yourbook screen
 Restart=always
 RestartSec=10
 StandardOutput=tty

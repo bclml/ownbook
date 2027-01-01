@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/groups"
-	"github.com/bclml/ownbook/src/talk"
-	"github.com/bclml/ownbook/src/voice"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/groups"
+	"github.com/bclml/yourbook/src/talk"
+	"github.com/bclml/yourbook/src/voice"
 )
 
 type groupRequest struct {

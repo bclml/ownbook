@@ -1,4 +1,4 @@
-// Package shop lets friends buy from each other. Ownbook takes nothing, and
+// Package shop lets friends buy from each other. YourBook takes nothing, and
 // never touches the money: the buyer pays the seller directly, in the way the
 // seller asks for, and the seller says when it arrived.
 //
@@ -19,9 +19,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/mesh"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/mesh"
+	"github.com/bclml/yourbook/src/store"
 )
 
 const (

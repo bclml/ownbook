@@ -29,9 +29,9 @@ jobs:
           version=${GITHUB_REF_NAME#v}; [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || version=0.0.0
           for target in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/386 linux/arm64 linux/arm freebsd/amd64 freebsd/arm64 openbsd/amd64 netbsd/amd64; do
             export GOOS=${target%/*} GOARCH=${target#*/} GOARM=6
-            name=ownbook; [ "$GOOS" = windows ] && name=ownbook.exe
-            go build -trimpath -ldflags "-s -w -X github.com/bclml/ownbook/src/update.Version=$version" -o "$name" ./src/cmd/ownbook
-            zip "out/ownbook-$GOOS-$GOARCH.zip" "$name" LICENSE README.md
+            name=yourbook; [ "$GOOS" = windows ] && name=yourbook.exe
+            go build -trimpath -ldflags "-s -w -X github.com/bclml/yourbook/src/update.Version=$version" -o "$name" ./src/cmd/yourbook
+            zip "out/yourbook-$GOOS-$GOARCH.zip" "$name" LICENSE README.md
             gzip -9 <"$name" >"out/program-$GOOS-$GOARCH.gz"
             rm "$name"
           done
@@ -47,7 +47,7 @@ jobs:
           base64 -d <<<"$KEY" > "$RUNNER_TEMP/key"
           export KEYSTORE=$RUNNER_TEMP/key VERSION=${GITHUB_REF_NAME#v} VERSION_CODE=$GITHUB_RUN_NUMBER
           bash scripts/android.sh
-          cp bin/ownbook.apk out/ownbook-android.apk
+          cp bin/yourbook.apk out/yourbook-android.apk
       - uses: actions/upload-artifact@v4
         with: { name: programs, path: out, compression-level: 0 }
 
@@ -98,17 +98,17 @@ jobs:
           GO386: softfloat
         run: |
           version=${GITHUB_REF_NAME#v}; [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || version=0.0.0
-          go build -trimpath -ldflags "-s -w -X github.com/bclml/ownbook/src/update.Version=$version" -o ownbook ./src/cmd/ownbook
+          go build -trimpath -ldflags "-s -w -X github.com/bclml/yourbook/src/update.Version=$version" -o yourbook ./src/cmd/yourbook
           sudo apt-get update -q
           more="grub-pc-bin grub-efi-amd64-bin grub2-common"
           [ "$ARCH" != i386 ] || more="$more grub-efi-ia32-bin squashfs-tools arch-test"
           [ "$ARCH" != arm64 ] || more="curl gpg"
           sudo apt-get install -qy --no-install-recommends mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk $more
-          sudo --preserve-env=ARCH,LOADER scripts/system/build.sh ownbook stick.img
+          sudo --preserve-env=ARCH,LOADER scripts/system/build.sh yourbook stick.img
           mkdir out
           gzip -6 <stick.img >"out/stick-$GOARCH.gz"
           gzip -6 <stick.img.slot >"out/system-$GOARCH.gz"
-          [ ! -d stick.img.dos ] || (cd stick.img.dos && sudo zip -q -0 -r ../out/ownbook-dos-system.zip OWNBOOK)
+          [ ! -d stick.img.dos ] || (cd stick.img.dos && sudo zip -q -0 -r ../out/yourbook-dos-system.zip YOURBOOK)
           ls -l out
       - uses: actions/upload-artifact@v4
         with: { name: "system-${{ matrix.arch }}", path: out, compression-level: 0 }
@@ -151,7 +151,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
         run: |
-          go build -o sign ./src/cmd/ownbook
+          go build -o sign ./src/cmd/yourbook
           cd out
           if [ -n "$RELEASE_KEY" ]; then
             files=()
@@ -159,9 +159,9 @@ jobs:
             for f in stick-*.gz system-*.gz; do t=${f%.gz}; files+=("${t/-//}=$f"); done
             files+=("dos/sync=dos-sync.gz")
             # Without the app's key it is built elsewhere, and added with release-sign -with.
-            if [ -f ownbook-android.apk ]; then gzip -9 <ownbook-android.apk >app-android.gz; files+=("app/android=app-android.gz"); fi
-            ../sign release-sign -version "${GITHUB_REF_NAME#v}" "${files[@]}" <<<"$RELEASE_KEY" >ownbook-release.json
-            [ ! -s ../config/sponsors.json ] || ../sign sponsor-sign ../config/sponsors.json <<<"$RELEASE_KEY" >ownbook-sponsors.json
+            if [ -f yourbook-android.apk ]; then gzip -9 <yourbook-android.apk >app-android.gz; files+=("app/android=app-android.gz"); fi
+            ../sign release-sign -version "${GITHUB_REF_NAME#v}" "${files[@]}" <<<"$RELEASE_KEY" >yourbook-release.json
+            [ ! -s ../config/sponsors.json ] || ../sign sponsor-sign ../config/sponsors.json <<<"$RELEASE_KEY" >yourbook-sponsors.json
           fi
           sha256sum * >SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" * --draft --title "Ownbook $GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" * --draft --title "YourBook $GITHUB_REF_NAME"

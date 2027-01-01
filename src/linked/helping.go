@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/convert"
-	"github.com/bclml/ownbook/src/keep"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/convert"
+	"github.com/bclml/yourbook/src/keep"
 )
 
 // This file is what a computer does when it helps the box, see box/team.go.

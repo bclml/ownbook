@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"path/filepath"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/homelink"
+	"github.com/bclml/yourbook/src/house"
 )
 
 // personKey finds who is signed in from a request's context.
@@ -84,7 +84,7 @@ type entered struct {
 func (s *Server) people(mux *http.ServeMux) {
 	full := func(path string) error {
 		if !filepath.IsAbs(path) {
-			return errors.New("the backup folder must be a full path, such as D:\\ownbook-backup")
+			return errors.New("the backup folder must be a full path, such as D:\\yourbook-backup")
 		}
 		return nil
 	}

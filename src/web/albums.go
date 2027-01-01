@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bclml/ownbook/src/albums"
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/albums"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/media"
 )
 
 type albumRequest struct {

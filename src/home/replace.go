@@ -11,9 +11,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/store"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/store"
 )
 
 // A stolen box may give its thief the identity key. So friends also learn the

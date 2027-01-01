@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/box"
-	sync "github.com/bclml/ownbook/src/same"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/box"
+	sync "github.com/bclml/yourbook/src/same"
 )
 
 // quickly repeats until two folders hold the same files.

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bclml/ownbook/src/between"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/yourbook/src/between"
+	"github.com/bclml/yourbook/src/identity"
+	"github.com/bclml/yourbook/src/share"
 )
 
 type nothing struct{}

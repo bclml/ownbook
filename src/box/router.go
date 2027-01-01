@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/bclml/ownbook/src/router"
+	"github.com/bclml/yourbook/src/router"
 )
 
 // RouterStatus is whether the home router lets friends' boxes in.

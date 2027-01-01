@@ -32,5 +32,5 @@ jobs:
       - run: |
           for target in windows/arm64 linux/386 linux/arm linux/arm64 android/arm64 freebsd/amd64 openbsd/amd64 netbsd/amd64; do
             echo "$target"
-            CGO_ENABLED=0 GOOS=${target%/*} GOARCH=${target#*/} go build -o /dev/null ./src/cmd/ownbook
+            CGO_ENABLED=0 GOOS=${target%/*} GOARCH=${target#*/} go build -o /dev/null ./src/cmd/yourbook
           done

@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bclml/ownbook/src/archive"
-	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/library"
-	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/yourbook/src/archive"
+	"github.com/bclml/yourbook/src/backup"
+	"github.com/bclml/yourbook/src/library"
+	"github.com/bclml/yourbook/src/media"
 )
 
 func zipOf(t *testing.T, path string, files map[string]string) string {

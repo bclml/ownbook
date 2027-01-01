@@ -29,7 +29,7 @@ async function load() {
   $("#open").hidden = true;
   $("#studio").hidden = false;
   $("#name").textContent = now.name;
-  $("#where").textContent = now.url || "Your friends can watch in their Ownbook, under Watch.";
+  $("#where").textContent = now.url || "Your friends can watch in their YourBook, under Watch.";
   $("#pay-part").hidden = !now.url;
   $("#pay-state").textContent = now.payments ? "Payments are on." : "Payments are off. Until you add a key, you can only hand out gift codes.";
   drawVideos();

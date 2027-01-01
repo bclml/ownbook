@@ -11,13 +11,13 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/bclml/ownbook/src/board"
-	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/yourbook/src/board"
+	"github.com/bclml/yourbook/src/netinfo"
 	"github.com/slackhq/nebula"
 	"github.com/slackhq/nebula/udp"
 )
 
-// sharedConn lets Ownbook ask an address service a question over the overlay's
+// sharedConn lets YourBook ask an address service a question over the overlay's
 // own connection. A home router, or an internet provider that shares addresses,
 // gives every connection its own outside port, so asking from any other
 // connection would return a port that friends cannot use.

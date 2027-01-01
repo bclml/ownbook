@@ -20,7 +20,7 @@ const (
 	most     = 15 // the most detail there is
 	gap      = 128 << 10
 	batch    = 8 << 20
-	notice   = `{"name":"Ownbook region","attribution":"Map data © OpenStreetMap contributors, made by Protomaps","vector_layers":[]}`
+	notice   = `{"name":"YourBook region","attribution":"Map data © OpenStreetMap contributors, made by Protomaps","vector_layers":[]}`
 )
 
 // far reads a file on the internet piece by piece.
@@ -57,7 +57,7 @@ func (f far) once(p []byte, at int64) (int, error) {
 		return 0, err
 	}
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", at, at+int64(len(p))-1))
-	req.Header.Set("User-Agent", "Ownbook")
+	req.Header.Set("User-Agent", "YourBook")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return 0, errors.New("the world map can't be reached")
@@ -166,7 +166,7 @@ func extract(ctx context.Context, from *pack, b Box, detail uint32, path string,
 	for _, p := range parts {
 		total += uint64(p.size)
 	}
-	tiles, err := os.CreateTemp("", "ownbook-map")
+	tiles, err := os.CreateTemp("", "yourbook-map")
 	if err != nil {
 		return err
 	}

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/online"
+	"github.com/bclml/yourbook/src/box"
+	"github.com/bclml/yourbook/src/online"
 )
 
 type onlineList struct {
@@ -16,11 +16,11 @@ type onlineList struct {
 	Back     string           `json:"back"` // to enter when registering with a site
 }
 
-// backPage is where a site sends people after they allowed Ownbook in. It does
+// backPage is where a site sends people after they allowed YourBook in. It does
 // nothing by itself, so it needs no sign-in: the person copies its address.
 // That also works from a computer that only uses the box.
-const backPage = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ownbook</title><link rel="stylesheet" href="/style.css">
-<main id="start"><h1>Almost done</h1><p>Copy the whole address of this page from the top of your browser. Then go back to Ownbook and paste it there.</p></main></html>`
+const backPage = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>YourBook</title><link rel="stylesheet" href="/style.css">
+<main id="start"><h1>Almost done</h1><p>Copy the whole address of this page from the top of your browser. Then go back to YourBook and paste it there.</p></main></html>`
 
 func (s *Server) backAddress() string { return "http://" + s.address + online.BackPath }
 
