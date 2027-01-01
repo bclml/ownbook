@@ -8,14 +8,15 @@ import (
 	"os/exec"
 )
 
-func find() string {
-	for _, name := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "microsoft-edge", "brave-browser", "vivaldi",
+// find lists the browsers here, the best one first. Ubuntu knows the first ones.
+func find() (found []string) {
+	for _, name := range []string{"google-chrome", "google-chrome-stable", "microsoft-edge", "brave-browser", "vivaldi", "chromium", "chromium-browser",
 		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"} {
 		if path, err := exec.LookPath(name); err == nil {
-			return path
+			found = append(found, path)
 		}
 	}
-	return ""
+	return found
 }
 
 // start passes two pipes on, as the files 3 and 4 that the browser expects.

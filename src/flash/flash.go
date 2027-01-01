@@ -117,7 +117,8 @@ func Used(file string) error {
 // Unpack puts the seed's files in a new box's home folder.
 func (s Seed) Unpack(dir string) error {
 	for name, data := range s.Files {
-		if name != filepath.Base(name) || !filepath.IsLocal(name) {
+		// The same names are bad on every system: a stick made here may start elsewhere.
+		if name != filepath.Base(name) || !filepath.IsLocal(name) || strings.ContainsAny(name, `\/:`) {
 			return errors.New("bad name on the stick")
 		}
 		if err := store.Replace(filepath.Join(dir, name), data); err != nil {

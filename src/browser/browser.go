@@ -27,6 +27,7 @@ const (
 	stay    = 20 * time.Second // shorter visits are not remembered
 	look    = 5 * time.Second
 	maxLine = 64 << 20
+	answers = 20 * time.Second // a new profile takes a while on an old computer
 )
 
 // Sink gets what the person reads. It decides what is kept.
@@ -82,11 +83,30 @@ type message struct {
 var Extra []string
 
 // Open starts the browser at an address. Dir holds its profile.
+//
+// Some browsers are there but don't start this way: Ubuntu lets only the ones it
+// knows make a sandbox, and one from its app shop can't use this folder. So the
+// next one is tried when a browser closes before it answered.
 func Open(dir, address string, sink Sink) (*Window, error) {
-	program := find()
-	if program == "" {
-		return nil, errors.New("no Edge, Chrome or Chromium was found on this computer")
+	err := errors.New("no Edge, Chrome or Chromium was found on this computer")
+	for _, program := range find() {
+		var w *Window
+		if w, err = open(program, dir, address, sink); err != nil {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), answers)
+		err = w.call(ctx, "", "Browser.getVersion", nil, nil)
+		cancel()
+		if err == nil || w.Running() { // a slow one is fine
+			go w.follow()
+			return w, nil
+		}
+		err = errors.New("the browser on this computer closed again at once. Try another one, such as Chrome or Edge")
 	}
+	return nil, err
+}
+
+func open(program, dir, address string, sink Sink) (*Window, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -106,12 +126,11 @@ func Open(dir, address string, sink Sink) (*Window, error) {
 		out.Close()
 		in.Close()
 	}()
-	go w.follow()
 	return w, nil
 }
 
 // Found reports whether there is a browser to use.
-func Found() bool { return find() != "" }
+func Found() bool { return len(find()) > 0 }
 
 // Running reports whether its window is still open.
 func (w *Window) Running() bool {

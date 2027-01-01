@@ -9,17 +9,19 @@ import (
 	"syscall"
 )
 
-func find() string {
+// find lists the browsers here, the best one first.
+func find() (found []string) {
 	for _, name := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`, `BraveSoftware\Brave-Browser\Application\brave.exe`, `Chromium\Application\chrome.exe`, `Vivaldi\Application\vivaldi.exe`} {
 		for _, root := range []string{os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)"), os.Getenv("LOCALAPPDATA")} {
 			if path := filepath.Join(root, name); root != "" {
 				if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
-					return path
+					found = append(found, path)
+					break
 				}
 			}
 		}
 	}
-	return ""
+	return found
 }
 
 // start passes two pipes on. Only the browser gets them.
