@@ -11,6 +11,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/talk"
 )
 
 type importRequest struct {
@@ -69,6 +70,14 @@ func (s *Server) library(mux *http.ServeMux) {
 		w.Header().Set("Content-Disposition", mime.FormatMediaType(how, map[string]string{"filename": item.Name}))
 		http.ServeContent(w, r, "", time.Time{}, content)
 		return nil
+	})
+	read("media", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		q := r.URL.Query()
+		n, err := strconv.Atoi(q.Get("n"))
+		if err != nil {
+			return err
+		}
+		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
 	})
 	act(s, mux, "import", func(_ context.Context, b *box.Box, in importRequest) (none, error) {
 		return none{}, b.StartImport(s.ctx, in.Paths, func(do func()) { s.tasks.Go(do) })

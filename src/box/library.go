@@ -1,8 +1,10 @@
 package box
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"sync"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/talk"
 )
 
 // shelf remembers the library until there is a new backup.
@@ -112,6 +115,39 @@ func (b *Box) SmallPicture(id string) ([]byte, error) {
 		return nil, media.ErrCannotDraw
 	}
 	return store.Cached("small/"+id, func() ([]byte, error) { return media.Small(store.Open(i.File())) })
+}
+
+// forFriends opens a photo or video as friends may see it: without the place
+// and other notes the camera left in it, and photos in a smaller size.
+func (b *Box) forFriends(id string) (io.ReadSeeker, error) {
+	i, store, err := b.item(id)
+	if err != nil {
+		return nil, err
+	}
+	switch i.Kind {
+	case media.Photo:
+		data, err := store.Cached("friends/"+id, func() ([]byte, error) { return media.ForFriends(store.Open(i.File())) })
+		return bytes.NewReader(data), err
+	case media.Video:
+		return media.MovieForFriends(store.Open(i.File()), i.Size)
+	}
+	return nil, errors.New("only photos and videos can be shared")
+}
+
+// Publish posts to friends, with photos and videos from this person's library.
+func (b *Box) Publish(body string, items []string) (talk.Post, error) {
+	kinds := []talk.Medium{}
+	for _, id := range items {
+		i, _, err := b.item(id)
+		if err == nil {
+			_, err = b.forFriends(id)
+		}
+		if err != nil {
+			return talk.Post{}, err
+		}
+		kinds = append(kinds, talk.Medium(i.Kind))
+	}
+	return b.talk.Publish(strings.TrimSpace(body), kinds, items)
 }
 
 // Import brings in an archive from another site.

@@ -2,6 +2,7 @@
 // Small helpers. Text from friends is only ever shown as text, never as HTML.
 const $ = (selector, root = document) => root.querySelector(selector);
 
+// el builds a piece of the page. Text given to it can never become HTML.
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -17,6 +18,7 @@ function notice(text) {
   noticeTimer = setTimeout(() => { box.hidden = true; }, 9000);
 }
 
+// call asks the box for something, or with a body tells it to do something.
 async function call(path, body) {
   const options = body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -57,6 +59,7 @@ function mode(name) {
   document.body.className = name + (page.remote ? " remote" : "");
 }
 
+// onSubmit runs an action with the values of a form.
 function onSubmit(selector, action) {
   const form = $(selector);
   form.addEventListener("submit", (event) => {

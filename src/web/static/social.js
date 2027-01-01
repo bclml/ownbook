@@ -1,6 +1,6 @@
 "use strict";
 // News, chat, letters and friends.
-const featureNames = { feed: "See my posts", photos: "See my photos (not ready yet)", messages: "Message me" };
+const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me" };
 let openChat = null; // participants of the chat on screen
 
 const nameOf = (id) => id === page.me ? "You" : page.friends.find((f) => f.id === id)?.name ?? "Former friend";
@@ -10,13 +10,92 @@ const titleOf = (people) => others(people).map(nameOf).join(", ");
 const participants = (m) => [...m.to, m.from].sort();
 const everything = () => Object.fromEntries(page.features.map((f) => [f, true]));
 
+// Posts stay in place when something else changes, so that a friend's photo is
+// not fetched again and a video keeps playing.
+const postNodes = new Map();
 function drawNews() {
-  const posts = page.feed.map((p) => el("li", {}, faceOf(p.author),
-    el("div", { className: "grow" }, el("span", { className: "name" }, nameOf(p.author)), " ", when(p.time),
-      el("p", { className: "text", textContent: p.body }))));
-  $("#posts").replaceChildren(...(posts.length ? posts : [el("li", { textContent: "No posts yet." })]));
+  const nodes = page.feed.map((p) => {
+    const key = p.author + p.id;
+    if (!postNodes.has(key)) postNodes.set(key, drawPost(p));
+    return postNodes.get(key);
+  });
+  const list = $("#posts");
+  if (!nodes.length) return void list.replaceChildren(el("li", { textContent: "No posts yet." }));
+  for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
+  nodes.forEach((node, i) => { if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null); });
 }
 
+function drawPost(p) {
+  const mine = p.author === page.me;
+  const body = el("div", { className: "grow" }, el("span", { className: "name" }, nameOf(p.author)), " ", when(p.time));
+  if (p.body) body.append(el("p", { className: "text", textContent: p.body }));
+  if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))));
+  if (mine) {
+    const remove = el("button", { type: "button", className: "quiet danger", textContent: "Delete" });
+    remove.onclick = () => {
+      if (confirm("Delete this post for everyone?")) attempt(remove, async () => { await call("unpost", { id: p.id }); await refresh(); });
+    };
+    body.append(remove);
+  }
+  return el("li", {}, faceOf(p.author), body);
+}
+
+// onlyToLookAt shows a friend's photo or video without any way to save or share
+// it. It comes from the friend's own box each time.
+function onlyToLookAt(p, kind, n) {
+  const src = "/api/media?" + new URLSearchParams({ author: p.author, post: p.id, n });
+  const node = kind === "video"
+    ? el("video", { src, controls: true, preload: "metadata", disablePictureInPicture: true, disableRemotePlayback: true })
+    : el("img", { src, loading: "lazy", alt: `Photo from ${nameOf(p.author)}`, draggable: false });
+  if (kind === "video") node.setAttribute("controlslist", "nodownload noremoteplayback");
+  node.oncontextmenu = (event) => event.preventDefault();
+  node.onerror = () => {
+    const again = el("button", { type: "button", className: "missing", textContent: "Can't be shown right now. Try again" });
+    again.onclick = () => again.replaceWith(onlyToLookAt(p, kind, n));
+    node.replaceWith(again);
+  };
+  return node;
+}
+
+// Photos and videos chosen for the next post.
+let attached = [];
+function drawAttached() {
+  $("#post-media").replaceChildren(...attached.map((item) => {
+    const t = tile(item);
+    t.title = "Remove " + item.name;
+    t.setAttribute("aria-label", t.title);
+    t.onclick = () => { attached = attached.filter((i) => i !== item); drawAttached(); };
+    return t;
+  }));
+  $("#post-note").hidden = !attached.length;
+  $("#post-body").required = !attached.length;
+}
+const shareable = (item) => item.kind === "photo" || item.kind === "video";
+function attach(item) {
+  if (attached.some((i) => i.id === item.id)) return;
+  if (attached.length >= 10) throw new Error("A post can have up to 10 photos and videos.");
+  attached.push(item);
+  drawAttached();
+}
+$("#post-add").onclick = (event) => attempt(event.target, async () => {
+  const [photos, videos] = await Promise.all(["photo", "video"].map((kind) => call("library?" + new URLSearchParams({ kind, limit: 60 }))));
+  const items = [...photos.items, ...videos.items].sort((a, b) => b.date.localeCompare(a.date));
+  $("#picker-empty").hidden = items.length > 0;
+  $("#picker-items").replaceChildren(...items.map((item) => {
+    const t = tile(item);
+    const mark = () => t.setAttribute("aria-pressed", String(attached.some((i) => i.id === item.id)));
+    t.onclick = () => attempt(null, async () => {
+      if (attached.some((i) => i.id === item.id)) { attached = attached.filter((i) => i.id !== item.id); drawAttached(); } else attach(item);
+      mark();
+    });
+    mark();
+    return t;
+  }));
+  $("#picker").showModal();
+});
+$("#picker-done").onclick = () => $("#picker").close();
+
+// drawPeople lists friends to tick, and keeps the ones already ticked.
 function drawPeople(root) {
   const picked = ticked(root);
   root.replaceChildren(...page.friends.map((f) =>
@@ -24,6 +103,8 @@ function drawPeople(root) {
   if (!page.friends.length) root.append(el("a", { href: "#friends", textContent: "Add a friend first" }));
 }
 
+// drawChats groups messages by who takes part. There is no separate record of
+// a chat: the same people always means the same chat.
 function drawChats() {
   const chats = new Map();
   for (const m of page.chat) {
@@ -55,6 +136,7 @@ function drawChats() {
   }
 }
 
+// drawLetters draws Mail, and keeps open letters open.
 function drawLetters() {
   drawPeople($("#write .people"));
   const open = new Set([...document.querySelectorAll(".letter[open]")].map((d) => d.dataset.key));
@@ -69,6 +151,7 @@ function drawLetters() {
   if (!page.mail.length) $("#mailbox").replaceChildren(el("p", { textContent: "No mail yet." }));
 }
 
+// drawFriends draws each friend with the switches for what they may do.
 function drawFriends() {
   const open = new Set([...document.querySelectorAll(".friend details[open]")].map((d) => d.dataset.key));
   $("#people").replaceChildren(...page.friends.map((f) => {
@@ -102,15 +185,12 @@ function drawFriends() {
   if (!page.friends.length) $("#people").replaceChildren(el("p", { className: "lead", textContent: "No friends yet. Add one to start." }));
 }
 
-onSubmit("#post", async (form, { body }) => { await call("post", { body }); form.reset(); await refresh(); });
-onSubmit("#start-chat", async (form) => {
-  const to = ticked(form);
-  if (!to.length) throw new Error("Choose at least one friend.");
-  openChat = [...to, page.me].sort();
+onSubmit("#post", async (form, { body }) => {
+  await call("post", { body, items: attached.map((i) => i.id) });
   form.reset();
-  form.hidden = true;
-  drawChats();
-  $("#say-body").focus();
+  attached = [];
+  drawAttached();
+  await refresh();
 });
 onSubmit("#say", async (form, { body }) => {
   await call("send", { kind: "chat", to: others(openChat), body });

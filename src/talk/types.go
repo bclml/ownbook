@@ -23,6 +23,7 @@ const (
 
 const (
 	maxPost       = 500
+	maxMedia      = 10
 	maxChat       = 4_000
 	maxMail       = 200_000
 	maxSubject    = 200
@@ -41,12 +42,34 @@ type Message struct {
 	Sent    time.Time  `json:"sent"`
 }
 
+// Medium is a photo or a video.
+type Medium string
+
+const (
+	Photo Medium = "photo"
+	Video Medium = "video"
+)
+
+func (m Medium) contentType() string {
+	if m == Video {
+		return "video/mp4"
+	}
+	return "image/jpeg"
+}
+
 // Post is a short feed entry.
 type Post struct {
 	ID     string    `json:"id"`
 	Author PersonID  `json:"author"`
 	Body   string    `json:"body"`
 	Time   time.Time `json:"time"`
+	// Media lists the photos and videos. Friends look at them one at a time,
+	// on the author's box.
+	Media []Medium `json:"media,omitempty"`
+	// Items are the author's own names for them. They never leave that box.
+	Items []string `json:"items,omitempty"`
+	// Removed means the author took the post back. Nothing else is left.
+	Removed bool `json:"removed,omitempty"`
 }
 
 func checkText(what, s string, limit int) error {
@@ -69,6 +92,15 @@ func checkID(id string) error {
 }
 
 func (p Post) validate() error {
+	if len(p.Media) > maxMedia {
+		return fmt.Errorf("a post can have up to %d photos and videos", maxMedia)
+	}
+	if slices.ContainsFunc(p.Media, func(m Medium) bool { return m != Photo && m != Video }) {
+		return errors.New("only photos and videos can be added")
+	}
+	if p.Body == "" && len(p.Media) > 0 {
+		return checkID(p.ID)
+	}
 	return errors.Join(checkID(p.ID), checkText("post", p.Body, maxPost))
 }
 

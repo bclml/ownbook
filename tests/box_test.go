@@ -74,7 +74,7 @@ func TestFriendsWithoutAnyServer(t *testing.T) {
 	if a, b := must(alice.Friends())[0], must(bob.Friends())[0]; a.Name != "bob" || a.SafetyNumber != b.SafetyNumber {
 		t.Fatalf("%+v %+v", a, b)
 	}
-	must(alice.Talk().Publish("hello"))
+	must(alice.Talk().Publish("hello", nil, nil))
 	must(bob.Talk().Send(talk.Chat, []talk.PersonID{boxID(alice)}, "", "hi"))
 	until(t, "first contact", func() bool {
 		return len(bob.Talk().Feed()) == 1 && len(alice.Talk().Messages(talk.Chat)) == 1

@@ -18,13 +18,14 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 - **Bring in your archives** from Google, Facebook, Instagram, TikTok and X. Dates, descriptions and albums are put back, and duplicates are kept once
 - **Friends:** add each other by swapping two codes, with no account and no central server
 - **Feed, messages, group chats and mail** between friends' boxes
-- **A separate switch per friend** for your feed and messages, which takes effect immediately
+- **Photos and videos in posts** that friends can look at, but not save or share from Ownbook. The place where they were taken is left out, and deleting a post cuts them off at once
+- **A separate switch per friend** for your feed, photos and messages, which takes effect immediately
 - **Finding friends again through Tor**, if a Tor program is installed
 - **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other
 
 **Not proven yet:** connecting two real homes. Two homes that can't be reached from the internet, as on Starlink, connect directly in tests with imitation routers. Two real homes are the next test.
 
-**Planned:** using the box from phones, a Mac version, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Planned:** using the box from phones, a Mac version, a relay mesh of friends' boxes, an Android app, accounts for young people, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
 
 ## Try it
 
@@ -59,6 +60,29 @@ go test -tags attacktest ./...
 ```
 
 The tag adds tests that run real encrypted nodes and attack them.
+
+Each folder in `src` starts with a note saying what it is for (`go doc ./src/talk`, for example). To find your way:
+
+| Folder in `src` | What it does |
+| :--- | :--- |
+| `cmd/ownbook` | The program itself: starts everything |
+| `web`, `web/static` | The private page: its requests (Go) and what you see (plain JavaScript, no build step) |
+| `house` | Several people on one box, each with a password |
+| `box` | One person's section: ties together friends, backups and the library |
+| `talk` | Posts, photos in posts, chat and mail between boxes |
+| `mesh`, `share` | The encrypted network between friends, and the switches that limit it |
+| `invite`, `netinfo`, `tor` | Becoming friends, and finding each other's address |
+| `backup`, `places` | Encrypted backups, and the usual folders and drives |
+| `library`, `media`, `archive` | One place for all files, previews, and archives from other sites |
+| `homelink`, `linked` | Other computers in the home using the box |
+| `identity`, `recovery`, `store`, `home` | Keys, the printed code, and the encrypted files on disk |
+
+A click on the page goes from `web/static` to `web`, then `box`, then the folder that does the work. Rules worth knowing before you change something:
+
+- Nothing a friend's box sends is trusted. Who is calling is worked out from their network address, never from what they say.
+- A computer linked at home may only use the requests listed in `fromHome` in `web/athome.go`.
+- Photos and videos in posts are never stored on a friend's box, and nothing may offer to save or share them (`talk/media.go`).
+- Text from friends is only ever shown as text. The page's security policy blocks inline scripts and styles.
 
 ## Licence
 

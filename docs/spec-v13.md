@@ -316,7 +316,7 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
 6. **Several people on one box:** separate locked sections, moving out, using the box from other computers at home, and backing up those computers' files (built), then using phones
 7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
-8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook, Instagram, TikTok and X archives (first version built). Then sharing from it with friends, the Android app, then online storage
+8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook, Instagram, TikTok and X archives (first version built), and view-only photos and videos in posts (built). Then accounts for young people, the Android app, then online storage
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**
 11. **Voice calls, then groups with text channels and voice rooms, then posting to other social media**

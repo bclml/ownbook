@@ -18,7 +18,7 @@ func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
 		whoami versions library library/file library/small snapshot piece computer-pass
 		upload/ready upload/latest upload/piece upload/finish
-		helper invite join accept switches remove post send`) {
+		helper invite join accept switches remove post unpost media send`) {
 		fromHome["/api/"+name] = true
 	}
 }

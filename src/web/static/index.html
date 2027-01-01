@@ -207,7 +207,11 @@
   </section>
 
   <section id="news">
-    <form id="post"><textarea id="post-body" aria-label="New post" placeholder="What's going on?" name="body" rows="2" maxlength="500" required></textarea><button class="go">Post</button></form>
+    <form id="post"><textarea id="post-body" aria-label="New post" placeholder="What's going on?" name="body" rows="2" maxlength="500" required></textarea>
+      <button type="button" id="post-add">Add photos or videos</button><button class="go">Post</button>
+      <div id="post-media" class="tiles"></div>
+      <p id="post-note" class="small" hidden>Your friends can look at these, but not save or share them from Ownbook. The place where they were taken is left out. Someone could still take a screenshot.</p>
+    </form>
     <ol id="posts" class="plain"></ol>
   </section>
 
@@ -295,6 +299,12 @@
   </section>
   </div>
 </div>
+<dialog id="picker" aria-labelledby="picker-title">
+  <h2 id="picker-title">Choose photos and videos</h2>
+  <p id="picker-empty" hidden>Your library has no photos or videos yet.</p>
+  <div id="picker-items" class="tiles"></div>
+  <button type="button" id="picker-done" class="go">Done</button>
+</dialog>
 <dialog id="viewer" aria-labelledby="viewer-name">
   <div id="viewer-stage"></div>
   <p id="viewer-name" class="name"></p>
@@ -302,6 +312,7 @@
   <p id="viewer-facts" class="small"></p>
   <button type="button" id="viewer-back">Previous</button>
   <button type="button" id="viewer-next">Next</button>
+  <button type="button" id="viewer-share">Post to friends</button>
   <a id="viewer-save" class="button" download>Save</a>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>

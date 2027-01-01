@@ -130,8 +130,14 @@ func (s *Server) api(mux *http.ServeMux) {
 	act(s, mux, "remove", func(_ context.Context, b *box.Box, in friendRequest) (none, error) {
 		return none{}, b.Remove(in.ID)
 	})
-	act(s, mux, "post", func(_ context.Context, b *box.Box, in letter) (talk.Post, error) {
-		return b.Talk().Publish(in.Body)
+	act(s, mux, "post", func(_ context.Context, b *box.Box, in struct {
+		Body  string   `json:"body"`
+		Items []string `json:"items"` // photos and videos from the library
+	}) (talk.Post, error) {
+		return b.Publish(in.Body, in.Items)
+	})
+	act(s, mux, "unpost", func(_ context.Context, b *box.Box, in named) (none, error) {
+		return none{}, b.Talk().Retract(in.ID)
 	})
 	act(s, mux, "send", func(_ context.Context, b *box.Box, in letter) (talk.Message, error) {
 		m, err := b.Talk().Send(in.Kind, in.To, in.Subject, in.Body)

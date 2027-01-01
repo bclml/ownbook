@@ -36,7 +36,7 @@ func TestFeedGroupChatAndMail(t *testing.T) {
 	talks := []*talk.Service{}
 	for _, name := range []string{"alice", "bob", "carol"} {
 		p := w.box(must(identity.New(name)), nil)
-		s := must(talk.Open(p.node, filepath.Join(dir, name), testLock))
+		s := must(talk.Open(p.node, filepath.Join(dir, name), testLock, nil))
 		t.Cleanup(func() { s.Close() })
 		people, talks = append(people, p), append(talks, s)
 	}
@@ -45,7 +45,7 @@ func TestFeedGroupChatAndMail(t *testing.T) {
 	befriend(t, alice, carol, share.Switches{share.Messages: true}, everything) // no feed for Carol
 	befriend(t, bob, carol, everything, everything)
 
-	must(talks[0].Publish("hello feed"))
+	must(talks[0].Publish("hello feed", nil, nil))
 	eventually(t, "bob's feed", talks[1].Refresh)
 	if feed := talks[1].Feed(); len(feed) != 1 || feed[0].Author != pid(alice) || feed[0].Body != "hello feed" {
 		t.Fatalf("bob's feed: %+v", feed)
@@ -85,7 +85,7 @@ func TestMessagesWaitForABoxThatIsOff(t *testing.T) {
 	befriend(t, alice, bob, everything, everything)
 	check(t, bob.node.Close())
 
-	from := must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock))
+	from := must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil))
 	must(from.Send(talk.Chat, []talk.PersonID{pid(bob)}, "", "one"))
 	must(from.Send(talk.Chat, []talk.PersonID{pid(bob)}, "", "two"))
 	ctx, cancel := context.WithTimeout(context.Background(), blocked)
@@ -98,9 +98,9 @@ func TestMessagesWaitForABoxThatIsOff(t *testing.T) {
 
 	alice, bob = w.box(alice.id, nil), w.box(bob.id, nil)
 	befriend(t, alice, bob, everything, everything)
-	from = must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock))
+	from = must(talk.Open(alice.node, filepath.Join(dir, "alice"), testLock, nil))
 	defer from.Close()
-	to := must(talk.Open(bob.node, filepath.Join(dir, "bob"), testLock))
+	to := must(talk.Open(bob.node, filepath.Join(dir, "bob"), testLock, nil))
 	defer to.Close()
 	eventually(t, "late delivery", from.Deliver)
 	check(t, from.Deliver(context.Background()))

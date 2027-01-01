@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -43,21 +44,26 @@ type Service struct {
 	servers []*http.Server
 	sending sync.Mutex // one delivery round at a time
 
+	library Library
+
 	mu       sync.Mutex
 	messages []Message
 	known    map[messageKey]bool
 	waiting  map[delivery]bool
-	posts    map[messageKey]Post
+	posts    map[messageKey]Post // with those taken back, so they stay away
 }
 
+// Library opens one of the owner's photos or videos as friends may see it.
+type Library func(item string) (io.ReadSeeker, error)
+
 // Open loads the box's history from path and starts serving friends.
-func Open(node *mesh.Node, path string, lock store.Lock) (*Service, error) {
+func Open(node *mesh.Node, path string, lock store.Lock, library Library) (*Service, error) {
 	me, err := personID(node.Owner())
 	if err != nil {
 		return nil, err
 	}
 	s := &Service{
-		node: node, me: me,
+		node: node, me: me, library: library,
 		known: map[messageKey]bool{}, waiting: map[delivery]bool{}, posts: map[messageKey]Post{},
 	}
 	s.log, err = store.Open(path, lock, func(raw json.RawMessage) error {
@@ -133,15 +139,30 @@ func (s *Service) Send(kind Kind, to []PersonID, subject, body string) (Message,
 	return m, s.record(event{Message: &m})
 }
 
-// Publish adds a post to this person's feed.
-func (s *Service) Publish(body string) (Post, error) {
-	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC()}
+// Publish adds a post to this person's feed. Items are their own photos and
+// videos, which media describes in the same order.
+func (s *Service) Publish(body string, media []Medium, items []string) (Post, error) {
+	if len(media) != len(items) {
+		return Post{}, errors.New("each photo or video needs a kind")
+	}
+	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Media: media, Items: items}
 	if err := p.validate(); err != nil {
 		return Post{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return p, s.record(event{Post: &p})
+}
+
+// Retract takes a post back. Its photos and videos are gone for everyone at once, and
+// its words disappear from a friend's feed when their box next asks.
+func (s *Service) Retract(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p, ok := s.posts[messageKey{s.me, id}]; !ok || p.Removed {
+		return errors.New("this is not one of your posts")
+	}
+	return s.record(event{Post: &Post{ID: id, Author: s.me, Time: time.Now().UTC(), Removed: true}})
 }
 
 // Messages returns the messages of one kind, oldest first.
@@ -161,10 +182,13 @@ func (s *Service) Messages(kind Kind) []Message {
 func (s *Service) Feed() []Post {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return newestFirst(slices.AppendSeq([]Post{}, maps.Values(s.posts)))
+	return newestFirst(slices.DeleteFunc(slices.Collect(maps.Values(s.posts)), func(p Post) bool { return p.Removed }))
 }
 
 func newestFirst(posts []Post) []Post {
+	if posts == nil {
+		posts = []Post{}
+	}
 	slices.SortFunc(posts, func(a, b Post) int { return b.Time.Compare(a.Time) })
 	return posts
 }

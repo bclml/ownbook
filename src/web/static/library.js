@@ -22,6 +22,7 @@ async function loadShelf(more = false) {
   drawShelf(more ? found.items : null);
 }
 
+// drawShelfChoices offers only the kinds, albums and computers that exist.
 function drawShelfChoices(found) {
   const shownKinds = Object.entries(kindNames).filter(([kind]) => !kind || found.counts[kind] || kind === shelf.kind);
   $("#shelf-kinds").replaceChildren(...shownKinds.map(([kind, text]) =>
@@ -60,6 +61,7 @@ function drawShelf(added) {
   $("#shelf-more").hidden = shelf.items.length >= shelf.total;
 }
 
+// tile is a square picture button for one item, also used when posting.
 function tile(item) {
   const button = el("button", { type: "button", className: "tile", title: item.name });
   const plain = () => button.replaceChildren(icon(item.kind), el("span", { textContent: item.name }));
@@ -75,6 +77,7 @@ function tile(item) {
 }
 
 let openedItem = null;
+// openItem shows one of your own items large. Friends' posts never come here.
 function openItem(item) {
   openedItem = item;
   const stage = $("#viewer-stage");
@@ -95,12 +98,14 @@ function openItem(item) {
   const facts = [new Date(item.date).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), sizeText(item.size), "from " + item.from.join(", ")];
   if (item.albums?.length) facts.push("in " + item.albums.join(", "));
   $("#viewer-facts").textContent = facts.join(" · ");
+  $("#viewer-share").hidden = !shareable(item);
   $("#viewer-save").href = fileAddress(item, true);
   const at = shelf.items.indexOf(item);
   $("#viewer-back").disabled = at <= 0;
   $("#viewer-next").disabled = at < 0 || at >= shelf.items.length - 1;
   if (!$("#viewer").open) $("#viewer").showModal();
 }
+// turn moves to the next or previous item in the viewer.
 function turn(by) {
   const next = shelf.items[shelf.items.indexOf(openedItem) + by];
   if (next) openItem(next);
@@ -114,6 +119,13 @@ $("#viewer").onkeydown = (event) => {
   if (event.key === "ArrowLeft") turn(-1);
   if (event.key === "ArrowRight") turn(1);
 };
+
+$("#viewer-share").onclick = () => attempt(null, async () => {
+  attach(openedItem);
+  $("#viewer").close();
+  location.hash = "news";
+  $("#post-body").focus();
+});
 
 const narrow = (change) => { Object.assign(shelf, change); attempt(null, () => loadShelf()); };
 $("#shelf-kinds").onchange = (event) => narrow({ kind: event.target.value });
@@ -153,6 +165,7 @@ $("#archives-again").onclick = (event) => attempt(event.target, async () => {
   drawArchives();
 });
 
+// drawImport shows how an import is going, then what it found.
 function drawImport() {
   const { busy, imported } = backupState();
   const out = $("#import-result");

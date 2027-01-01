@@ -149,7 +149,7 @@ func TestOlderBoxGetsAPassword(t *testing.T) {
 	old := must(home.At(filepath.Join(dir, "home")))
 	must(old.Setup("Ana", filepath.Join(dir, "store")))
 	b := startBox(t, old, freePort(t))
-	must(b.Talk().Publish("an old post"))
+	must(b.Talk().Publish("an old post", nil, nil))
 	check(t, b.Close())
 	check(t, os.WriteFile(old.Path(home.SettingsFile), []byte(`{"backup":{"store":"x","hours":6}}`), 0o600))
 

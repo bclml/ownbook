@@ -110,7 +110,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 			return nil, err
 		}
 	}
-	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock); err != nil {
+	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock, b.forFriends); err != nil {
 		return nil, err
 	}
 	if err = b.serveHello(); err != nil {

@@ -6,6 +6,8 @@ let places = null; // folders and drives on this computer
 
 const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
 
+// refresh asks the box for everything on the page and draws it again. It runs
+// after every change and every few seconds.
 async function refresh() {
   let next;
   try {
@@ -66,11 +68,13 @@ const itemsIn = {
   chat: () => page.chat.map((m) => [m.from, m.sent]),
   letters: () => page.mail.map((m) => [m.from, m.sent]),
 };
+// countNew is the number shown beside a room in the menu.
 function countNew(room) {
   const since = localStorage.getItem(seenKey(room)) ?? "";
   return itemsIn[room]?.().filter(([from, time]) => from !== page.me && Date.parse(time) > (Date.parse(since) || 0)).length ?? 0;
 }
 
+// show puts one room on the screen. The address after # says which.
 function show(moved = true) {
   if (!page.ready || $("#app").hidden) return;
   const room = roomNow();
@@ -125,6 +129,7 @@ const startsWith = (path, root) => path.toLowerCase().startsWith(root.toLowerCas
 // driveOf finds the closest drive that holds a folder.
 const driveOf = (path) => places.drives.filter((d) => startsWith(path, d.path)).sort((a, b) => b.path.length - a.path.length)[0];
 
+// drawSafe draws the Backup room.
 function drawSafe() {
   const { last, plan, busy } = backupState();
   const detail = $("#safe-detail");
@@ -190,6 +195,7 @@ $("#safe-now").onclick = (event) => attempt(event.target, async () => {
   loadVersions();
 });
 
+// loadVersions fills the list of earlier backups to restore from.
 async function loadVersions() {
   const select = $("#restore-id");
   try {
@@ -208,6 +214,7 @@ onSubmit("#restore", async (_, { id, path, into }) => {
   notice(`Restored ${countFiles(result.files)}.` + (result.problems.length ? ` Not restored: ${result.problems.join("; ")}` : ""));
 });
 
+// drawHouse draws the people and computers that share this box.
 function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
     el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name)));

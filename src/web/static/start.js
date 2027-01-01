@@ -6,6 +6,7 @@ let step = 0;
 
 const shownScreen = () => startScreens.find((name) => !$("#" + name).hidden);
 
+// screen shows one of the screens before the app.
 function screen(name) {
   mode("start");
   $("#app").hidden = true;
@@ -15,6 +16,7 @@ function screen(name) {
   $(`#${name} input:not([type=checkbox])`)?.focus();
 }
 
+// firstScreen decides what someone sees first on this computer.
 function firstScreen() {
   for (const form of document.querySelectorAll("#start form")) form.reset();
   for (const id of ["#join-box", "#recover-join-box"]) $(id).hidden = !page.people.length;
@@ -54,6 +56,7 @@ function showStep(n) {
   $("input:not([type=checkbox],[type=radio])", steps[n])?.focus();
 }
 
+// offerDrives suggests where backups could go, best choice first.
 async function offerDrives(root, field, person) {
   const { drives } = await call("places?name=" + encodeURIComponent(person));
   root.replaceChildren(...drives.map((d, i) =>

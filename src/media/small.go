@@ -12,9 +12,10 @@ import (
 )
 
 const (
-	smallSide = 360
-	maxPixels = 120_000_000
-	maxInput  = 80 << 20
+	smallSide  = 360
+	friendSide = 1600
+	maxPixels  = 120_000_000
+	maxInput   = 80 << 20
 )
 
 // oneAtATime keeps many large pictures from filling the memory.
@@ -24,7 +25,13 @@ var oneAtATime = make(chan struct{}, 2)
 var ErrCannotDraw = errors.New("no preview for this kind of file")
 
 // Small draws a small JPEG of a picture, the right way up.
-func Small(in io.Reader) ([]byte, error) {
+func Small(in io.Reader) ([]byte, error) { return draw(in, smallSide) }
+
+// ForFriends draws a picture to show to friends. Drawing it again leaves out
+// everything the camera wrote in the file, such as where it was taken.
+func ForFriends(in io.Reader) ([]byte, error) { return draw(in, friendSide) }
+
+func draw(in io.Reader, side int) ([]byte, error) {
 	oneAtATime <- struct{}{}
 	defer func() { <-oneAtATime }()
 	data, err := io.ReadAll(io.LimitReader(in, maxInput+1))
@@ -41,16 +48,16 @@ func Small(in io.Reader) ([]byte, error) {
 		return nil, ErrCannotDraw
 	}
 	var out bytes.Buffer
-	err = jpeg.Encode(&out, shrink(img, readExif(data[:min(len(data), 1<<20)]).turn), &jpeg.Options{Quality: 80})
+	err = jpeg.Encode(&out, shrink(img, readExif(data[:min(len(data), 1<<20)]).turn, side), &jpeg.Options{Quality: 80})
 	return out.Bytes(), err
 }
 
 // shrink averages blocks of pixels, and turns the picture the way the camera
 // was held.
-func shrink(img image.Image, turn int) image.Image {
+func shrink(img image.Image, turn, side int) image.Image {
 	from := img.Bounds()
 	w, h := from.Dx(), from.Dy()
-	scale := min(1, float64(smallSide)/float64(max(w, h)))
+	scale := min(1, float64(side)/float64(max(w, h)))
 	sw, sh := max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
 	sideways := turn >= 5 && turn <= 8
 	bounds := image.Rect(0, 0, sw, sh)

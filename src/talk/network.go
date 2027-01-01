@@ -21,8 +21,10 @@ import (
 const (
 	boxNumber      = 1 // a person's main box is always their device 1
 	feedPage       = 100
+	removedPage    = 300
 	maxRequestSize = 2 << 20
 	requestTimeout = 15 * time.Second
+	connectTimeout = 10 * time.Second
 )
 
 func (s *Service) serve() error {
@@ -33,6 +35,7 @@ func (s *Service) serve() error {
 	}{
 		{share.Messages, "POST /message", s.receiveMessage},
 		{share.Feed, "GET /feed", s.sendFeed},
+		{share.Photos, "GET /media", s.sendMedia},
 	}
 	for _, r := range routes {
 		listener, err := s.node.Listen(r.feature)
@@ -44,6 +47,9 @@ func (s *Service) serve() error {
 		server := &http.Server{
 			Handler: mux, ReadTimeout: requestTimeout, WriteTimeout: requestTimeout,
 			IdleTimeout: time.Minute, MaxHeaderBytes: 8 << 10,
+		}
+		if r.feature == share.Photos {
+			server.WriteTimeout = 0 // long videos; steady sets its own limit
 		}
 		s.servers = append(s.servers, server)
 		go server.Serve(listener)
@@ -91,27 +97,49 @@ func (s *Service) receiveMessage(w http.ResponseWriter, r *http.Request, from Pe
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// sendFeed also lists posts that were taken back, so friends drop them.
 func (s *Service) sendFeed(w http.ResponseWriter, _ *http.Request, _ PersonID) {
-	mine := slices.DeleteFunc(s.Feed(), func(p Post) bool { return p.Author != s.me })
+	s.mu.Lock()
+	var mine, gone []Post
+	for _, p := range s.posts {
+		if p.Author != s.me {
+			continue
+		}
+		p.Items = nil
+		if p.Removed {
+			gone = append(gone, p)
+		} else {
+			mine = append(mine, p)
+		}
+	}
+	s.mu.Unlock()
+	mine, gone = newestFirst(mine), newestFirst(gone)
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(mine[:min(len(mine), feedPage)])
+	json.NewEncoder(w).Encode(append(gone[:min(len(gone), removedPage)], mine[:min(len(mine), feedPage)]...))
+}
+
+// transport reaches one feature of a friend's box.
+func (s *Service) transport(c identity.Contact, f share.Feature) *http.Transport {
+	return &http.Transport{
+		DisableKeepAlives: true, ResponseHeaderTimeout: requestTimeout,
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			// A box that stopped sharing doesn't answer at all.
+			ctx, cancel := context.WithTimeout(ctx, connectTimeout)
+			defer cancel()
+			return s.node.Dial(ctx, c.DeviceAddress(boxNumber), f)
+		},
+	}
 }
 
 // call makes one request to a friend's box.
 func (s *Service) call(ctx context.Context, c identity.Contact, f share.Feature, method, path string, body []byte) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
-	client := http.Client{Transport: &http.Transport{
-		DisableKeepAlives: true,
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return s.node.Dial(ctx, c.DeviceAddress(boxNumber), f)
-		},
-	}}
 	req, err := http.NewRequestWithContext(ctx, method, "http://box"+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
-	res, err := client.Do(req)
+	res, err := s.transport(c, f).RoundTrip(req)
 	if err != nil {
 		return nil, err
 	}
@@ -178,9 +206,15 @@ func (s *Service) Refresh(ctx context.Context) error {
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		for _, p := range posts[:min(len(posts), feedPage)] {
-			p.Author = id // a friend can only post as themself
-			if _, have := s.posts[messageKey{id, p.ID}]; have || p.validate() != nil {
+		for _, p := range posts[:min(len(posts), feedPage+removedPage)] {
+			p.Author, p.Items = id, nil // a friend can only post as themself
+			known, have := s.posts[messageKey{id, p.ID}]
+			if p.Removed {
+				if !have || known.Removed {
+					continue
+				}
+				p = Post{ID: p.ID, Author: id, Time: known.Time, Removed: true}
+			} else if have || p.validate() != nil {
 				continue
 			}
 			if err := s.record(event{Post: &p}); err != nil {
