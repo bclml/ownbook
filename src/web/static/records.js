@@ -23,6 +23,10 @@ const recordKinds = {
     title: (r) => r.what, add: "Add one", start: () => ({ day: today() }), sum: ["cost", "km"], newest: "day",
     extra: (body, sums) => Number(body.info.rate) && sums.km ? `Driving at ${money(body.info.rate)} each: ${money(sums.km * Number(body.info.rate))}. Together: ${money(sums.cost + sums.km * Number(body.info.rate))}.` : "",
   },
+  places: {
+    fields: [["name", "Name", "text", "Campsite, trail head, water tap"], ["lat", "Latitude", "number"], ["lon", "Longitude", "number"], ["note", "Notes", "long"], ["item", "Photo", "item"]],
+    title: (r) => r.name, add: "Add a place", start: () => ({}), sorted: true, help: "They show under the map in Maps. Touch the map there to add one.",
+  },
   contacts: {
     fields: [["name", "Name", "text"], ["phone", "Phone", "tel"], ["email", "Email", "email"], ["address", "Address", "long"], ["birthday", "Birthday", "date"], ["work", "Work", "text"], ["note", "Notes", "long"]],
     title: (r) => r.name, add: "Add someone", start: () => ({}), sorted: true,

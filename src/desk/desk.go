@@ -39,7 +39,7 @@ const (
 )
 
 // kinds are the documents the page knows how to show.
-var kinds = []string{"text", "sheet", "slides", "list", "journal", "logbook", "warranties", "parts", "expenses", "contacts", "bill"}
+var kinds = []string{"text", "sheet", "slides", "list", "journal", "logbook", "warranties", "parts", "expenses", "contacts", "bill", "places"}
 
 // Paper is one document.
 type Paper struct {

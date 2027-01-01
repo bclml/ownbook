@@ -31,8 +31,8 @@ function goTo(hit) {
 
 async function runFind() {
   const words = $("#find-words").value.trim(), turn = ++findTurn;
-  const [mine, files, web] = await Promise.all([
-    words ? call("find", { words }) : [], words ? call("library?" + new URLSearchParams({ words, limit: 12 })) : { items: [] }, call("pages-find", { words }),
+  const [mine, files, web, inBooks] = await Promise.all([
+    words ? call("find", { words }) : [], words ? call("library?" + new URLSearchParams({ words, limit: 12 })) : { items: [] }, call("pages-find", { words }), words ? call("books-find", { words }) : [],
   ]);
   if (turn !== findTurn) return; // someone typed on
   $("#find-mine").replaceChildren(...mine.map((h) => {
@@ -42,8 +42,9 @@ async function runFind() {
   }));
   $("#find-files").replaceChildren(...files.items.map((item) => { const t = tile(item); t.onclick = () => openItem(item); return t; }));
   $("#find-web").replaceChildren(...web.map(foundPage));
-  for (const [box, all] of [["#find-mine-box", mine], ["#find-files-box", files.items], ["#find-web-box", web]]) $(box).hidden = !all.length;
-  $("#find-none").hidden = !words || mine.length + files.items.length + web.length > 0;
+  $("#find-books").replaceChildren(...inBooks.map((f) => el("li", {}, el("a", { href: `/api/book/${f.book}/${f.url.split("/").map(encodeURIComponent).join("/")}`, target: "_blank", textContent: f.title }), el("span", { className: "small", textContent: ` ${f.book}` }))));
+  for (const [box, all] of [["#find-books-box", inBooks], ["#find-mine-box", mine], ["#find-files-box", files.items], ["#find-web-box", web]]) $(box).hidden = !all.length;
+  $("#find-none").hidden = !words || mine.length + files.items.length + web.length + inBooks.length > 0;
   $("#find-friends").hidden = !words;
   $("#find-theirs").replaceChildren();
 }
@@ -69,7 +70,7 @@ async function loadFind() {
   form.elements.blocked.value = rules.blocked.join("\n");
   $("#window-box").hidden = !win?.found;
   if (win) $("#window-always").checked = win.always;
-  await runFind();
+  await Promise.all([runFind(), loadBooks()]);
 }
 onSubmit("#find-rules", async (form, v) => {
   await call("pages-rules-set", { off: !v.on, noCopy: !v.copies, room: Math.round(Number(v.room) * 2 ** 30), blocked: v.blocked.split("\n").map((l) => l.trim()).filter(Boolean) });

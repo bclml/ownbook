@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", find: "Search", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", gear: "Hardware", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", friends: "Friends", safe: "Backup", gear: "Hardware", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -109,6 +109,7 @@ function show(moved = true) {
   if (moved && room === "watch") attempt(null, loadWatch);
   if (moved && room === "desk" && !openPaper) attempt(null, loadDesk);
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
+  if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
   if (moved && room === "gear") attempt(null, loadGear);
   if (moved && room === "music") attempt(null, loadMusic);

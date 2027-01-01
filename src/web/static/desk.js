@@ -8,7 +8,7 @@
 const deskKinds = {
   text: ["Text", "document"], sheet: ["Sheet", "sheet"], slides: ["Slides", "slides"], list: ["Checklist", "checklist"],
   journal: ["Journal", "journal"], logbook: ["Maintenance log", "wrench"], warranties: ["Warranties and renewals", "calendar"],
-  parts: ["Spare parts and paint", "tag"], expenses: ["Expenses and mileage", "coins"], contacts: ["Contacts", "friends"], bill: ["Invoice or quote", "bill"],
+  parts: ["Spare parts and paint", "tag"], expenses: ["Expenses and mileage", "coins"], contacts: ["Contacts", "friends"], places: ["Places", "maps"], bill: ["Invoice or quote", "bill"],
 };
 const editors = {};
 const newID = () => crypto.randomUUID().slice(0, 13);

@@ -22,6 +22,8 @@
 <script src="stories.js" defer></script>
 <script src="gear.js" defer></script>
 <script src="find.js" defer></script>
+<script src="map.js" defer></script>
+<script src="mapui.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -69,6 +71,7 @@
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9 5.500 4h13L20 9M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M9 20v-5h6v5"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
   <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-maps" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
   <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></symbol>
 </svg>
 
@@ -557,14 +560,41 @@
     </form>
   </section>
 
+  <section id="maps">
+    <form id="map-find" class="row"><input name="words" type="search" placeholder="Town, street, place, or 49.28, -123.12" aria-label="Find a place" autocomplete="off" maxlength="200"><button>Find</button></form>
+    <ul id="map-found" class="plain"></ul>
+    <p id="map-none">There is no map on your box yet. Download the region you live in below. After that it needs no internet.</p>
+    <div id="map-box"><canvas id="map" tabindex="0" role="img" aria-label="Map. Move it with the arrow keys, and use plus and minus to zoom."></canvas>
+      <div id="map-tools"><button type="button" id="map-in" aria-label="Closer">+</button><button type="button" id="map-out" aria-label="Further away">−</button><button type="button" id="map-here">Me</button></div></div>
+    <p id="map-scale" class="small"></p>
+    <div class="desk-tools"><button type="button" id="map-ruler" aria-pressed="false">Measure</button> <button type="button" id="map-track">Show a track (GPX)</button><input type="file" id="map-track-file" accept=".gpx" hidden></div>
+    <p id="map-said" role="status"></p>
+    <div id="map-spot" hidden><p id="map-spot-at" class="small"></p><form id="map-save" class="row"><input id="map-spot-name" name="name" required maxlength="300" placeholder="Name of this place" aria-label="Name of this place"><button>Save this place</button><button type="button" id="map-spot-close" class="quiet">Close</button></form></div>
+    <div id="map-places"></div>
+    <h2>Maps on your box</h2>
+    <ul id="maps-list" class="plain orders"></ul>
+    <p id="maps-now" role="status"></p><button type="button" id="maps-stop" class="quiet" hidden>Stop</button>
+    <div id="maps-get">
+      <h3>Download a region</h3>
+      <p>Move the map until it shows the region you want. For the very first one, enter where you live, or start with a rough map of the whole world.</p>
+      <form id="maps-start"><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-85" max="85" placeholder="49.28"></label><label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" placeholder="-123.12"></label></div><button>Go there</button></form>
+      <form id="maps-form"><div class="fields"><label>Name of the map<input name="name" required maxlength="100" placeholder="Home"></label><label>Detail<select name="detail"><option value="15">Every street and building</option><option value="13">All roads</option><option value="10">Towns and main roads</option><option value="6">Rough, for the whole world</option></select></label></div><button class="go">Download what the map shows</button></form>
+      <p id="maps-folder" class="small"></p>
+    </div>
+  </section>
   <section id="find">
     <input id="find-words" type="search" placeholder="Search everything of yours" aria-label="Search everything of yours" autocomplete="off">
     <p id="find-none" hidden>Nothing was found. All words must be in it.</p>
     <div id="find-mine-box" hidden><h2>Documents, posts and messages</h2><ul id="find-mine" class="plain"></ul></div>
     <div id="find-files-box" hidden><h2>Files</h2><div id="find-files" class="tiles"></div></div>
+    <div id="find-books-box" hidden><h2>In your books</h2><ul id="find-books" class="plain"></ul></div>
     <div id="find-web-box" hidden><h2>Web pages</h2><ul id="find-web" class="plain orders"></ul></div>
     <button type="button" id="find-friends" hidden>Ask friends too</button> <span class="small">Friends' boxes see the words you ask for.</span>
     <ul id="find-theirs" class="plain orders"></ul>
+    <h2>Books for when there is no internet</h2>
+    <p>Wikipedia, first aid, repair guides and thousands of other books are free at <a href="https://library.kiwix.org" target="_blank" rel="noreferrer noopener">library.kiwix.org</a>. Download one there, and add it here. Search finds their articles by title.</p>
+    <ul id="books-list" class="plain orders"></ul>
+    <form id="books-add" class="row"><input name="path" required spellcheck="false" autocomplete="off" placeholder="Where the .zim file is on this computer" aria-label="Where the .zim file is on this computer"><button>Add</button></form><p id="books-folder" class="small"></p>
     <h2>Save a web page</h2>
     <form id="find-save" class="row"><input name="url" type="url" required maxlength="2000" placeholder="https://" aria-label="Address of the page"><button>Save</button></form>
     <div id="window-box" hidden>

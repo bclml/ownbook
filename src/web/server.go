@@ -15,11 +15,13 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/bclml/ownbook/src/books"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
+	"github.com/bclml/ownbook/src/maps"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/places"
 )
@@ -52,6 +54,8 @@ type Server struct {
 	machine     *machine.Machine // nil except on the Ownbook system
 	tools       Tools
 	window      window
+	maps        *maps.Shelf
+	books       *books.Shelf
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -92,6 +96,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.shop(mux)
 	s.music(mux)
 	s.pages(mux)
+	s.shelf(mux)
 	s.browsing(mux, s.readerHere)
 	s.watching(mux)
 	// On the computer a box runs on, only the person who runs it; from another

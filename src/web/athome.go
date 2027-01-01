@@ -30,6 +30,7 @@ func init() {
 		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file
 		music music-put music-drop music-friends music-play
 		find pages-find pages-seen pages-copy pages-save pages-set pages-forget pages-rules pages-rules-set pages-read
+		maps maps-find maps-count maps-fetch maps-stop maps-drop maps-tile books books-find
 		gear/find gear/judge`) {
 		fromHome["/api/"+name] = true
 	}
@@ -37,7 +38,7 @@ func init() {
 
 // device serves a linked computer, whose connection was already checked.
 func (s *Server) device(w http.ResponseWriter, r *http.Request) {
-	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
+	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && !strings.HasPrefix(r.URL.Path, bookPath) && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
 		answer(w, http.StatusForbidden, map[string]string{"error": "that only works on the computer the box runs on"})
 		return
 	}

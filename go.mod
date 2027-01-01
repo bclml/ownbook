@@ -3,6 +3,7 @@ module github.com/bclml/ownbook
 go 1.27.5
 
 require (
+	github.com/klauspost/compress v1.20.1
 	github.com/miekg/dns v1.1.73
 	github.com/slackhq/nebula v1.12.0
 	go.yaml.in/yaml/v3 v3.0.5
