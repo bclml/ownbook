@@ -2,7 +2,7 @@
 // The studio, for the creator. On a server it asks for the studio key. On a
 // box, the box already knows who is using it.
 let now, numbers;
-const base = "studio/";
+const base = location.pathname.startsWith("/studio/") ? "/api/channel/" : "studio/";
 const cents = (typed) => {
   const n = Number(String(typed).replace(",", "."));
   if (!Number.isFinite(n) || n < 0) throw new Error("Write the price as a number, such as 4.99.");

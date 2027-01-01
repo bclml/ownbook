@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bclml/ownbook/src/channel"
 	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
@@ -18,6 +19,7 @@ import (
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/voice"
+	"github.com/bclml/ownbook/src/watch"
 )
 
 const boxNumber = 1
@@ -68,7 +70,9 @@ type Box struct {
 	imported  *ImportResult
 	young     bool // new friends need approval
 
-	visit   *voice.Visit // the room this person is in
+	watch   *watch.Service
+	channel *channel.Channel // this person's own, if any
+	visit   *voice.Visit     // the room this person is in
 	shelf   shelf
 	servers map[string]*serverState // by folder
 	lookNow chan struct{}
@@ -136,6 +140,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}); err != nil {
 		return nil, err
 	}
+	if err = b.openChannel(); err != nil {
+		return nil, err
+	}
+	if b.watch, err = watch.Open(b.node, h.Path("watch"), lock, b.Channel); err != nil {
+		return nil, err
+	}
 	if err = b.serveHello(); err != nil {
 		return nil, err
 	}
@@ -158,6 +168,12 @@ func (b *Box) Close() error {
 	var errs []error
 	if b.hello != nil {
 		errs = append(errs, b.hello.Close())
+	}
+	if b.watch != nil {
+		errs = append(errs, b.watch.Close())
+	}
+	if c := b.Channel(); c != nil {
+		errs = append(errs, c.Close())
 	}
 	b.hangUp()
 	if b.voice != nil {

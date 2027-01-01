@@ -79,6 +79,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.uploads(mux)
 	s.machineActions(mux)
 	s.groups(mux)
+	s.watching(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {
@@ -147,7 +148,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Open your page with the link Ownbook printed when it started.", http.StatusUnauthorized)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
+	r.Body = http.MaxBytesReader(w, r.Body, limitFor(r.URL.Path))
 	if s.passOn(w, r) {
 		return
 	}

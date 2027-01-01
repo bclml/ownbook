@@ -100,6 +100,7 @@ function openItem(item) {
   if (item.albums?.length) facts.push("in " + item.albums.join(", "));
   $("#viewer-facts").textContent = facts.join(" · ");
   $("#viewer-share").hidden = !shareable(item);
+  $("#viewer-channel").hidden = item.kind !== "video";
   $("#viewer-save").href = fileAddress(item, true);
   const at = shelf.items.indexOf(item);
   $("#viewer-back").disabled = at <= 0;

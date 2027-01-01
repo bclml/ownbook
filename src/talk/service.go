@@ -171,6 +171,17 @@ func (s *Service) Publish(body string, media []Medium, items []string) (Post, er
 	return p, s.record(event{Post: &p})
 }
 
+// PublishLink posts a creator's video.
+func (s *Service) PublishLink(body string, link Link) (Post, error) {
+	p := Post{ID: rand.Text(), Author: s.me, Body: body, Time: time.Now().UTC(), Watch: &link}
+	if err := p.validate(); err != nil {
+		return Post{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return p, s.record(event{Post: &p})
+}
+
 // Retract takes a post back. Its photos and videos are gone for everyone at once, and
 // its words disappear from a friend's feed when their box next asks.
 func (s *Service) Retract(id string) error {

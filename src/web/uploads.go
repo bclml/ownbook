@@ -17,12 +17,18 @@ import (
 // Listings of very large folders need far more room than any other request.
 const maxListing = 256 << 20
 
+// maxStudioPart is a little more than the studio sends at once.
+const maxStudioPart = 16 << 20
+
 func limitFor(path string) int64 {
 	switch path {
 	case "/api/upload/piece":
 		return backup.PieceSize
 	case "/api/upload/finish":
 		return maxListing
+	}
+	if r, ok := strings.CutPrefix(path, studioPath); ok && r == "part" {
+		return maxStudioPart
 	}
 	return maxRequest
 }

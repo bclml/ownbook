@@ -64,6 +64,22 @@ func (m Medium) contentType() string {
 	return "image/jpeg"
 }
 
+// Link points to a video on a creator's public channel.
+type Link struct {
+	Channel string `json:"channel"` // its key, so the address alone can't fool anyone
+	Address string `json:"address"`
+	Video   string `json:"video"`
+	Title   string `json:"title"`
+	Name    string `json:"name"` // of the channel
+}
+
+func (l Link) validate() error {
+	if !strings.HasPrefix(l.Address, "https://") || len(l.Address) > 500 || len(l.Channel) != 64 || len(l.Video) > maxID {
+		return errors.New("bad link")
+	}
+	return errors.Join(checkText("the title", l.Title, maxSubject), checkText("the channel", l.Name, maxSubject))
+}
+
 // Post is a short feed entry.
 type Post struct {
 	ID     string    `json:"id"`
@@ -75,6 +91,8 @@ type Post struct {
 	Media []Medium `json:"media,omitempty"`
 	// Items are the author's own names for them. They never leave that box.
 	Items []string `json:"items,omitempty"`
+	// Watch is a creator's video that the author recommends.
+	Watch *Link `json:"watch,omitempty"`
 	// Removed means the author took the post back. Nothing else is left.
 	Removed bool `json:"removed,omitempty"`
 }
@@ -112,7 +130,12 @@ func (p Post) validate() error {
 	if err := checkMedia(p.Media); err != nil {
 		return err
 	}
-	if p.Body == "" && len(p.Media) > 0 {
+	if p.Watch != nil {
+		if err := p.Watch.validate(); err != nil {
+			return err
+		}
+	}
+	if p.Body == "" && (len(p.Media) > 0 || p.Watch != nil) {
 		return checkID(p.ID)
 	}
 	return errors.Join(checkID(p.ID), checkText("post", p.Body, maxPost))

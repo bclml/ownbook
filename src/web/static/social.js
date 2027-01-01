@@ -1,6 +1,6 @@
 "use strict";
 // News, chat, letters and friends.
-const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me" };
+const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share" };
 let openChat = null; // participants of the chat on screen
 
 const nameOf = (id) => id === page.me ? "You" : page.friends.find((f) => f.id === id)?.name ?? "Former friend";
@@ -30,6 +30,7 @@ function drawPost(p) {
   const body = el("div", { className: "grow" }, el("span", { className: "name" }, nameOf(p.author)), " ", when(p.time));
   if (p.body) body.append(el("p", { className: "text", textContent: p.body }));
   if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))));
+  if (p.watch) body.append(sharedFilm(p.watch));
   if (mine) {
     const remove = el("button", { type: "button", className: "quiet danger", textContent: "Delete" });
     remove.onclick = () => {

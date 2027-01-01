@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", groups: "Groups", letters: "Mail", watch: "Watch", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -102,6 +102,8 @@ function show(moved = true) {
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
     return link;
   }));
+  if (moved && room === "watch") attempt(null, loadWatch);
+  if (room !== "watch" && watchOpen) closeFilm();
   if (focused) $(`#menu a[href="${focused}"]`)?.focus();
   if (moved) scrollTo(0, 0);
 }

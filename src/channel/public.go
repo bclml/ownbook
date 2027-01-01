@@ -22,6 +22,15 @@ import (
 //go:embed site
 var site embed.FS
 
+// Site is the pages themselves: watch.js for viewers, studio.js for creators.
+func Site() http.Handler {
+	files, err := fs.Sub(site, "site")
+	if err != nil {
+		panic(err) // they are part of the program
+	}
+	return headers(http.FileServerFS(files))
+}
+
 const viewerCookie = "ownbook-viewer"
 
 // limiter slows down anyone who tries many things in a minute.
@@ -87,8 +96,7 @@ type nothing struct{}
 // Viewers answers everyone who watches: browsers, and other people's boxes.
 func (c *Channel) Viewers() http.Handler {
 	mux := http.NewServeMux()
-	files, _ := fs.Sub(site, "site")
-	mux.Handle("GET /", http.FileServerFS(files))
+	mux.Handle("GET /", Site())
 
 	signed := func(path, purpose string, make func(*http.Request) (any, error)) {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {

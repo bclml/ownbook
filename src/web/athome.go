@@ -20,14 +20,16 @@ func init() {
 		upload/ready upload/latest upload/piece upload/finish
 		helper invite join accept switches remove post unpost media send young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say
-		call call-decline voice-enter voice-leave voice-say voice-hear`) {
+		call call-decline voice-enter voice-leave voice-say voice-hear
+		watch-list watch-video watch-thumb watch-ad watch-seen watch-follow watch-open watch-page watch-code watch-report watch-share
+		watch-settings watch-unfollow watch-refresh watch-keep channel-start channel-add`) {
 		fromHome["/api/"+name] = true
 	}
 }
 
 // device serves a linked computer, whose connection was already checked.
 func (s *Server) device(w http.ResponseWriter, r *http.Request) {
-	if !fromHome[r.URL.Path] && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
+	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && (s.machine == nil || !fromHomeOnMachine[r.URL.Path]) {
 		answer(w, http.StatusForbidden, map[string]string{"error": "that only works on the computer the box runs on"})
 		return
 	}
