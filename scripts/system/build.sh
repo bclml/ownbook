@@ -22,7 +22,8 @@
 # in memory or in the fourth part.
 #
 # Needs: mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk grub-common grub-pc-bin
-# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin.
+# grub-efi-amd64-bin, and for i386 also grub-efi-ia32-bin squashfs-tools loadlin
+# arch-test.
 # For arm64 instead of grub: curl gpg
 set -euo pipefail
 # Nobody else sees what is mounted here. Otherwise a service that starts
@@ -40,6 +41,7 @@ case $arch in
 esac
 packages=$kernel$(grep -v '^#' "$here/packages" | sed 's/^/,/' | tr -d '\n')
 [ "$arch" = i386 ] || packages+=$(grep -v '^#' "$here/packages-big" | sed 's/^/,/' | tr -d '\n')
+[ "$arch" != arm64 ] || packages=$(sed 's/,[^,]*intel[^,]*//g' <<<"$packages") # no Pi has Intel graphics
 work=$(mktemp -d); loop=
 clean() { # the empty folder in /tmp is left behind
   if mountpoint -q "${work:?}/root"; then

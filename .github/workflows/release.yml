@@ -61,6 +61,7 @@ jobs:
       - name: Build
         working-directory: src/dos/agent
         run: |
+          export INCLUDE=$WATCOM/h # the files for DOS, not those for Linux
           wasm -q pkt.asm
           wcl -q -ms -0 -os -wx -we -bt=dos -fe=OBSYNC.EXE sync.c pkt.obj
           mkdir "$GITHUB_WORKSPACE/out"
@@ -93,7 +94,7 @@ jobs:
           go build -trimpath -ldflags "-s -w -X github.com/bclml/ownbook/src/update.Version=$version" -o ownbook ./src/cmd/ownbook
           sudo apt-get update -q
           more="grub-pc-bin grub-efi-amd64-bin grub2-common"
-          [ "$ARCH" != i386 ] || more="$more grub-efi-ia32-bin squashfs-tools loadlin"
+          [ "$ARCH" != i386 ] || more="$more grub-efi-ia32-bin squashfs-tools loadlin arch-test"
           [ "$ARCH" != arm64 ] || more="curl gpg"
           sudo apt-get install -qy --no-install-recommends mmdebstrap debian-archive-keyring dosfstools e2fsprogs fdisk $more
           sudo --preserve-env=ARCH scripts/system/build.sh ownbook stick.img
