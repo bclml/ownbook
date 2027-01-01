@@ -52,3 +52,9 @@ func ImportPrivate(data []byte) (*Identity, error) {
 func (id *Identity) BackupKey() ([]byte, error) {
 	return hkdf.Key(sha256.New, id.key.Seed(), nil, "ownbook backup key v1", 32)
 }
+
+// OnionSeed derives this person's private Tor address, so it stays the same
+// after they recover on another computer.
+func (id *Identity) OnionSeed() ([]byte, error) {
+	return hkdf.Key(sha256.New, id.key.Seed(), nil, "ownbook onion key v1", ed25519.SeedSize)
+}

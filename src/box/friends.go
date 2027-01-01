@@ -20,6 +20,7 @@ import (
 	"github.com/bclml/ownbook/src/mesh"
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/ownbook/src/tor"
 )
 
 const (
@@ -46,7 +47,7 @@ func (b *Box) card() (invite.Card, error) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return invite.Card{Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper}, nil
+	return invite.Card{Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper, Onion: b.onion}, nil
 }
 
 // connect applies a saved friend to the running network.
@@ -281,8 +282,8 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 		return card, err
 	}
 	endpoints := netinfo.Clean(card.Endpoints, identity.Overlay)
-	b.heardFrom(id, card.Time)
-	if b.nothingNew(id, endpoints, card.Helper) {
+	b.heardFrom(id, card)
+	if b.nothingNew(id, endpoints, card.Card) {
 		return card, nil
 	}
 	moved := false
@@ -292,6 +293,9 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 			return errors.New("no such friend")
 		}
 		f.Seen = time.Now().UTC()
+		if tor.ValidAddress(card.Onion) {
+			f.Card.Onion = card.Onion
+		}
 		if len(endpoints) > 0 && !slices.Equal(endpoints, f.Card.Endpoints) {
 			f.Card.Endpoints, moved = endpoints, true
 		}
@@ -307,22 +311,28 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 }
 
 // heardFrom stops older notes from undoing what a friend just said directly.
-func (b *Box) heardFrom(id string, at time.Time) {
+func (b *Box) heardFrom(id string, g greeting) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if f, ok := b.settings.Friends[id]; ok && at.After(f.Located) && time.Until(at) < maxNoteSkew {
-		f.Located = at
+	f, ok := b.settings.Friends[id]
+	if !ok {
+		return
+	}
+	b.met[id] = time.Now()
+	if g.Time.After(f.Located) && time.Until(g.Time) < maxNoteSkew {
+		f.Located = g.Time
 	}
 }
 
 // nothingNew avoids rewriting the settings on every hello, which would wear out
 // the memory cards small boxes run from.
-func (b *Box) nothingNew(id string, endpoints []string, helper bool) bool {
+func (b *Box) nothingNew(id string, endpoints []string, card invite.Card) bool {
 	const seenEvery = 10 * time.Minute
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	f, ok := b.settings.Friends[id]
-	return ok && time.Since(f.Seen) < seenEvery && helper == f.Card.Helper &&
+	return ok && time.Since(f.Seen) < seenEvery && card.Helper == f.Card.Helper &&
+		(card.Onion == "" || card.Onion == f.Card.Onion) &&
 		(len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints))
 }
 
@@ -344,6 +354,7 @@ func (b *Box) helloLoop(ctx context.Context) {
 				defer calling.Delete(address)
 				if err := b.greet(ctx, c); err != nil && ctx.Err() == nil {
 					b.log.Debug("could not greet a friend", "error", err)
+					b.lookFor(ctx, c)
 				}
 			})
 		}
@@ -354,6 +365,23 @@ func (b *Box) helloLoop(ctx context.Context) {
 		case <-b.greetNow:
 		}
 	}
+}
+
+// lookFor searches through Tor, without holding up further greetings.
+func (b *Box) lookFor(ctx context.Context, c identity.Contact) {
+	id, err := c.Fingerprint()
+	if err != nil {
+		return
+	}
+	onion, due := b.searchDue(id)
+	if !due {
+		return
+	}
+	b.loops.Go(func() {
+		if err := b.search(ctx, id, onion); err != nil && ctx.Err() == nil {
+			b.log.Debug("could not find a friend through Tor", "error", err)
+		}
+	})
 }
 
 func (b *Box) greet(ctx context.Context, c identity.Contact) error {

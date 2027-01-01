@@ -23,6 +23,7 @@ const boxNumber = 1
 type Options struct {
 	Listen string // UDP address for friends' boxes
 	STUN   string // service that reports this box's public address; empty to skip
+	Onions Onions // last way to find friends; nil to go without
 	Logger *slog.Logger
 	// Every is how often to exchange messages with friends.
 	Every time.Duration
@@ -36,6 +37,7 @@ type Box struct {
 	node  *mesh.Node
 	talk  *talk.Service
 	hello *http.Server
+	door  *http.Server // for friends who come through Tor
 	log   *slog.Logger
 
 	runningHelper bool
@@ -49,6 +51,9 @@ type Box struct {
 	settings  *settings
 	endpoints []string
 	outside   netip.AddrPort // as last reported from outside
+	onion     string
+	met       map[string]time.Time // last direct contact, by friend
+	searched  map[string]time.Time // last search through Tor, by friend
 	notes     map[string]note
 	busy      bool // a backup or restore is running
 }
@@ -71,7 +76,8 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}
 	b := &Box{
 		opts: opts, home: h, owner: id.Contact(), log: opts.Logger,
-		settings: s, notes: map[string]note{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
+		settings: s, notes: map[string]note{},
+		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	b.node, err = mesh.Start(mesh.Options{
 		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger,
@@ -101,6 +107,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err = b.serveHello(); err != nil {
 		return nil, err
 	}
+	if err = b.openDoor(id); err != nil {
+		return nil, err
+	}
 	b.findEndpoints(ctx)
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
@@ -116,7 +125,7 @@ func (b *Box) Close() error {
 	if b.hello != nil {
 		errs = append(errs, b.hello.Close())
 	}
-	errs = append(errs, b.node.Close())
+	errs = append(errs, b.closeDoor(), b.node.Close())
 	b.loops.Wait()
 	if b.talk != nil {
 		errs = append(errs, b.talk.Close())

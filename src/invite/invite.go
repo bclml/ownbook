@@ -30,6 +30,7 @@ type Card struct {
 	Contact   string   `json:"contact"`
 	Endpoints []string `json:"endpoints"`
 	Helper    bool     `json:"helper,omitempty"`
+	Onion     string   `json:"onion,omitempty"` // private Tor address, if the box has one
 }
 
 // Code is an invite, or the reply to one.

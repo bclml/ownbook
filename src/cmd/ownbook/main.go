@@ -36,7 +36,7 @@ type options struct {
 	home                                  home.Home
 	name, store, to, from, snapshot, path string
 	listen, web                           string
-	noBrowser                             bool
+	noBrowser, noTor                      bool
 	args                                  []string
 	in                                    io.Reader
 	out                                   io.Writer
@@ -77,6 +77,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.listen, "listen", "[::]:4747", "address for friends' boxes (run only)")
 	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
+	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
