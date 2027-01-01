@@ -237,7 +237,9 @@
     <div id="talk" hidden>
       <h2 id="talk-title"></h2><button type="button" id="talk-call" hidden>Call</button>
       <ol id="lines" class="plain"></ol>
-      <form id="say"><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
+      <div id="say-media" class="tiles"></div>
+      <p id="say-note" class="small" hidden>They can look at these, but not save or share them from Ownbook. Someone could still take a screenshot.</p>
+      <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
     </div>
     <p class="waiting small"></p>
   </section>

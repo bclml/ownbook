@@ -33,7 +33,7 @@ func (s *Service) serve() error {
 		pattern string
 		handler func(http.ResponseWriter, *http.Request, PersonID)
 	}{
-		{share.Messages, "POST /message", s.receiveMessage},
+		{share.Messages, "/", s.messageDoor},
 		{share.Feed, "GET /feed", s.sendFeed},
 		{share.Photos, "GET /media", s.sendMedia},
 	}
@@ -48,7 +48,7 @@ func (s *Service) serve() error {
 			Handler: mux, ReadTimeout: requestTimeout, WriteTimeout: requestTimeout,
 			IdleTimeout: time.Minute, MaxHeaderBytes: 8 << 10,
 		}
-		if r.feature == share.Photos {
+		if r.feature == share.Photos || r.feature == share.Messages {
 			server.WriteTimeout = 0 // long videos; steady sets its own limit
 		}
 		s.servers = append(s.servers, server)
@@ -74,13 +74,26 @@ func (s *Service) friendsOnly(f share.Feature, next func(http.ResponseWriter, *h
 	}
 }
 
+// messageDoor takes messages in, and shows the photos and videos of messages
+// this person sent.
+func (s *Service) messageDoor(w http.ResponseWriter, r *http.Request, from PersonID) {
+	switch r.Method + " " + r.URL.Path {
+	case "POST /message":
+		s.receiveMessage(w, r, from)
+	case "GET /media":
+		s.sendMessageMedia(w, r, from)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
 func (s *Service) receiveMessage(w http.ResponseWriter, r *http.Request, from PersonID) {
 	var m Message
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequestSize)).Decode(&m); err != nil {
 		http.Error(w, "unreadable message", http.StatusBadRequest)
 		return
 	}
-	m.From = from
+	m.From, m.Items = from, nil
 	if err := m.validate(); err != nil || !slices.Contains(m.To, s.me) {
 		http.Error(w, "message not accepted", http.StatusBadRequest)
 		return
@@ -171,6 +184,7 @@ func (s *Service) Deliver(ctx context.Context) error {
 	s.mu.Unlock()
 	return eachFriend(friends, func(id PersonID, c identity.Contact) error {
 		for _, m := range queues[id] {
+			m.Items = nil // names in this person's library are their own
 			body, err := json.Marshal(m)
 			if err != nil {
 				return err

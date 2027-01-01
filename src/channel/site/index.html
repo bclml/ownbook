@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ownbook channel</title>
+<link rel="stylesheet" href="site.css">
+<script src="common.js" defer></script>
+<script src="watch.js" defer></script>
+</head>
+<body>
+<p id="notice" role="status" hidden></p>
+<header><h1 id="name"></h1><p id="about" class="text"></p></header>
+<main>
+  <section id="player" hidden>
+    <button type="button" id="back" class="quiet">All videos</button>
+    <div id="screen"><video id="video" controls playsinline></video>
+      <div id="ad-bar" hidden><span id="ad-text"></span><a id="ad-link" target="_blank" rel="noopener noreferrer">Visit sponsor</a></div></div>
+    <div id="locked" hidden><p id="locked-why"></p><div id="locked-ways" class="row"></div></div>
+    <h2 id="title"></h2><p id="description" class="text"></p>
+    <details><summary>Report this video</summary><form id="report"><label for="why">What is wrong?</label><textarea id="why" name="why" required maxlength="2000"></textarea><button>Send report</button></form></details>
+  </section>
+  <section id="browse">
+    <p id="offer" class="box" hidden></p>
+    <div id="tiers" class="row"></div>
+    <label for="find" class="hidden-label">Search</label><input id="find" type="search" placeholder="Search">
+    <ul id="videos" class="grid"></ul>
+    <p id="none" hidden>No videos yet.</p>
+  </section>
+  <details id="account"><summary>Your access</summary>
+    <ul id="subs" class="plain"></ul>
+    <form id="ticket"><label for="ticket-code">Gift code</label><input id="ticket-code" name="code" required><button>Use code</button></form>
+    <p>There is no account or password here. This key is your access. Copy it to watch on another device, and keep it in case you clear your browser.</p>
+    <div class="row"><input id="secret" readonly aria-label="Your key"><button type="button" id="copy">Copy</button></div>
+    <form id="enter"><label for="enter-key">Key from another device</label><input id="enter-key" name="secret" required autocomplete="off"><button>Use this key</button></form>
+  </details>
+  <p class="small">The creator sees totals: views, how long videos are watched, and where people stop. They don't see what you watched.</p>
+</main>
+</body>
+</html>

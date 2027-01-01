@@ -118,10 +118,20 @@ func (s *Service) apply(e event) {
 // Send saves a message and queues it for each recipient. Call Deliver to send
 // it. It stays queued until the recipient's box confirms it.
 func (s *Service) Send(kind Kind, to []PersonID, subject, body string) (Message, error) {
-	m := Message{
-		ID: rand.Text(), Kind: kind, From: s.me, To: slices.Clone(to),
-		Subject: subject, Body: body, Sent: time.Now().UTC(),
+	return s.send(Message{Kind: kind, To: slices.Clone(to), Subject: subject, Body: body})
+}
+
+// SendMedia sends a chat message with photos and videos. They are only for
+// looking at, like those in posts.
+func (s *Service) SendMedia(to []PersonID, body string, media []Medium, items []string) (Message, error) {
+	if len(media) != len(items) {
+		return Message{}, errors.New("each photo or video needs a kind")
 	}
+	return s.send(Message{Kind: Chat, To: slices.Clone(to), Body: body, Media: media, Items: items})
+}
+
+func (s *Service) send(m Message) (Message, error) {
+	m.ID, m.From, m.Sent = rand.Text(), s.me, time.Now().UTC()
 	if err := m.validate(); err != nil {
 		return Message{}, err
 	}
@@ -129,7 +139,7 @@ func (s *Service) Send(kind Kind, to []PersonID, subject, body string) (Message,
 	if err != nil {
 		return Message{}, err
 	}
-	for _, id := range to {
+	for _, id := range m.To {
 		if _, ok := friends[id]; !ok {
 			return Message{}, errors.New("you can only write to friends")
 		}
@@ -137,6 +147,13 @@ func (s *Service) Send(kind Kind, to []PersonID, subject, body string) (Message,
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return m, s.record(event{Message: &m})
+}
+
+// MissedCall writes down that a friend rang and nobody answered.
+func (s *Service) MissedCall(from PersonID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.record(event{Message: &Message{ID: rand.Text(), Kind: Missed, From: from, To: []PersonID{s.me}, Sent: time.Now().UTC()}})
 }
 
 // Publish adds a post to this person's feed. Items are their own photos and
@@ -165,13 +182,14 @@ func (s *Service) Retract(id string) error {
 	return s.record(event{Post: &Post{ID: id, Author: s.me, Time: time.Now().UTC(), Removed: true}})
 }
 
-// Messages returns the messages of one kind, oldest first.
+// Messages returns the messages of one kind, oldest first. Chats include missed
+// calls.
 func (s *Service) Messages(kind Kind) []Message {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []Message{}
 	for _, m := range s.messages {
-		if m.Kind == kind {
+		if m.Kind == kind || kind == Chat && m.Kind == Missed {
 			out = append(out, m)
 		}
 	}

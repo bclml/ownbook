@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -42,6 +43,7 @@ const (
 	kindPeople = 0 // JSON list of Person
 	kindSound  = 1 // seat number, then Opus
 	kindAlive  = 2
+	kindNobody = 3 // the call was declined, or nobody answered
 )
 
 // Person is someone in a room.
@@ -94,7 +96,8 @@ type Service struct {
 	mu      sync.Mutex
 	rooms   map[string]*room                  // on this box
 	calls   map[string]map[talk.PersonID]bool // who may enter each call on this box
-	ringing map[string]Call                   // for this person, by room
+	missed  func(talk.PersonID)
+	ringing map[string]Call // for this person, by room
 }
 
 type room struct{ seats []*seat }
@@ -105,13 +108,14 @@ type seat struct {
 }
 
 // Open starts answering friends' boxes.
-func Open(node *mesh.Node, groups Rooms) (*Service, error) {
+// Missed is called for each call that stopped ringing unanswered.
+func Open(node *mesh.Node, groups Rooms, missed func(talk.PersonID)) (*Service, error) {
 	fp, err := node.Owner().Fingerprint()
 	if err != nil {
 		return nil, err
 	}
 	s := &Service{
-		node: node, me: talk.PersonID(fp), name: node.Owner().Name(), groups: groups,
+		node: node, me: talk.PersonID(fp), name: node.Owner().Name(), groups: groups, missed: missed,
 		rooms: map[string]*room{}, calls: map[string]map[talk.PersonID]bool{}, ringing: map[string]Call{},
 	}
 	s.ctx, s.stop = context.WithCancel(context.Background())
@@ -178,13 +182,19 @@ func (s *Service) visitor(c net.Conn, f share.Feature, who talk.PersonID, name s
 		if h.Stop {
 			if call, ok := s.ringing[h.Room]; ok && call.From == who {
 				delete(s.ringing, h.Room)
+				s.tasks.Go(func() { s.missed(who) })
 			}
 			if s.calls[h.Room][who] { // they declined
 				delete(s.calls[h.Room], who)
-				s.tell(s.rooms[h.key()])
+				if r := s.rooms[h.key()]; r != nil {
+					for _, o := range r.seats {
+						offer(o.out, []byte{kindNobody}, true)
+					}
+				}
 			}
 		} else if h.Room != "" && len(s.ringing) < 20 {
 			s.ringing[h.Room] = Call{From: who, Room: h.Room, At: time.Now()}
+			time.AfterFunc(ringFor, func() { s.unanswered(h.Room) })
 		}
 		return
 	}
@@ -419,13 +429,14 @@ func (s *Service) Decline(room string) error {
 func (s *Service) Ringing() []Call {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := []Call{}
-	for room, c := range s.ringing {
-		if time.Since(c.At) > ringFor {
-			delete(s.ringing, room)
-			continue
-		}
-		out = append(out, c)
+	return slices.AppendSeq([]Call{}, maps.Values(s.ringing))
+}
+
+func (s *Service) unanswered(room string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if call, ok := s.ringing[room]; ok && s.ctx.Err() == nil {
+		delete(s.ringing, room)
+		s.tasks.Go(func() { s.missed(call.From) })
 	}
-	return out
 }

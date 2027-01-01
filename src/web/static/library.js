@@ -122,6 +122,7 @@ $("#viewer").onkeydown = (event) => {
 };
 
 $("#viewer-share").onclick = () => attempt(null, async () => {
+  attachTo("post");
   attach(openedItem);
   $("#viewer").close();
   location.hash = "news";

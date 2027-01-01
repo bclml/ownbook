@@ -35,6 +35,9 @@ Or use the backup by itself:
   ownbook restore  -store DIR -to DIR [-snapshot ID] [-path PATH]
   ownbook recover  -store DIR                  get your identity back with the printed code
 
+For creators, on a server with its own web address:
+  ownbook channel -domain DOMAIN               run a public video channel
+
 Before changing the system of a NAS or another computer:
   ownbook old-disks                            keep an exact copy of its disks
   ownbook prepare  -to DIR                     get a USB stick with the Ownbook system ready
@@ -70,6 +73,9 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	}
 	if args[0] == "old-disks" {
 		return oldDisks(ctx, args[1:], in, out)
+	}
+	if args[0] == "channel" {
+		return runChannel(ctx, args[1:], out)
 	}
 	commands := map[string]func(context.Context, options) error{
 		"setup": setup, "backup": doBackup, "list": list, "copy": doCopy,

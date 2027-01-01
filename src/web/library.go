@@ -78,6 +78,9 @@ func (s *Server) library(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
+		if id := q.Get("message"); id != "" {
+			return b.Talk().ServeMessageMedia(w, r, talk.PersonID(q.Get("author")), id, n)
+		}
 		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
 	})
 	act(s, mux, "server-add", func(_ context.Context, b *box.Box, in box.Server) (none, error) {

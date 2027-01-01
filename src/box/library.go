@@ -162,6 +162,24 @@ type readCloser struct {
 
 // Publish posts to friends, with photos and videos from this person's library.
 func (b *Box) Publish(body string, items []string) (talk.Post, error) {
+	kinds, err := b.kindsOf(items)
+	if err != nil {
+		return talk.Post{}, err
+	}
+	return b.talk.Publish(strings.TrimSpace(body), kinds, items)
+}
+
+// SendMedia sends a chat message with photos and videos from the library.
+func (b *Box) SendMedia(to []talk.PersonID, body string, items []string) (talk.Message, error) {
+	kinds, err := b.kindsOf(items)
+	if err != nil {
+		return talk.Message{}, err
+	}
+	return b.talk.SendMedia(to, strings.TrimSpace(body), kinds, items)
+}
+
+// kindsOf also makes sure that each can be shown to friends.
+func (b *Box) kindsOf(items []string) ([]talk.Medium, error) {
 	kinds := []talk.Medium{}
 	for _, id := range items {
 		i, _, err := b.item(id)
@@ -172,11 +190,11 @@ func (b *Box) Publish(body string, items []string) (talk.Post, error) {
 			}
 		}
 		if err != nil {
-			return talk.Post{}, err
+			return nil, err
 		}
 		kinds = append(kinds, talk.Medium(i.Kind))
 	}
-	return b.talk.Publish(strings.TrimSpace(body), kinds, items)
+	return kinds, nil
 }
 
 // Import brings in an archive from another site.

@@ -29,7 +29,7 @@ type page struct {
 	Mail     []talk.Message  `json:"mail"`
 	Waiting  int             `json:"waiting"`
 	Groups   []groups.View   `json:"groups"`
-	Calls    []voice.Call    `json:"calls"` // ringing now
+	Calls    []voice.Call    `json:"calls"`  // ringing now
 	Remote   bool            `json:"remote"` // seen from a linked computer
 	Home     *homeStatus     `json:"home,omitempty"`
 	Machine  bool            `json:"machine"` // can change this machine
@@ -52,6 +52,7 @@ type letter struct {
 	To      []talk.PersonID `json:"to"`
 	Subject string          `json:"subject"`
 	Body    string          `json:"body"`
+	Items   []string        `json:"items"` // photos and videos for a chat
 }
 
 type restoreRequest struct {
@@ -147,7 +148,13 @@ func (s *Server) api(mux *http.ServeMux) {
 		return none{}, b.Talk().Retract(in.ID)
 	})
 	act(s, mux, "send", func(_ context.Context, b *box.Box, in letter) (talk.Message, error) {
-		m, err := b.Talk().Send(in.Kind, in.To, in.Subject, in.Body)
+		var m talk.Message
+		var err error
+		if len(in.Items) > 0 && in.Kind == talk.Chat {
+			m, err = b.SendMedia(in.To, in.Body, in.Items)
+		} else {
+			m, err = b.Talk().Send(in.Kind, in.To, in.Subject, in.Body)
+		}
 		if err == nil {
 			b.Wake()
 		}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your channel</title>
+<link rel="stylesheet" href="site.css">
+<script src="common.js" defer></script>
+<script src="studio.js" defer></script>
+</head>
+<body>
+<p id="notice" role="status" hidden></p>
+<header><h1 id="name">Your channel</h1><p id="where" class="small"></p></header>
+<form id="open" class="box" hidden><label for="key">Studio key</label><input id="key" name="key" type="password" required autocomplete="off"><button class="go">Open studio</button></form>
+<main id="studio" hidden>
+  <nav class="row"><a href="#videos">Videos</a><a href="#numbers">Statistics</a><a href="#money">Prices</a><a href="#codes">Codes</a><a href="#network">Networks</a></nav>
+  <section id="reports" class="box" hidden><h2>Reports</h2><ul id="report-list" class="plain"></ul></section>
+
+  <section id="videos">
+    <h2>Videos</h2>
+    <button type="button" class="go" id="add">Add a video</button>
+    <form id="edit" class="box" hidden>
+      <input type="hidden" name="id">
+      <div id="file-part"><label for="file">Video file (MP4 or WebM)</label><input id="file" type="file" accept="video/mp4,video/webm,video/quicktime"></div>
+      <label for="t">Title</label><input id="t" name="title" required maxlength="150">
+      <label for="d">Description</label><textarea id="d" name="about" maxlength="5000"></textarea>
+      <label for="access">Who can watch</label>
+      <select id="access" name="access"><option value="free">Everyone, free</option><option value="buy">People who buy it</option><option value="members">Subscribers</option><option value="either">Subscribers, or people who buy it</option></select>
+      <div id="price-part"><label for="price">Price</label><input id="price" name="price" inputmode="decimal" placeholder="4.99">
+        <label for="days">Days they can watch (0 for good)</label><input id="days" name="days" type="number" min="0" max="3650" value="0"></div>
+      <label class="check"><input type="checkbox" name="ads">Show my sponsors' ads before it</label>
+      <label class="check"><input type="checkbox" name="networks">Also for subscribers of my networks</label>
+      <label class="check"><input type="checkbox" name="hidden">Hide it for now</label>
+      <label for="spread">Viewers' boxes can help to send it</label>
+      <select id="spread" name="spread"><option value="free">Yes</option><option value="locked">Yes, but each viewer asks my channel first</option><option value="never">No</option></select>
+      <label for="keep">Longest a viewer's box keeps a copy, in days (0 for no limit)</label><input id="keep" name="keepDays" type="number" min="0" max="3650" value="0">
+      <details><summary>This is a sponsor's ad</summary><label for="sponsor">Sponsor</label><input id="sponsor" name="sponsor" maxlength="80"><label for="link">Their link</label><input id="link" name="link" type="url" placeholder="https://"></details>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <div class="row"><button class="go">Save</button><button type="button" id="edit-close" class="quiet">Close</button></div>
+    </form>
+    <ul id="list" class="plain"></ul>
+  </section>
+
+  <section id="numbers">
+    <h2>Statistics</h2>
+    <div id="totals" class="row"></div>
+    <label for="month">Month</label><select id="month"></select>
+    <h3>Videos</h3><div class="scroll"><table id="t-videos"></table></div>
+    <h3>Where people stop</h3><div id="stop"></div>
+    <h3>Ads</h3><div class="scroll"><table id="t-ads"></table></div>
+    <h3>Money</h3><div class="scroll"><table id="t-money"></table></div>
+    <p class="row"><a class="button" id="csv-videos">Videos (CSV)</a><a class="button" id="csv-money">Money (CSV)</a><a class="button" id="csv-ads">Ads (CSV)</a></p>
+    <p class="small">These are totals. They don't show what any one person watched. Viewers' devices report what they played, so a sponsor has only your word for the numbers.</p>
+  </section>
+
+  <section id="money">
+    <h2>Name and prices</h2>
+    <form id="settings">
+      <label for="s-name">Channel name</label><input id="s-name" name="name" required maxlength="80">
+      <label for="s-about">About</label><textarea id="s-about" name="about" maxlength="5000"></textarea>
+      <label for="s-currency">Currency</label><input id="s-currency" name="currency" required maxlength="3">
+      <label for="s-grace">Days of access after a failed payment</label><input id="s-grace" name="grace" type="number" min="0" max="30">
+      <h3>Monthly subscriptions</h3><ul id="tier-list" class="plain"></ul>
+      <div class="row"><button type="button" id="tier-add">Add a subscription</button><button class="go">Save</button></div>
+    </form>
+    <div id="pay-part"><h3>Payments</h3>
+      <p id="pay-state"></p>
+      <p class="small">Viewers pay on Stripe's own page, straight into your Stripe account. Ownbook takes nothing and never sees card numbers. Stripe charges its own fees, and taxes and refunds are up to you. Anyone with this key can use your Stripe account, so make a restricted key that can only write Checkout Sessions and Subscriptions, and read Invoices.</p>
+      <form id="stripe"><label for="stripe-key">Stripe key</label><input id="stripe-key" name="key" type="password" autocomplete="off"><button>Save key</button></form></div>
+  </section>
+
+  <section id="codes">
+    <h2>QR codes</h2>
+    <p>Put one on a video, a poster or a website. Anyone can use it, and you see how many people each one brought.</p>
+    <form id="code" class="box"><label for="c-label">Name, such as "Concert poster"</label><input id="c-label" name="label" required maxlength="80">
+      <div class="row"><div><label for="c-discount">Discount (%)</label><input id="c-discount" name="discount" type="number" min="0" max="90" value="0"></div>
+      <div><label for="c-trial">Free days</label><input id="c-trial" name="trial" type="number" min="0" max="365" value="0"></div>
+      <div><label for="c-limit">Most buyers (0 for no limit)</label><input id="c-limit" name="limit" type="number" min="0" value="0"></div>
+      <div><label for="c-until">Last day</label><input id="c-until" name="until" type="date"></div></div><button class="go">Make code</button></form>
+    <ul id="code-list" class="plain"></ul>
+    <h2>Gift codes</h2>
+    <p>For one person, as a present or when they paid you some other way.</p>
+    <form id="gift" class="box"><label for="g-what">For</label><select id="g-what" name="what" required></select><label for="g-days">Days (0 for good)</label><input id="g-days" name="days" type="number" min="0" max="3650" value="0"><label for="g-note">Note for yourself</label><input id="g-note" name="note" maxlength="200"><button class="go">Make gift code</button></form>
+    <ul id="gift-list" class="plain"></ul>
+  </section>
+
+  <section id="network">
+    <h2>Networks you are in</h2>
+    <p>Several creators can offer one subscription together. You keep your own channel, prices, files and statistics, and can leave at any time.</p>
+    <ul id="joined" class="plain"></ul>
+    <form id="join"><label for="j-url">The network's address</label><input id="j-url" name="url" type="url" required placeholder="https://"><button>Join a network</button></form>
+    <h2>Make this a network</h2>
+    <p>Add other creators' channels. Their videos appear on your page, and your subscribers can watch them.</p>
+    <ul id="members" class="plain"></ul>
+    <form id="member"><label for="m-url">A creator's channel</label><input id="m-url" name="url" type="url" required placeholder="https://"><button>Add a channel</button></form>
+    <div id="split-part" hidden><h3>Dividing the income</h3><p id="split-now"></p>
+      <form id="split"><label for="by-time">Percentage by time watched (the rest is shared equally)</label><input id="by-time" name="byTime" type="number" min="0" max="100" required><button>Propose to members</button></form>
+      <div id="shares"></div><p class="small">Ownbook shows what each creator is owed. You pay them yourself.</p></div>
+  </section>
+</main>
+</body>
+</html>

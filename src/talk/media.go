@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -33,15 +34,41 @@ func (s *Service) serveOwn(w http.ResponseWriter, r *http.Request, post string, 
 	s.mu.Lock()
 	p := s.posts[messageKey{s.me, post}]
 	s.mu.Unlock()
-	if p.Removed || n < 0 || n >= len(p.Items) || len(p.Items) != len(p.Media) {
+	if p.Removed {
 		return errors.New("no such photo or video")
 	}
-	content, err := s.library(p.Items[n])
+	return s.show(w, r, p.Media, p.Items, n)
+}
+
+// sendMessageMedia only answers the people the message was sent to.
+func (s *Service) sendMessageMedia(w http.ResponseWriter, r *http.Request, from PersonID) {
+	m, ok := s.message(s.me, r.URL.Query().Get("message"))
+	n, err := strconv.Atoi(r.URL.Query().Get("n"))
+	if err != nil || !ok || !slices.Contains(m.To, from) || s.show(w, r, m.Media, m.Items, n) != nil {
+		http.Error(w, "not available", http.StatusNotFound)
+	}
+}
+
+func (s *Service) message(from PersonID, id string) (Message, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := slices.IndexFunc(s.messages, func(m Message) bool { return m.From == from && m.ID == id })
+	if i < 0 {
+		return Message{}, false
+	}
+	return s.messages[i], true
+}
+
+func (s *Service) show(w http.ResponseWriter, r *http.Request, media []Medium, items []string, n int) error {
+	if n < 0 || n >= len(items) || len(items) != len(media) {
+		return errors.New("no such photo or video")
+	}
+	content, err := s.library(items[n])
 	if err != nil {
 		return err
 	}
 	defer content.Close()
-	w.Header().Set("Content-Type", p.Media[n].contentType())
+	w.Header().Set("Content-Type", media[n].contentType())
 	http.ServeContent(steady{w}, r, "", time.Time{}, content)
 	return nil
 }
@@ -66,6 +93,23 @@ func (s *Service) ServeMedia(w http.ResponseWriter, r *http.Request, author Pers
 	if p.Removed || n < 0 || n >= len(p.Media) {
 		return errors.New("no such photo or video")
 	}
+	return s.fetch(w, r, author, share.Photos, url.Values{"post": {post}, "n": {strconv.Itoa(n)}}, p.Media[n])
+}
+
+// ServeMessageMedia shows a photo or video from a chat message.
+func (s *Service) ServeMessageMedia(w http.ResponseWriter, r *http.Request, from PersonID, id string, n int) error {
+	m, ok := s.message(from, id)
+	if !ok || n < 0 || n >= len(m.Media) {
+		return errors.New("no such photo or video")
+	}
+	if from == s.me {
+		return s.show(w, r, m.Media, m.Items, n)
+	}
+	return s.fetch(w, r, from, share.Messages, url.Values{"message": {id}, "n": {strconv.Itoa(n)}}, m.Media[n])
+}
+
+// fetch passes on a photo or video from its author's box.
+func (s *Service) fetch(w http.ResponseWriter, r *http.Request, author PersonID, f share.Feature, query url.Values, kind Medium) error {
 	friends, err := s.friends()
 	if err != nil {
 		return err
@@ -76,7 +120,6 @@ func (s *Service) ServeMedia(w http.ResponseWriter, r *http.Request, author Pers
 	}
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	query := url.Values{"post": {post}, "n": {strconv.Itoa(n)}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://box/media?"+query.Encode(), nil)
 	if err != nil {
 		return err
@@ -84,7 +127,7 @@ func (s *Service) ServeMedia(w http.ResponseWriter, r *http.Request, author Pers
 	if part := r.Header.Get("Range"); part != "" {
 		req.Header.Set("Range", part)
 	}
-	res, err := s.transport(c, share.Photos).RoundTrip(req)
+	res, err := s.transport(c, f).RoundTrip(req)
 	if err != nil {
 		return errors.New("your friend's box can't be reached right now")
 	}
@@ -99,7 +142,7 @@ func (s *Service) ServeMedia(w http.ResponseWriter, r *http.Request, author Pers
 			w.Header().Set(name, v)
 		}
 	}
-	w.Header().Set("Content-Type", p.Media[n].contentType())
+	w.Header().Set("Content-Type", kind.contentType())
 	w.WriteHeader(res.StatusCode)
 	quiet := time.AfterFunc(stalled, cancel)
 	defer quiet.Stop()

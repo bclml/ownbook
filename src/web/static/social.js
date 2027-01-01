@@ -43,10 +43,10 @@ function drawPost(p) {
 // onlyToLookAt shows a friend's photo or video without any way to save or share
 // it. It comes from the friend's own box each time.
 function onlyToLookAt(p, kind, n) {
-  const src = "/api/media?" + new URLSearchParams({ author: p.author, post: p.id, n });
+  const src = "/api/media?" + new URLSearchParams(p.from ? { author: p.from, message: p.id, n } : { author: p.author, post: p.id, n });
   const node = kind === "video"
     ? el("video", { src, controls: true, preload: "metadata", disablePictureInPicture: true, disableRemotePlayback: true })
-    : el("img", { src, loading: "lazy", alt: `Photo from ${nameOf(p.author)}`, draggable: false });
+    : el("img", { src, loading: "lazy", alt: `Photo from ${nameOf(p.author ?? p.from)}`, draggable: false });
   if (kind === "video") node.setAttribute("controlslist", "nodownload noremoteplayback");
   node.oncontextmenu = (event) => event.preventDefault();
   node.onerror = () => {
@@ -57,27 +57,35 @@ function onlyToLookAt(p, kind, n) {
   return node;
 }
 
-// Photos and videos chosen for the next post.
+// Photos and videos chosen for the next post, or for the next chat message.
 let attached = [];
+let attachingTo = "post";
+function attachTo(where) {
+  if (where === attachingTo) return;
+  attached = [];
+  drawAttached();
+  attachingTo = where;
+}
 function drawAttached() {
-  $("#post-media").replaceChildren(...attached.map((item) => {
+  $(`#${attachingTo}-media`).replaceChildren(...attached.map((item) => {
     const t = tile(item);
     t.title = "Remove " + item.name;
     t.setAttribute("aria-label", t.title);
     t.onclick = () => { attached = attached.filter((i) => i !== item); drawAttached(); };
     return t;
   }));
-  $("#post-note").hidden = !attached.length;
-  $("#post-body").required = !attached.length;
+  $(`#${attachingTo}-note`).hidden = !attached.length;
+  $(`#${attachingTo}-body`).required = !attached.length;
 }
 const shareable = (item) => item.kind === "photo" || item.kind === "video";
 function attach(item) {
   if (attached.some((i) => i.id === item.id)) return;
-  if (attached.length >= 10) throw new Error("A post can have up to 10 photos and videos.");
+  if (attached.length >= 10) throw new Error("You can add up to 10 photos and videos.");
   attached.push(item);
   drawAttached();
 }
-$("#post-add").onclick = (event) => attempt(event.target, async () => {
+for (const where of ["post", "say"]) $(`#${where}-add`).onclick = (event) => attempt(event.target, async () => {
+  attachTo(where);
   const [photos, videos] = await Promise.all(["photo", "video"].map((kind) => call("library?" + new URLSearchParams({ kind, limit: 60 }))));
   const items = [...photos.items, ...videos.items].sort((a, b) => b.date.localeCompare(a.date));
   $("#picker-empty").hidden = items.length > 0;
@@ -101,6 +109,17 @@ function drawPeople(root) {
   root.replaceChildren(...page.friends.map((f) =>
     el("label", {}, el("input", { type: "checkbox", name: "to", value: f.id, checked: picked.includes(f.id) }), faceOf(f.id), f.name)));
   if (!page.friends.length) root.append(el("a", { href: "#friends", textContent: "Add a friend first" }));
+}
+
+const lineNodes = new Map();
+function drawLine(m) {
+  if (m.kind === "missed") return el("li", {}, el("p", { className: "text", textContent: `Missed call from ${nameOf(m.from)}` }), when(m.sent));
+  const line = el("li", { className: m.from === page.me ? "mine" : "" },
+    m.to.length > 1 && m.from !== page.me ? el("span", { className: "name" }, nameOf(m.from)) : "");
+  if (m.body) line.append(el("p", { className: "text", textContent: m.body }));
+  if (m.media?.length) line.append(el("div", { className: "seen" }, ...m.media.map((kind, n) => onlyToLookAt(m, kind, n))));
+  line.append(when(m.sent));
+  return line;
 }
 
 // drawChats groups messages by who takes part. There is no separate record of
@@ -128,11 +147,16 @@ function drawChats() {
   $("#talk-call").hidden = openChat?.length !== 2;
   $("#talk-call").onclick = (event) => attempt(event.target, () => callFriend(others(openChat)[0]));
   const list = $("#lines");
-  list.replaceChildren(...(openChat ? page.chat.filter((m) => participants(m).join() === openChat.join()) : []).map((m) =>
-    el("li", { className: m.from === page.me ? "mine" : "" },
-      openChat.length > 2 && m.from !== page.me ? el("span", { className: "name" }, nameOf(m.from)) : "",
-      el("p", { className: "text", textContent: m.body }), when(m.sent))));
-  list.scrollTop = list.scrollHeight;
+  // Lines stay in place, like posts, so photos are not fetched again.
+  const nodes = (openChat ? page.chat.filter((m) => participants(m).join() === openChat.join()) : []).map((m) => {
+    const key = m.from + m.id;
+    if (!lineNodes.has(key)) lineNodes.set(key, drawLine(m));
+    return lineNodes.get(key);
+  });
+  if (nodes.length !== list.children.length || nodes.some((node, i) => list.children[i] !== node)) {
+    list.replaceChildren(...nodes);
+    list.scrollTop = list.scrollHeight;
+  }
   for (const line of document.querySelectorAll(".waiting")) {
     line.textContent = page.waiting ? `${page.waiting} not delivered yet. They'll arrive when your friends' boxes can be reached.` : "";
   }
@@ -206,6 +230,7 @@ function drawFriends() {
 }
 
 onSubmit("#post", async (form, { body }) => {
+  attachTo("post");
   await call("post", { body, items: attached.map((i) => i.id) });
   form.reset();
   attached = [];
@@ -213,8 +238,10 @@ onSubmit("#post", async (form, { body }) => {
   await refresh();
 });
 onSubmit("#say", async (form, { body }) => {
-  await call("send", { kind: "chat", to: others(openChat), body });
+  const items = attachingTo === "say" ? attached.map((i) => i.id) : [];
+  await call("send", { kind: "chat", to: others(openChat), body, items });
   form.reset();
+  if (items.length) { attached = []; drawAttached(); }
   await refresh();
 });
 $("#say-body").onkeydown = (event) => {

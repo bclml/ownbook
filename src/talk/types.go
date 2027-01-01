@@ -19,6 +19,9 @@ type Kind string
 const (
 	Chat Kind = "chat"
 	Mail Kind = "mail"
+	// Missed is a call nobody answered. A box only ever writes it down for
+	// itself: it is never sent or accepted.
+	Missed Kind = "missed"
 )
 
 const (
@@ -40,6 +43,10 @@ type Message struct {
 	Subject string     `json:"subject,omitempty"`
 	Body    string     `json:"body"`
 	Sent    time.Time  `json:"sent"`
+	// Media and Items work as in a Post: the others look at them on the
+	// sender's box.
+	Media []Medium `json:"media,omitempty"`
+	Items []string `json:"items,omitempty"`
 }
 
 // Medium is a photo or a video.
@@ -91,12 +98,19 @@ func checkID(id string) error {
 	return nil
 }
 
-func (p Post) validate() error {
-	if len(p.Media) > maxMedia {
-		return fmt.Errorf("a post can have up to %d photos and videos", maxMedia)
+func checkMedia(media []Medium) error {
+	if len(media) > maxMedia {
+		return fmt.Errorf("you can add up to %d photos and videos", maxMedia)
 	}
-	if slices.ContainsFunc(p.Media, func(m Medium) bool { return m != Photo && m != Video }) {
+	if slices.ContainsFunc(media, func(m Medium) bool { return m != Photo && m != Video }) {
 		return errors.New("only photos and videos can be added")
+	}
+	return nil
+}
+
+func (p Post) validate() error {
+	if err := checkMedia(p.Media); err != nil {
+		return err
 	}
 	if p.Body == "" && len(p.Media) > 0 {
 		return checkID(p.ID)
@@ -123,8 +137,14 @@ func (m Message) validate() error {
 		if m.Subject != "" {
 			return errors.New("chat messages have no subject")
 		}
+		if err := checkMedia(m.Media); err != nil || m.Body == "" && len(m.Media) > 0 {
+			return err
+		}
 		return checkText("message", m.Body, maxChat)
 	case Mail:
+		if len(m.Media) > 0 {
+			return errors.New("photos and videos go in a chat")
+		}
 		return errors.Join(checkText("subject", m.Subject, maxSubject), checkText("mail", m.Body, maxMail))
 	}
 	return fmt.Errorf("unknown kind %q", string(m.Kind))

@@ -126,6 +126,9 @@ async function enterRoom(group, channel, title) {
         room.people = people;
         for (const [seat, s] of speakers) if (!people.some((p) => p.seat === seat)) { s.close(); speakers.delete(seat); }
         drawRoom();
+      } else if (piece[0] === 3) {
+        notice("They didn't answer.");
+        room.close();
       } else if (piece[0] === 1 && piece.length > 2) {
         speakerFor(piece[1]).play(piece.slice(2));
         room.people.find((p) => p.seat === piece[1])?.talked?.();

@@ -129,7 +129,11 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.groups, err = groups.Open(b.node, h.Path(home.GroupsFile), lock, b.Wake); err != nil {
 		return nil, err
 	}
-	if b.voice, err = voice.Open(b.node, b.groups); err != nil {
+	if b.voice, err = voice.Open(b.node, b.groups, func(from talk.PersonID) {
+		if err := b.talk.MissedCall(from); err != nil {
+			b.log.Error("could not note a missed call", "error", err)
+		}
+	}); err != nil {
 		return nil, err
 	}
 	if err = b.serveHello(); err != nil {
