@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -152,6 +153,12 @@ func Clean(address string) string {
 	}
 	if private.MatchString(u.Hostname()) || private.MatchString(u.Path) {
 		return ""
+	}
+	// Routers, cameras and other things at home are nobody's reading.
+	if at, err := netip.ParseAddr(u.Hostname()); err == nil || strings.HasSuffix(strings.ToLower(u.Hostname()), ".local") || strings.HasSuffix(strings.ToLower(u.Hostname()), ".lan") {
+		if err != nil || !at.IsGlobalUnicast() || at.IsPrivate() {
+			return ""
+		}
 	}
 	q := u.Query()
 	for key := range q {

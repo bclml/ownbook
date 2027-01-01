@@ -174,6 +174,9 @@ func (d *Doc) walk(v any, from dict, seen map[int]bool, depth int) {
 		}
 		return
 	}
+	if kind, ok := p["Type"].(name); ok && kind != "Page" {
+		return // a damaged file can point anywhere
+	}
 	full := dict{}
 	for k, v := range p {
 		full[k] = v

@@ -124,7 +124,7 @@ func Open(node *mesh.Node, path, dir string, lock store.Lock) (*Service, error) 
 	// Friends who may see the number ask for it here. All others don't even
 	// reach this door.
 	s.door = between.NewDoor(node, share.PhoneNumber)
-	between.On(s.door, "number", func(context.Context, between.Who, struct{}) (string, error) {
+	between.On(s.door, "/number", func(context.Context, between.Who, struct{}) (string, error) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		return s.state.Account.Number, nil
@@ -160,7 +160,7 @@ func (s *Service) Number(ctx context.Context, friend string) (string, error) {
 		return "", err
 	}
 	var out string
-	_, err = between.Ask(ctx, s.node, c, share.PhoneNumber, "number", struct{}{}, &out)
+	_, err = between.Ask(ctx, s.node, c, share.PhoneNumber, "/number", struct{}{}, &out)
 	return clip(out, 40), err
 }
 

@@ -120,6 +120,8 @@ func (k *Keeper) reserve(dir string, limit, size int64) error {
 	return nil
 }
 
+var errNotThere = errors.New("that file isn't there")
+
 var errFull = errors.New("the room your friend offered is full")
 
 func (k *Keeper) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -271,6 +273,8 @@ func (f Friend) ask(ctx context.Context, method, path string, query url.Values, 
 	}
 	res.Body.Close()
 	switch res.StatusCode {
+	case http.StatusNotFound:
+		return nil, errNotThere
 	case http.StatusForbidden:
 		return nil, errors.New("your friend has not offered you room yet")
 	case http.StatusInsufficientStorage:
@@ -394,15 +398,17 @@ func (f Friend) Fetch(ctx context.Context, dir string, each func(done, all int))
 	if err != nil {
 		return err
 	}
-	if len(todo) == 0 {
-		return errors.New("your friend has no copy of your backup")
-	}
 	slices.Reverse(todo) // content first
 	todo = append(todo, changing...)
 	for i, name := range todo {
 		to := filepath.Join(dir, filepath.FromSlash(name))
 		if _, err := os.Stat(to); err != nil || slices.Contains(changing, name) {
-			if err := f.get(ctx, name, to); err != nil && !slices.Contains(changing[:2], name) {
+			err := f.get(ctx, name, to)
+			switch {
+			case errors.Is(err, errNotThere) && name == changing[2]:
+				return errors.New("there is no copy of your backup")
+			case errors.Is(err, errNotThere) && slices.Contains(changing[:2], name): // an older backup may not have it
+			case err != nil:
 				return err
 			}
 		}

@@ -36,7 +36,6 @@ import (
 // someone asks for it.
 
 const (
-	browserPort   = 4752
 	browserFile   = "browser.pem"
 	browserCookie = "__Host-ownbook-device"
 	browserPrefix = "browser:"
@@ -95,9 +94,9 @@ func (d *Door) browserListen() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	port := uint16(browserPort)
-	if at.Port() == 0 {
-		port = 0
+	port := at.Port()
+	if port != 0 {
+		port++ // the one next to the door for computers
 	}
 	return netip.AddrPortFrom(at.Addr(), port).String(), nil
 }
