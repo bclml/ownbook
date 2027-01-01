@@ -13,7 +13,7 @@ if [ -e /run/ownbook-dos ]; then
   if [ ! -e "$folder/DATA.IMG" ]; then
     free=$(df --output=avail -m "$folder" | tail -1)
     size=$((free - 200)); most=4000
-    [ "$(blkid -s VERSION -o value "$(findmnt --noheadings --output SOURCE /run/ownbook/dos)")" = FAT32 ] || most=2000
+    [ "$(blkid -p -s VERSION -o value "$(findmnt --noheadings --output SOURCE /run/ownbook/dos)")" = FAT32 ] || most=2000
     [ "$size" -le "$most" ] || size=$most
     [ "$size" -ge 300 ] || { echo "Ownbook needs 500 MB free on the DOS drive."; exit 1; }
     echo "Making room for Ownbook on the DOS drive. This takes a few minutes."

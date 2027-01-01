@@ -76,4 +76,6 @@ finally:
     pull_the_plug(machine)
     computer.program.terminate()
     computer.program.wait(30)
+size = int(re.search(r"DATA *IMG +([0-9 ]+?) +[0-9]{4}-", run("mdir", "-i", partition, "::OWNBOOK", stdout=subprocess.PIPE, text=True).stdout)[1].replace(" ", ""))
+check("it took the room that FAT32 allows", size > 2500 << 20)
 check("the files of DOS are as they were", run("mcopy", "-i", partition, "::LETTER.TXT", "-", stdout=subprocess.PIPE).stdout == letter)

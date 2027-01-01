@@ -442,8 +442,9 @@ Each part has one of these states:
 | Archives from other sites | Made-up archives only |
 | Online storage and posting to other sites | Imitations only |
 | Creator channels, earning, statistics, networks, spreading videos | Automatic tests; payments with an imitation of Stripe |
-| The Ownbook system for a NAS | Pretend disks in an emulator; a real NAS **needs the real thing** |
-| Raspberry Pi image, DOS disk | Built; **need the real thing** |
+| The Ownbook system for a NAS | A virtual NAS with RAID goes through all of it on every change: copy, look inside, replace, restart, files back; a real NAS **needs the real thing** |
+| DOS: backing up, and starting the system | On virtual computers with FreeDOS, on every change; a real one **needs the real thing** |
+| Raspberry Pi image | Built, never started; **needs the real thing** |
 | The Android app | Setup, backup, linking to a box and making room were used by hand on an emulator; a real phone **needs the real thing** |
 | Documents, sheets, slides, records, PDF, shop, music, podcasts, search, maps and books | Automatic tests, with small made-up maps and books |
 | Ordinary phone numbers | Imitation phone company only |
