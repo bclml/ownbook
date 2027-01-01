@@ -28,6 +28,25 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 
 Group chats and voice calls (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
 
+### One box, several people
+
+A box can serve a family, a couple or roommates. Everyone on it has their own section.
+
+- **Separate by default:** each person has their own identity, sign-in, friends, switches, messages, photos and encrypted backups. People on the same box are not friends automatically, and see nothing of each other's unless they share it.
+- **Shared on purpose:** a household can also have shared albums, folders and a group chat, with members chosen by the people in them.
+- **Using it from any device:** each person signs in from their own phone or computer on the home network, over an encrypted connection.
+- **The person who runs the box** can add people, set storage limits and remove a section, but the app gives them no way to read anyone else's. Each section is locked with its owner's password. Someone who controls the computer could still tamper with Ownbook itself, so people should only join a box run by someone they trust. The app says this when they join.
+- **Forgotten passwords** are reset with that person's own recovery code, not by whoever runs the box.
+- **Children's sections** can have a parent who manages friends and switches. The child can see that this is on.
+
+**Moving out**
+- Anyone can take their whole section at any time, without asking: identity, friends, messages, posts, photos, settings and every backup version.
+- They can move it straight to another box, or save it to a drive and load it later. It is encrypted with their own recovery code.
+- Friends notice nothing and add nobody again, because the identity stays the same.
+- The old section stops working once the new box confirms that everything arrived. It is then deleted only when its owner says so. Two boxes must never run the same identity at once.
+- Shared albums stay with the household, and the person leaving can take a copy of any they belong to.
+- If the person running the box removes someone, that person first gets a fair period to take their section with them.
+
 ## 3. Trust and networking
 
 - **Everyone signs only their own devices.** v12 had each box signing certificates for its friends, which would need one certificate and one network per friend. Now a box trusts a friend's signing authority and keeps the switches as local rules.
@@ -157,9 +176,10 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 3. **Feed, messages and mail between boxes** (core done)
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
-6. **Opening a router port automatically,** then a test between two real homes
-7. **Photos and the Android app**
-8. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
-9. **Two-family trial**
-10. **Voice calls and group chats**
-11. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks
+6. **Several people on one box:** separate sections, sign-in from other devices at home, and moving out
+7. **Opening a router port automatically,** then a test between two real homes
+8. **Photos and the Android app**
+9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
+10. **Two-family trial**
+11. **Voice calls and group chats**
+12. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks
