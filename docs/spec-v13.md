@@ -19,9 +19,9 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 - Recovery by printed code, then by trusted friends
 - Moving to a new box without re-adding anyone
 
-**Parked until the goal is met:** NAS firmware, flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, VoIP, Shop, operator sponsor cards, and an iPhone app.
+**Parked until the goal is met:** NAS firmware, flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
 
-Group rooms (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
+Group chats and voice calls (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
 
 ## 3. Trust and networking
 
@@ -100,15 +100,19 @@ The private network is not used for public channels. It keeps rules for every pe
 - App stores restrict how apps sell digital content. Payment on the web avoids most of this, but the rules must be checked before store release.
 - Public channels need reporting, takedown and blocking tools before launch.
 
-## 7. Group rooms, with IRC support
+## 7. Messaging and voice calls
 
-- Rooms are group chats with the familiar IRC features: channels, topics, operators, kick and ban, and `/me`.
-- One person's box hosts each room. Rooms get their own switch per friend.
-- **Classic IRC programs such as mIRC can connect to your own box,** which passes messages on through Ownbook's encrypted network.
-- The IRC door is off by default and accepts only programs on the same computer. Opening it to the home network requires a password and TLS. It is never open to the internet, because IRC itself is not private.
-- Rooms appear in the normal Ownbook app too, so nobody needs an IRC program.
-- The host's box can read its rooms, and the app says so. Rooms are unavailable while the host is off.
-- A public channel can later offer a live chat room for its subscribers.
+**Messaging**
+- One-to-one messages are in the first version, with text, photos, and sent and delivered marks.
+- Group chats follow after the trial. Each member's box receives its own encrypted copy, so a chat does not depend on one person's box being on.
+
+**Voice calls**
+- Calls are app to app, encrypted, and free. They use the same connection as everything else: direct where possible, relayed otherwise.
+- Calls have their own switch per friend. Being able to message someone does not mean being able to call them.
+- The Android app rings like a normal phone call, including on the lock screen. Waking a sleeping phone reliably needs Google's push service, which learns that something arrived but not who is calling.
+- Missed calls appear in the chat, with optional voicemail.
+- Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
+- Emergency calls always go to the phone's normal dialer, never through Ownbook.
 
 ## 8. Build order
 
@@ -119,5 +123,5 @@ The private network is not used for public channels. It keeps rules for every pe
 5. **Photos and the Android app**
 6. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 7. **Two-family trial**
-8. **Group rooms and the IRC door**
+8. **Voice calls and group chats**
 9. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, and public servers with reusable QR codes
