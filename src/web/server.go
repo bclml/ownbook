@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
@@ -93,6 +94,13 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	// On the computer a box runs on, only the person who runs it; from another
 	// computer, the same, and only if the box has no screen of its own.
 	running := func(r *http.Request) bool { return s.runner(r.Context()) && !s.elsewhere(r.Context()) }
+	// What other computers are good for is no secret.
+	act(s, mux, "gear/find", func(_ context.Context, _ *box.Box, in gearRequest) ([]hardware.Answer, error) {
+		return hardware.Find(in.Words), nil
+	})
+	act(s, mux, "gear/judge", func(_ context.Context, _ *box.Box, in gearRequest) (hardware.Answer, error) {
+		return hardware.Judge(in.Bits, in.Memory, in.Bays), nil
+	})
 	s.hardware(mux, "gear", running)
 	s.hardware(mux, "gear-here", running)
 	s.recovery(mux)

@@ -28,7 +28,8 @@ func init() {
 		online-list online-connect online-finish online-remove online-copy
 		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back
 		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file
-		music music-put music-drop music-friends music-play`) {
+		music music-put music-drop music-friends music-play
+		gear/find gear/judge`) {
 		fromHome["/api/"+name] = true
 	}
 }

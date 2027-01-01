@@ -43,7 +43,7 @@ function fieldBox(row, [key, label, type, hint], id) {
     const look = el("a", { target: "_blank", className: "button", textContent: "Open" });
     const pick = el("button", { type: "button" });
     const draw = () => { pick.textContent = item ? "Change" : "Choose from my library"; look.hidden = !item; if (item) look.href = "/api/library/file?id=" + encodeURIComponent(item); };
-    pick.onclick = () => pickOne((i) => { item = i?.id ?? ""; draw(); changed(); });
+    pick.onclick = () => pickOne((i) => { item = i?.id ?? ""; draw(); changed(); if (item) attempt(null, () => readReceipt(item, id)); });
     draw();
     return { node: el("div", { className: "field" }, el("span", { className: "label", textContent: label }), look, " ", pick), read: () => item };
   } else if (type === "long") {
@@ -159,6 +159,25 @@ editors.bill = {
   },
   file: (body, title) => ({ end: "csv", type: "text/csv", text: "\ufeffWhat,How many,Price each\r\n" + body.rows.map((r) => [r.what, r.count, r.price].map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\r\n") + "\r\n" }),
 };
+
+// readReceipt fills in the cost and day of a receipt, where they are still
+// empty. Without the helper program that reads pictures, nothing happens.
+async function readReceipt(item, row) {
+  const empty = (field) => { const box = document.querySelector(`[data-row="${CSS.escape(String(row))}"][data-field="${field}"]`); return box && !box.value ? box : null; };
+  const cost = empty("cost"), day = empty("day") ?? empty("bought");
+  if (!cost && !day) return;
+  let text;
+  try { ({ text } = await call("library-text", { id: item })); } catch { return; }
+  const amount = (line) => [...line.matchAll(/(\d{1,3}(?:[ ,]\d{3})+|\d+)[.,](\d{2})(?!\d)/g)].map((m) => Number(m[1].replace(/[ ,]/g, "") + "." + m[2])).at(-1);
+  const totals = text.split("\n").filter((l) => /total|amount due|montant|balance due/i.test(l) && !/sub|sous/i.test(l)).map(amount).filter(Boolean);
+  const date = text.match(/\b(20\d\d)[-/.](0[1-9]|1[0-2])[-/.](0[1-9]|[12]\d|3[01])\b/);
+  const filled = [];
+  if (cost && totals.length) { cost.value = Math.max(...totals).toFixed(2); filled.push("the total"); }
+  if (day && date) { day.value = date.slice(1).join("-"); filled.push("the day"); }
+  if (!filled.length) return;
+  changed();
+  notice(`Filled in ${filled.join(" and ")} from the receipt. Check that it is right.`);
+}
 
 // pickOne lets someone choose one file from their library.
 function pickOne(then) {

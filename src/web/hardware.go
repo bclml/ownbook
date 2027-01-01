@@ -74,10 +74,6 @@ func (s *Server) hardware(mux *http.ServeMux, name string, may func(*http.Reques
 			Drive: t.Maker.Status(), CanMake: s.machine == nil,
 		}, nil
 	})
-	add("/find", func(_ context.Context, in gearRequest) (any, error) { return hardware.Find(in.Words), nil })
-	add("/judge", func(_ context.Context, in gearRequest) (any, error) {
-		return hardware.Judge(in.Bits, in.Memory, in.Bays), nil
-	})
 	add("/pace", func(_ context.Context, in gearRequest) (any, error) { return none{}, t.Watch.Choose(in.Pace) })
 	add("/disks", func(ctx context.Context, _ gearRequest) (any, error) { return t.Watch.Look(ctx), nil })
 	add("/update-look", func(ctx context.Context, _ gearRequest) (any, error) { return none{}, t.Update.Look(ctx) })

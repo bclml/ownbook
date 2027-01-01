@@ -94,6 +94,8 @@ function openItem(item, address = fileAddress(item)) {
     stage.replaceChildren(image);
   } else if (item.kind === "video" || item.kind === "music") {
     const player = el(item.kind === "video" ? "video" : "audio", { controls: true, autoplay: true, src: address });
+    // Some browsers don't know every kind of video. The box may have a copy they do.
+    if (item.kind === "video" && item.id) player.onerror = () => { player.onerror = null; player.src = "/api/library/play?id=" + encodeURIComponent(item.id); };
     player.onerror = plain;
     stage.replaceChildren(player);
   } else {
@@ -115,11 +117,33 @@ function openItem(item, address = fileAddress(item)) {
   $("#viewer-share").hidden = !shareable(item);
   $("#viewer-channel").hidden = item.kind !== "video";
   $("#viewer-save").href = fileAddress(item, true);
+  const kinds = { video: ["mp4", "mp3"], music: ["mp3", "m4a", "wav"], photo: ["jpg", "png"] }[item.kind] ?? [], change = $("#viewer-change");
+  change.hidden = !item.id || !kinds.length;
+  change.replaceChildren(el("option", { value: "", textContent: "Save as…" }), ...kinds.map((k) => el("option", { value: k, textContent: k.toUpperCase() })));
+  change.onchange = () => { const to = change.value; change.value = ""; if (to) attempt(change, () => saveAs(item, to)); };
+  const read = $("#viewer-read");
+  read.hidden = !item.id || !["photo", "document"].includes(item.kind);
+  read.onclick = () => attempt(read, async () => {
+    const { text } = await call("library-text", { id: item.id });
+    if (!text.trim()) throw new Error("No text was found in it.");
+    await navigator.clipboard.writeText(text);
+    notice("The text is copied. Paste it where you want it.");
+  });
   const at = shelf.items.indexOf(item);
   $("#viewer-back").disabled = at <= 0;
   $("#viewer-next").disabled = at < 0 || at >= shelf.items.length - 1;
   if (!$("#viewer").open) $("#viewer").showModal();
 }
+// saveAs asks the box for another kind of file, which can take a while.
+async function saveAs(item, to) {
+  notice("Your box is making the file. Big videos take a while.");
+  const res = await fetch("/api/library/change?" + new URLSearchParams({ id: item.id, to }));
+  if (!res.ok) throw new Error((await res.json()).error);
+  const link = el("a", { href: URL.createObjectURL(await res.blob()), download: item.name.replace(/\.[^.]+$/, "") + "." + to });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
 // turn moves to the next or previous item in the viewer.
 function turn(by) {
   const next = shelf.items[shelf.items.indexOf(openedItem) + by];

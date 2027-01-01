@@ -20,6 +20,7 @@
 <script src="shop.js" defer></script>
 <script src="music.js" defer></script>
 <script src="stories.js" defer></script>
+<script src="gear.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -65,6 +66,7 @@
   <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3.100 3 7 3s7-1.300 7-3v-5"/></symbol>
   <symbol id="i-bill" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></symbol>
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9 5.500 4h13L20 9M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M9 20v-5h6v5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
   <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.500 17.500 11-11"/></symbol>
 </svg>
 
@@ -553,6 +555,42 @@
     </form>
   </section>
 
+  <section id="gear">
+    <div id="gear-now"></div>
+    <h2>What can another computer do?</h2>
+    <p>Type the name of a computer, NAS, processor, drive, microphone or smart plug. Nobody learns what you look for.</p>
+    <form id="checker" class="row"><input name="words" required maxlength="200" placeholder="DXP2800, Pi 5, i5-8500" aria-label="Name of the computer or part"><button class="go">Check</button></form>
+    <details id="checker-three"><summary>It isn't on the list</summary>
+      <form id="checker-judge"><div class="fields">
+        <label>Processor<select name="bits"><option value="64">From about 2006 or later (64-bit)</option><option value="32">Pentium II to Pentium 4 or similar (32-bit)</option><option value="16">386, 486 or older</option></select></label>
+        <label>Memory<select name="memory"><option value="0.2">Less than 512 MB</option><option value="1">512 MB to 2 GB</option><option value="4">3 to 6 GB</option><option value="8" selected>8 GB</option><option value="16">16 GB or more</option></select></label>
+        <label>Places for 3.5" drives<input name="bays" type="number" min="0" max="99" value="1"></label></div><button>Check</button></form>
+    </details>
+    <div id="checker-found" aria-live="polite"></div>
+    <details id="maker"><summary>Make a drive that turns a NAS or old PC into a box</summary>
+      <p>The other computer starts from this drive. Nothing on its own disks is changed until you decide.</p>
+      <form id="maker-form">
+        <h3>1. Connect a USB stick of 8 GB or more</h3>
+        <div id="maker-drives" class="cards"></div>
+        <p id="maker-none" class="small">No USB stick or card found.</p>
+        <button type="button" id="maker-again">Look again</button>
+        <h3>2. What is it for?</h3>
+        <label>Computer<select name="kind"><option value="64">A NAS or PC (64-bit)</option><option value="32">An old 32-bit PC</option></select></label>
+        <details><summary>Wi-Fi, or my own image file</summary>
+          <p class="small">A cable is better. With Wi-Fi, the password is saved on the stick until the box starts for the first time.</p>
+          <label>Name of the Wi-Fi<input name="wifi" maxlength="32" autocomplete="off"></label><label>Its password<input name="password" type="password" maxlength="63" autocomplete="off"></label>
+          <label>Image file on this computer<input name="image" autocomplete="off" spellcheck="false" placeholder="Empty to download it"></label>
+        </details>
+        <h3>3. Erase the stick and write it</h3>
+        <label>Type: erase this drive<input name="words" required autocomplete="off" spellcheck="false"></label>
+        <button class="go">Make the drive</button>
+      </form>
+      <p id="maker-step" role="status"></p><progress id="maker-progress" max="1" hidden></progress><p id="maker-problem" class="bad" role="alert"></p>
+      <button type="button" id="maker-stop" class="quiet" hidden>Stop</button>
+      <div id="maker-made" hidden><p>Keep this code. Once the new box runs, choose "Use my household's box" on a computer and enter it. It works once.</p><textarea id="maker-code" rows="4" readonly aria-label="Code for the new box"></textarea><button type="button" class="go" data-copy="maker-code">Copy</button></div>
+    </details>
+  </section>
+
   <section id="house">
     <h2>On this box</h2>
     <ul id="housemates" class="faces"></ul>
@@ -687,6 +725,8 @@
   <button type="button" id="viewer-share">Post to friends</button>
   <button type="button" id="viewer-channel" hidden>Add to my channel</button>
   <a id="viewer-save" class="button" download>Save</a>
+  <select id="viewer-change" aria-label="Save as another kind of file"></select>
+  <button type="button" id="viewer-read" hidden>Copy the text in it</button>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
 <dialog id="goods" class="dialog" aria-labelledby="goods-title"><h2 id="goods-title"></h2><div id="goods-photos"></div><p id="goods-price" class="name"></p><p id="goods-text" class="text"></p><p id="goods-how" class="text small"></p>
