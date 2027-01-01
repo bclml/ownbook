@@ -81,6 +81,7 @@ func (s *Server) hardware(mux *http.ServeMux, name string, may func(*http.Reques
 	})
 	add("/pace", func(_ context.Context, in gearRequest) (any, error) { return none{}, t.Watch.Choose(in.Pace) })
 	add("/disks", func(ctx context.Context, _ gearRequest) (any, error) { return t.Watch.Look(ctx), nil })
+	add("/update-now", func(context.Context, gearRequest) (any, error) { return t.Update.Status(), nil })
 	add("/update-look", func(ctx context.Context, _ gearRequest) (any, error) { return none{}, t.Update.Look(ctx) })
 	add("/update-set", func(_ context.Context, in gearRequest) (any, error) {
 		return none{}, t.Update.Set(in.Off, in.Skip, in.Night)

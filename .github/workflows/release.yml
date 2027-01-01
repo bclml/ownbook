@@ -158,6 +158,8 @@ jobs:
             for f in program-*.gz; do t=${f#program-}; t=${t%.gz}; files+=("program/${t/-//}=$f"); done
             for f in stick-*.gz system-*.gz; do t=${f%.gz}; files+=("${t/-//}=$f"); done
             files+=("dos/sync=dos-sync.gz")
+            # Without the app's key it is built elsewhere, and added with release-sign -with.
+            if [ -f ownbook-android.apk ]; then gzip -9 <ownbook-android.apk >app-android.gz; files+=("app/android=app-android.gz"); fi
             ../sign release-sign -version "${GITHUB_REF_NAME#v}" "${files[@]}" <<<"$RELEASE_KEY" >ownbook-release.json
             [ ! -s ../config/sponsors.json ] || ../sign sponsor-sign ../config/sponsors.json <<<"$RELEASE_KEY" >ownbook-sponsors.json
           fi

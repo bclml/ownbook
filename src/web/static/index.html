@@ -24,6 +24,7 @@
 <script src="podcast.js" defer></script>
 <script src="stories.js" defer></script>
 <script src="gear.js" defer></script>
+<script src="update.js" defer></script>
 <script src="find.js" defer></script>
 <script src="ask.js" defer></script>
 <script src="line.js" defer></script>
@@ -242,6 +243,7 @@
   <nav id="menu" aria-label="Main"></nav>
   <div id="rooms">
   <button type="button" id="ask-open">Ask</button>
+  <p id="update-bar" hidden><span></span><a href="#house" class="button">Update</a></p>
   <p id="drives-bad" class="warning" hidden><span></span><a href="#gear">See Hardware</a></p>
   <h1 id="title"></h1>
   <section id="safe">
@@ -743,6 +745,7 @@
   </section>
 
   <section id="house">
+    <div id="updates" hidden><h2>Updates</h2><div id="updates-list"></div></div>
     <h2>On this box</h2>
     <ul id="housemates" class="faces"></ul>
     <p id="asked-to-leave" class="warning" hidden></p>

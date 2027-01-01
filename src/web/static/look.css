@@ -50,6 +50,9 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 #live-list li>div>span:last-child{display:block}#live-list progress{display:block;width:100%;height:10px;margin:6px 0;border:0;border-radius:8px;overflow:hidden;appearance:none;background:var(--line)}#live-list progress::-webkit-progress-bar{background:var(--line)}#live-list progress::-webkit-progress-value{background:var(--tone);transition:width .6s}#live-list progress::-moz-progress-bar{background:var(--tone)}
 #live-list progress:indeterminate{animation:glow 1.4s ease-in-out infinite alternate}@keyframes glow{to{background:var(--tone)}}
 
+#update-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--accent) 12%,var(--card));border-radius:18px;padding:12px 18px;margin:0 0 16px;max-width:640px}#update-bar[hidden],.at-house #update-bar{display:none}#update-bar a{background:var(--accent);color:var(--card);border-radius:14px;padding:10px 20px;font-weight:650;text-decoration:none}
+#updates{background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:var(--lift);margin-bottom:20px;max-width:640px}#updates h2{margin:0 0 6px}.update{padding:10px 0}.update+.update{border-top:1px solid var(--line)}.update button{display:block;margin:10px 0}.update progress{width:100%}
+
 #home-devices small{display:block;font-weight:400}
 
 /* Before signing in. */

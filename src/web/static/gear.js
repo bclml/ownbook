@@ -1,6 +1,6 @@
 "use strict";
 // The Hardware room: what this computer and the box can do, how their drives
-// are, new versions, what other computers are good for, and making a drive.
+// are, what other computers are good for, and making a drive.
 
 const paces = { light: ["Light", "Only does what you ask for."], standard: ["Standard", "Also reads your documents and sorts your photos in the background."], full: ["Full", "Also makes smaller copies of videos and reads scanned papers."] };
 const healths = { good: "Healthy", worn: "Getting worse. Copy it soon", failing: "Failing. Copy it now", unknown: "It doesn't say" };
@@ -19,7 +19,7 @@ async function loadGear() {
   $("#maker").hidden = !here || !here.canMake || page.app;
   if (here) drawMaking(here.drive);
   clearTimeout(gearTimer);
-  const busy = here && (["waiting", "writing", "checking"].includes(here.drive.step) || found.some((f) => f.value?.update.busy));
+  const busy = here && ["waiting", "writing", "checking"].includes(here.drive.step);
   if (roomNow() === "gear") gearTimer = setTimeout(() => attempt(null, loadGear), busy ? 1500 : 60000);
 }
 
@@ -39,28 +39,6 @@ function drawGear(path, title, g) {
   check.onclick = () => attempt(check, async () => { await call(path + "/disks", {}); await loadGear(); });
   box.append(check);
 
-  const u = g.update;
-  box.append(el("h3", { textContent: "Ownbook itself" }), el("p", { textContent: `Version ${u.version}${g.slot ? `, system ${g.slot}` : ""}. ${u.looked ? `Last checked ${new Date(u.looked).toLocaleString()}.` : ""}` }));
-  if (u.problem) box.append(el("p", { className: "bad", textContent: u.problem }));
-  if (!u.can) box.append(el("p", { className: "small", textContent: "This build can't update itself. Get new versions from Ownbook's page on GitHub." }));
-  else {
-    if (u.busy) box.append(el("p", { textContent: u.busy === "downloading" ? "Downloading…" : "Installing…" }), el("progress", { max: 1, value: u.done ?? 0 }));
-    else if (u.ready) {
-      const go = el("button", { type: "button", className: "go", textContent: "Restart now" });
-      go.onclick = () => { if (confirm("Restart Ownbook? Everyone who uses this box has to sign in again.")) attempt(go, async () => { await call(path + "/restart", {}); notice("Restarting. Open Ownbook again in a minute."); }); };
-      box.append(el("p", { textContent: `Version ${u.ready} is ready. It starts when Ownbook restarts.${g.slot ? " If it doesn't work, the machine goes back to this one by itself." : ""}` }), go);
-    } else if (u.new && u.new.version !== u.skip) {
-      const get = el("button", { type: "button", className: "go", textContent: `Get version ${u.new.version}` }), skip = el("button", { type: "button", className: "quiet", textContent: "Skip this version" });
-      get.onclick = () => attempt(get, async () => { await call(path + "/update", {}); await loadGear(); });
-      skip.onclick = () => attempt(skip, async () => { await call(path + "/update-set", { off: u.off, night: u.night, skip: u.new.version }); await loadGear(); });
-      box.append(el("p", { className: "text", textContent: u.new.notes }), get, skip);
-    }
-    const auto = el("input", { type: "checkbox", checked: !u.off }), night = el("input", { type: "checkbox", checked: u.night }), look = el("button", { type: "button", textContent: "Look for a new version" });
-    auto.onchange = () => attempt(auto, () => call(path + "/update-set", { off: !auto.checked, night: night.checked, skip: u.skip ?? "" }));
-    night.onchange = auto.onchange;
-    look.onclick = () => attempt(look, async () => { await call(path + "/update-look", {}); await loadGear(); });
-    box.append(el("label", { className: "check" }, auto, "Look once a day"), el("label", { className: "check" }, night, "Install new versions at night. They start when Ownbook restarts."), look);
-  }
   box.append(el("details", {}, el("summary", { textContent: "Helper programs" }), el("p", { className: "small", textContent: "Ownbook can do more if these are installed on the computer. They are free, and Ownbook works without them." }),
     el("ul", { className: "plain orders" }, ...g.tools.map((t) => el("li", {}, el("span", { className: "dot " + (t.found ? "good" : "") }), el("span", { className: "grow" }, el("b", { textContent: t.name }), ` ${t.for}`), t.found ? "Installed" : el("a", { href: t.site, target: "_blank", rel: "noreferrer noopener", textContent: "Get it" }))))));
   return box;

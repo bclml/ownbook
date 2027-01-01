@@ -79,6 +79,7 @@ async function refresh() {
   drawElsewhere();
   drawMachine();
   show(entering);
+  if (entering) loadUpdates().catch(() => {});
   if (entering && inApp) ownbookPhotos();
 }
 
@@ -109,7 +110,7 @@ function show(moved = true) {
   mode("inside");
   const hello = room === "news" && page.status?.name; // a greeting, where people arrive
   $("#title").replaceChildren(el("span", { className: "tile" }, icon(room)), hello ? `Hi, ${hello.split(" ")[0]}!` : rooms[room]);
-  $("#rooms").className = "t-" + room;
+  $("#rooms").className = `t-${room} at-${room}`;
   document.title = rooms[room] + " - Ownbook";
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
@@ -141,7 +142,7 @@ function show(moved = true) {
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }
   if (moved && room === "safe") loadLive().catch(() => {});
   if (moved && (room === "safe" || room === "house")) loadSame().catch(() => {});
-  if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
+  if (moved && room === "house") { loadUpdates().catch(() => {}); attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
   if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);
   if (moved && room === "safe" && !page.remote) attempt(null, drawOtherBackups);

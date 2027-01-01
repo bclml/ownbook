@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -184,7 +185,17 @@ func tools(o options, stop func()) web.Tools {
 	}
 	t.Update = update.New(dir, update.Program(), update.ReplaceProgram)
 	if runtime.GOOS == "android" {
-		t.Update = update.New(dir, update.Program(), nil) // Android installs apps itself
+		// Only Android can replace an app, so this leaves the new one where the
+		// app finds it, see Installer.java. One left from before is in use now.
+		fresh := filepath.Join(dir, "new-app.apk")
+		_ = os.Remove(fresh)
+		t.Update = update.New(dir, "app/android", func(_ context.Context, path, _ string) error {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			return store.Replace(fresh, data)
+		})
 		return t
 	}
 	t.Awake = awake.New(dir)

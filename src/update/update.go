@@ -142,6 +142,15 @@ func open(data []byte) (Release, error) {
 	return r, nil
 }
 
+// ReadList reads a signed list from a file.
+func ReadList(path string) (Release, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return Release{}, err
+	}
+	return open(data)
+}
+
 // ErrNoKey means that this build can't check releases.
 var ErrNoKey = errors.New("this version of Ownbook can't update itself; download new versions from its page on GitHub")
 

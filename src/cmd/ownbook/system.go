@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -180,6 +181,7 @@ func releaseKey(_ context.Context, _ []string, _ io.Reader, out io.Writer) error
 func releaseSign(_ context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("release-sign", flag.ContinueOnError)
 	version, notes := flags.String("version", "", "such as 1.2.3"), flags.String("notes", "", "what is new")
+	with := flags.String("with", "", "an older list of the same version, to add files to")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -194,6 +196,16 @@ func releaseSign(_ context.Context, args []string, in io.Reader, out io.Writer) 
 	files, err := update.Describe(flags.Args())
 	if err != nil {
 		return err
+	}
+	if *with != "" { // the Android app is built and signed elsewhere, so it comes later
+		old, err := update.ReadList(*with)
+		if err != nil {
+			return err
+		}
+		files = append(files, slices.DeleteFunc(old.Files, func(f update.File) bool {
+			return slices.ContainsFunc(files, func(g update.File) bool { return g.For == f.For })
+		})...)
+		*version = old.Version
 	}
 	data, err := update.Seal(key, update.Release{Version: *version, Date: time.Now().UTC(), Notes: *notes, Files: files})
 	if err != nil {

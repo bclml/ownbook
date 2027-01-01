@@ -429,6 +429,19 @@ public class MainActivity extends Activity {
             startForegroundService(new Intent(MainActivity.this, BoxService.class).setAction(BoxService.TALK).putExtra("on", on));
         }
 
+        /** Installs the new version that the page downloaded. */
+        @JavascriptInterface
+        public void install() {
+            new Thread(() -> {
+                try {
+                    Installer.start(MainActivity.this);
+                } catch (Exception e) {
+                    say(getPackageManager().canRequestPackageInstalls() ? "The new version could not be installed."
+                            : "Allow Ownbook here, go back, and tap Install again.");
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void browse() {
             runOnUiThread(() -> startActivity(new Intent(MainActivity.this, BrowserActivity.class)));
