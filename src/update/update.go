@@ -36,9 +36,10 @@ import (
 // Version is this program's own. Releases set it while building.
 var Version = "0.0.0"
 
-// releaseKey is the public half of the key that signs releases. Until the
-// project has one ("ownbook release-key" makes it), nothing can be installed.
-var releaseKey = ""
+// releaseKey is the public half of the key that signs releases. The other half
+// is in the project's secrets. Whoever builds their own Ownbook makes their own
+// with "ownbook release-key"; without one nothing can be installed.
+var releaseKey = "HYW8v6ovVW8kWFoPFib8/A3E4q/Uq9GlqNqGkSA2AoQ="
 
 const (
 	from      = "https://github.com/bclml/ownbook/releases/latest/download/"

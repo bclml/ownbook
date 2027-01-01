@@ -47,6 +47,8 @@ Ownbook is one program that turns an ordinary Windows, Mac or Linux computer int
 
 ## Try it
 
+Ready-made programs are on the [releases page](https://github.com/bclml/ownbook/releases/latest): take `ownbook-windows-amd64.zip` for most Windows computers, and `ownbook-android.apk` for a phone. They are early test versions. Or build it yourself:
+
 You need [Git](https://git-scm.com) and [Go](https://go.dev/dl/) (the version in `go.mod` or newer).
 
 ```

@@ -453,7 +453,7 @@ Each part has one of these states:
 | Documents, sheets, slides, records, PDF, shop, music, podcasts, search, maps and books | Automatic tests, with small made-up maps and books |
 | Ordinary phone numbers | Imitation phone company only |
 | Lights and plugs, and talking to Ownbook | Imitations only |
-| Signed updates, sponsor cards, drive maker | Automatic tests; switched off until there is a release key |
+| Signed updates, sponsor cards, drive maker | Automatic tests; switched on since 0.1.3 |
 | Hardware room, drive health, pace | Used on one Windows computer |
 | The browser | Used on one Windows 11 computer, and an automatic test there |
 
