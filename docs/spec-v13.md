@@ -24,7 +24,7 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 - Recovery by printed code, then by trusted friends
 - Moving to a new box without re-adding anyone
 
-**Parked until the goal is met:** NAS firmware, flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
+**Parked until the goal is met:** replacing the system on a NAS (the safety rules are in section 7), flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
 
 Group chats and voice calls (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
 
@@ -304,6 +304,30 @@ Some homes keep everything on a network drive (NAS). It should show up in Ownboo
 - **Start gently:** the first look through a large collection runs in the background, can be paused, and carries on after a restart.
 - **Use it as a backup drive too:** a network drive can hold the backup, or the second copy, in a folder of its own.
 - **Later, run Ownbook on the network drive itself,** on models that allow other programs, so that no other computer needs to stay on.
+
+### Turning a network drive into an Ownbook box
+
+Some people will want Ownbook to replace the system on their NAS. **The rule: nothing they had before is ever lost.** That covers files, and also old versions, backups of other computers, shared folders, user accounts and settings.
+
+Three ways, safest first. Ownbook recommends the first one that works on the model:
+
+1. **Beside the old system.** Ownbook runs as an app on the NAS. Nothing is replaced, and removing it leaves the NAS as it was.
+2. **From its own small drive.** The Ownbook system starts from a USB stick or a separate disk. The old disks are opened read-only and are not changed. Taking the stick out brings the old system back.
+3. **Replacing the old system.** Only when the person asks for it, and only after every step below.
+
+**Before replacing anything:**
+
+- **Look and list:** every disk, folder, old version, backup, encrypted folder and app, with sizes. Anything Ownbook can't read is shown by name, never skipped silently.
+- **Check the disks' health.** A failing disk is copied first, and nothing else happens to it.
+- **Make a full copy on other disks,** including the old system and its settings where the model allows it. Without enough room for the copy, replacing is not offered.
+- **Check the copy** by reading every file back and comparing it with the original, then opening a sample together with the person.
+- **Practise going back.** The way to restore the old system is written down, printed and tested where possible before anything is erased.
+- **Keep the old disks untouched** where new ones can be used. Otherwise, keep the full copy until the person says it can go, and never delete it automatically.
+- **Survive a power cut:** every step can be stopped and carried on, and erasing is always the last one.
+
+Ownbook never converts disks in place, because a power cut or failing disk halfway through could lose everything. If any check fails, it stops and leaves the NAS as it was.
+
+Needs real hardware of each model to test. A model is offered only after its whole path, including going back, has been tested.
 
 ### Homes on Starlink and other shared addresses
 
