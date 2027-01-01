@@ -240,7 +240,7 @@ func (c *computer) Open(images []string) ([]Folder, error) {
 	}
 	// mdadm also fails when there is no RAID, or for one of several. Anything
 	// that stays unopened is reported below.
-	_, _ = command("mdadm", "--assemble", "--scan", "--readonly", "--run", "--config="+config.Name())
+	said, _ := exec.Command("mdadm", "--assemble", "--scan", "--readonly", "--run", "--verbose", "--config="+config.Name()).CombinedOutput()
 	if arrays, err := filepath.Glob("/sys/block/md*"); err == nil {
 		for _, a := range arrays {
 			c.later("mdadm", "--stop", "/dev/"+filepath.Base(a))
@@ -262,11 +262,20 @@ func (c *computer) Open(images []string) ([]Folder, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.show(list)
+	return c.show(list, why(string(said)))
+}
+
+// why is the last part of what a tool said, for a message.
+func why(said string) string {
+	said = strings.Join(strings.FieldsFunc(said, func(r rune) bool { return r == '\n' || r == '\r' }), "; ")
+	if said == "" {
+		return ""
+	}
+	return " (" + said[max(0, len(said)-600):] + ")"
 }
 
 // show opens every file system under these devices.
-func (c *computer) show(list []device) ([]Folder, error) {
+func (c *computer) show(list []device, why string) ([]Folder, error) {
 	// Btrfs remembers every disk it has seen by ID. Forget the old disks, or
 	// it could open those instead of the copies.
 	_, _ = command("btrfs", "device", "scan", "--forget")
@@ -305,7 +314,7 @@ func (c *computer) show(list []device) ([]Folder, error) {
 			return
 		case "linux_raid_member", "LVM2_member":
 			if len(d.Children) == 0 {
-				out = append(out, Folder{Name: d.Path, Problem: "it is one part of a group of disks that could not be put together"})
+				out = append(out, Folder{Name: d.Path, Problem: "it is one part of a group of disks that could not be put together" + why})
 			}
 			return
 		case "ext2", "ext3", "ext4":
