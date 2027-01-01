@@ -100,7 +100,7 @@ try:
     check("the old disks are untouched", [fingerprint(p) for p in old] == before)
 
     call("machine-show", {"name": "volume1"})
-    shown = until("the old files in the library", lambda: (i := call("library")["items"]) and len(i) >= 2 and i)
+    shown = until("the old files in the library", lambda: (i := call("library?limit=100")["items"]) and len(i) >= 2 and i)
     check("with the film", any(i["name"] == "film.mp4" for i in shown))
 
     try:
