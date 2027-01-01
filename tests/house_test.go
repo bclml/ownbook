@@ -5,6 +5,7 @@ package tests
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,8 +19,8 @@ import (
 
 func openHouse(t *testing.T, root string) *house.House {
 	t.Helper()
-	listen := freePort(t)
-	nextPort.Add(10) // everyone in the house takes the next port up
+	// Everyone in the house takes the next port up, so reserve ten in one go.
+	listen := fmt.Sprintf("127.0.0.1:%d", nextPort.Add(10)-9)
 	h, err := house.Open(root, box.Options{Listen: listen, Every: 300e6})
 	check(t, err)
 	t.Cleanup(func() { h.Close() })

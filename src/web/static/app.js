@@ -20,11 +20,17 @@ async function refresh() {
   }
   if (!$("#paper").hidden) return; // the code must be written down first
   const entering = $("#app").hidden;
-  $("#start").hidden = true;
-  $("#app").hidden = false;
   if (entering) {
     openChat = null;
-    places = await call("places?name=" + encodeURIComponent(page.status.name));
+    try {
+      places = await call("places?name=" + encodeURIComponent(page.status.name));
+    } catch (error) {
+      shown = ""; // try again next time
+      throw error;
+    }
+    if (!page.ready) return; // signed out meanwhile
+    $("#start").hidden = true;
+    $("#app").hidden = false;
   }
   if (entering || (before.status?.busy && !page.status.busy)) loadVersions();
   drawSafe();
