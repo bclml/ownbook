@@ -187,6 +187,18 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 - Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
 - Emergency calls always go to the phone's normal dialer, never through Ownbook.
 
+### Groups with voice rooms, for gamers and friends
+
+Similar to Discord, but run by the people in it.
+
+- **A group** has text channels and voice rooms. Whoever creates it chooses who can join and who can manage it.
+- **Voice rooms are always open.** People drop in and out without calling anyone, and everyone sees who is in which room.
+- **Made for playing:** push-to-talk that works while a game is on screen, noise reduction, a volume for each person, mute and deafen.
+- **Sound goes straight between the players' boxes** when possible, which keeps the delay low. Helping friends' boxes carry it when not, with more delay.
+- **Small rooms first,** up to about 8 people, because each box sends its sound to everyone. Bigger rooms need one well-connected box in the group to pass the sound on.
+- Push-to-talk during a game needs a small desktop app, because a web page can't see keys pressed in another program.
+- Screen sharing comes later. It needs far more upload speed than voice.
+
 ### Homes on Starlink and other shared addresses
 
 Starlink's ordinary home plans share one public IPv4 address among many customers, so opening a port on the home router does nothing. Measured on one Starlink home on 2026-12-31:
@@ -229,5 +241,5 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 8. **Photos and the Android app**
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**
-11. **Voice calls and group chats**
+11. **Voice calls, then groups with text channels and voice rooms**
 12. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks
