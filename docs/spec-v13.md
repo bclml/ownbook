@@ -277,6 +277,21 @@ These reviews are for a named developer. Ownbook has no company or central serve
 
 Order: the library with imported archives, then online storage, then posting.
 
+### Backups that are already on a computer or drive
+
+Many people already use Time Machine, Windows File History or system images, a Linux backup program, or a network drive's own backups. Setting up Ownbook must never cost them one.
+
+**Built:** Ownbook only makes a new folder of its own. It refuses to start a backup in a folder that holds anything, and never formats a drive.
+
+**Planned:**
+
+- **Look first.** Before using a drive, show any backup found there: which program made it, how old it is and how big.
+- **Offer choices:** leave it and use the free space, use another drive, or copy it somewhere else first. A copy is checked before Ownbook calls it safe.
+- **Copy it as it is,** so the program that made it can still restore from it. Some backups, such as Time Machine's, can only be copied with the system's own tools, so Ownbook shows the steps instead.
+- **Bring in the files,** where the format can be read, so old versions of photos and documents also appear in the library.
+- **Watch the space.** Warn when the old backup and Ownbook would fill the drive together.
+- **If a later version of Ownbook is installed onto a whole drive or device,** which would erase it, it stops when it finds a backup or personal files. It goes on only after a checked copy exists elsewhere, or the person types that they want to lose them.
+
 ### Homes on Starlink and other shared addresses
 
 Starlink's ordinary home plans share one public IPv4 address among many customers, so opening a port on the home router does nothing. Measured on one Starlink home on 2026-12-31:
