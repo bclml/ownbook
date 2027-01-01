@@ -43,6 +43,7 @@ type page struct {
 	Line      *phone.Live     `json:"line"`   // a call with an ordinary phone number
 	Remote    bool            `json:"remote"` // seen from a linked computer
 	Home      *homeStatus     `json:"home,omitempty"`
+	Browser   bool            `json:"browser"` // a device that has nothing but a browser
 	Machine   bool            `json:"machine"` // can change this machine
 	Asking    []box.Asking    `json:"asking"`  // my new friends who wait for an adult
 	Orders    int             `json:"orders"`  // in my shop, waiting for me
@@ -234,7 +235,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	person, people := signedIn(ctx), append([]house.Person{}, s.house.People()...)
 	b, err := s.house.Box(person)
 	if err != nil {
-		return page{People: people, Remote: homelink.Marked(ctx)}, nil // not signed in
+		return page{People: people, Remote: homelink.Marked(ctx), Browser: homelink.Browser(ctx)}, nil // not signed in
 	}
 	me, err := b.Owner().Fingerprint()
 	if err != nil {
@@ -266,6 +267,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	}
 	t := b.Talk()
 	return page{
+		Browser:  homelink.Browser(ctx),
 		Sponsors: sponsors, Drives: drives,
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(), Saved: b.Talk().Saved(),
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),

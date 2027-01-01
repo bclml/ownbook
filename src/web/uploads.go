@@ -20,10 +20,15 @@ const maxListing = 256 << 20
 // maxStudioPart is a little more than the studio sends at once.
 const maxStudioPart = 16 << 20
 
+// maxAdded is the biggest single file that can be added from a browser.
+const maxAdded = 64 << 30
+
 func limitFor(path string) int64 {
 	switch path {
 	case "/api/upload/piece":
 		return backup.PieceSize
+	case "/api/library/add":
+		return maxAdded
 	case "/api/ask", "/api/phone-greeting":
 		return 2 << 20
 	case "/api/pages-copy":
@@ -43,6 +48,18 @@ type named struct {
 
 // uploads adds what linked computers need to back up and restore.
 func (s *Server) uploads(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/library/add", func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.house.Box(signedIn(r.Context()))
+		var id string
+		if err == nil {
+			id, err = b.AddFile(r.Context(), r.URL.Query().Get("name"), r.Body)
+		}
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		answer(w, http.StatusOK, named{id})
+	})
 	mux.HandleFunc("GET /api/whoami", func(w http.ResponseWriter, r *http.Request) {
 		id := signedIn(r.Context())
 		if _, err := s.house.Box(id); err != nil {

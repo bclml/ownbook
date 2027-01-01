@@ -16,7 +16,7 @@ var fromHome = map[string]bool{}
 
 func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
-		whoami news versions library library/file library/small library/shared library/play library/change library-text snapshot piece computer-pass away-card
+		whoami news versions library library/file library/small library/shared library/play library/change library/add library-text snapshot piece computer-pass away-card
 		upload/ready upload/latest upload/piece upload/finish upload/same
 		helper invite join accept switches remove post unpost post-save react media mail-file voice-message send send-voice young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say
@@ -41,6 +41,11 @@ func init() {
 
 // device serves a linked computer, whose connection was already checked.
 func (s *Server) device(w http.ResponseWriter, r *http.Request) {
+	if homelink.Browser(r.Context()) && !strings.HasPrefix(r.URL.Path, "/api/") && !strings.HasPrefix(r.URL.Path, studioPath) && !strings.HasPrefix(r.URL.Path, bookPath) {
+		secure(w.Header())
+		s.routes.ServeHTTP(w, r) // the page itself, which other computers have already
+		return
+	}
 	if !fromHome[r.URL.Path] && !strings.HasPrefix(r.URL.Path, studioPath) && !strings.HasPrefix(r.URL.Path, bookPath) && (s.machine == nil && !s.headless || !fromHomeOnMachine[r.URL.Path]) {
 		answer(w, http.StatusForbidden, map[string]string{"error": "that only works on the computer the box runs on"})
 		return
@@ -51,8 +56,9 @@ func (s *Server) device(w http.ResponseWriter, r *http.Request) {
 }
 
 type homeStatus struct {
-	On      bool              `json:"on"`
-	Devices []homelink.Device `json:"devices"`
+	On       bool              `json:"on"`
+	Browsers bool              `json:"browsers"`
+	Devices  []homelink.Device `json:"devices"`
 }
 
 // homeStatus is only for whoever runs the box.
@@ -61,7 +67,7 @@ func (s *Server) homeStatus(ctx context.Context) *homeStatus {
 		return nil
 	}
 	on, devices := s.door.Status()
-	return &homeStatus{on, devices}
+	return &homeStatus{On: on, Browsers: s.door.Browsers(), Devices: devices}
 }
 
 func (s *Server) runner(ctx context.Context) bool {
@@ -86,9 +92,11 @@ type homeRequest struct {
 // athome adds the actions about other computers at home.
 func (s *Server) athome(mux *http.ServeMux) {
 	for path, do := range map[string]func(homeRequest) (string, error){
-		"home-open":   func(in homeRequest) (string, error) { return "", s.door.Set(in.On) },
-		"home-code":   func(homeRequest) (string, error) { return s.door.Code() },
-		"home-remove": func(in homeRequest) (string, error) { return "", s.door.Remove(in.ID) },
+		"home-open":     func(in homeRequest) (string, error) { return "", s.door.Set(in.On) },
+		"home-code":     func(homeRequest) (string, error) { return s.door.Code() },
+		"home-browsers": func(in homeRequest) (string, error) { return "", s.door.SetBrowsers(in.On) },
+		"home-browser":  func(homeRequest) (string, error) { return s.door.BrowserCode() },
+		"home-remove":   func(in homeRequest) (string, error) { return "", s.door.Remove(in.ID) },
 	} {
 		handle(mux, path, func(_ http.ResponseWriter, r *http.Request, in homeRequest) (entered, error) {
 			if !s.runner(r.Context()) {

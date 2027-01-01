@@ -220,3 +220,21 @@ async function loadGuests() {
     return el("li", {}, el("details", {}, el("summary", { textContent: `${l.title}, ${countFiles(l.files.length)}, until ${new Date(l.until).toLocaleString()}, opened ${l.opened} times` }), ...guestWays(l), stop));
   }));
 }
+
+// Adding files from any browser, one after the other.
+$("#shelf-add").onclick = () => $("#shelf-files").click();
+$("#shelf-files").onchange = (event) => attempt($("#shelf-add"), async () => {
+  const files = [...event.target.files];
+  try {
+    for (const [n, file] of files.entries()) {
+      $("#many-state").textContent = `Adding ${n + 1} of ${files.length}: ${file.name}`;
+      const answer = await fetch("/api/library/add?" + new URLSearchParams({ name: file.name }), { method: "POST", body: file });
+      if (!answer.ok) throw new Error((await answer.json()).error);
+    }
+  } finally {
+    $("#many-state").textContent = "";
+    event.target.value = "";
+  }
+  await loadShelf();
+  notice(`${countFiles(files.length)} added.`);
+});

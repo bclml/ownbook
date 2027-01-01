@@ -12,7 +12,7 @@ async function refresh() {
   let next;
   try {
     next = await call("page");
-    if (next.ready && next.remote) next.here = await call("here");
+    if (next.ready && next.remote && !next.browser) next.here = await call("here");
   } catch (error) {
     if (!error.away) throw error;
     page = { ready: false, people: [], remote: true };
@@ -135,7 +135,7 @@ const backupState = (p = page) => p.here ?? p.status;
 function safety() {
   const { last, plan, busy, waiting } = backupState();
   if (busy) return { mood: "busy", text: "Working…" };
-  if (page.remote) {
+  if (page.remote && !page.browser) {
     if (!plan.folders?.length) return { mood: "worried", text: "Choose folders on this computer to back up to your household's box." };
     if (waiting) return { mood: "worried", text: "Waiting to back up: " + waiting };
     if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for the first backup of this computer." };
@@ -267,6 +267,10 @@ function drawHouse() {
     $("#home-on").checked = home.on;
     $("#home-on").disabled = Boolean(page.remote); // or it would lock itself out
     $("#home-code").hidden = !home.on;
+    $("#home-web").hidden = !home.on;
+    $("#home-browsers").checked = home.browsers;
+    $("#home-browser").hidden = !home.browsers;
+    if (!home.browsers) $("#home-browser-box").hidden = true;
     if (!home.on) $("#home-code-box").hidden = true;
     $("#home-devices").replaceChildren(...home.devices.map((d) => {
       const remove = el("button", { type: "button", className: "quiet danger", textContent: "Remove" });
@@ -296,6 +300,13 @@ $("#home-on").onchange = (event) => attempt(event.target, async () => {
     shown = "";
     await refresh();
   }
+});
+$("#home-browsers").onchange = (event) => attempt(event.target, async () => { try { await call("home-browsers", { on: event.target.checked }); } finally { shown = ""; await refresh(); } });
+$("#home-browser").onclick = (event) => attempt(event.target, async () => {
+  const { code } = await call("home-browser", {});
+  $("#home-browser-text").value = code;
+  $("#home-browser-box").hidden = false;
+  await drawCode($("#home-browser-text-qr"), code);
 });
 $("#home-code").onclick = (event) => attempt(event.target, async () => {
   $("#home-code-text").value = (await call("home-code", {})).code;

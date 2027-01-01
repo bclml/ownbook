@@ -18,7 +18,7 @@ import (
 // from lists the box made itself.
 var fromHomeOnMachine = map[string]bool{
 	"/api/machine": true, "/api/machine-keep": true, "/api/machine-show": true, "/api/machine-copy": true,
-	"/api/machine-replace": true, "/api/home-code": true, "/api/home-remove": true,
+	"/api/machine-replace": true, "/api/home-code": true, "/api/home-remove": true, "/api/home-browsers": true, "/api/home-browser": true,
 	"/api/backups-here": true, "/api/recover": true, "/api/ask-friends": true, "/api/recover-friends": true,
 	"/api/gear": true, "/api/gear/pace": true, "/api/gear/disks": true,
 	"/api/gear/update": true, "/api/gear/update-look": true, "/api/gear/update-set": true, "/api/gear/restart": true,

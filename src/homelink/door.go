@@ -41,6 +41,8 @@ type Device struct {
 type doorState struct {
 	On      bool     `json:"on"`
 	Devices []Device `json:"devices"`
+	// Browsers allows devices that only have a browser. See visitor.go.
+	Browsers bool `json:"browsers,omitempty"`
 	// First is the hash of the code made by Prepare, until it is used.
 	First string `json:"first,omitempty"`
 }
@@ -60,6 +62,9 @@ type Door struct {
 	finder   net.PacketConn
 	hall     *hall // for devices elsewhere
 	port     uint16
+
+	browsers  *http.Server
+	browserAt uint16
 }
 
 // NewDoor prepares the door, and opens it if it was open last time.
@@ -76,6 +81,11 @@ func NewDoor(dir, listen string, handler http.Handler) (*Door, error) {
 		if err := d.open(); err != nil {
 			return d, err
 		}
+		if d.state.Browsers {
+			if err := d.openBrowsers(); err != nil {
+				return d, err
+			}
+		}
 	}
 	return d, nil
 }
@@ -83,7 +93,8 @@ func NewDoor(dir, listen string, handler http.Handler) (*Door, error) {
 func (d *Door) change(edit func(*doorState) error) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	next := doorState{d.state.On, slices.Clone(d.state.Devices), d.state.First}
+	next := d.state
+	next.Devices = slices.Clone(d.state.Devices)
 	if err := edit(&next); err != nil {
 		return err
 	}
@@ -113,10 +124,10 @@ func (d *Door) Set(on bool) error {
 		if err := d.open(); err != nil {
 			return err
 		}
-	} else if err := d.shut(); err != nil {
+	} else if err := errors.Join(d.shutBrowsers(), d.shut()); err != nil {
 		return err
 	}
-	return d.change(func(s *doorState) error { s.On = on; return nil })
+	return d.change(func(s *doorState) error { s.On, s.Browsers = on, on && s.Browsers; return nil })
 }
 
 func (d *Door) open() error {
@@ -169,7 +180,7 @@ func (d *Door) shut() error {
 func (d *Door) Close() error {
 	d.changing.Lock()
 	defer d.changing.Unlock()
-	return d.shut()
+	return errors.Join(d.shutBrowsers(), d.shut())
 }
 
 // Code lets one more computer link within the hour.

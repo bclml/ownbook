@@ -56,7 +56,7 @@ async function attempt(button, action) {
 
 // mode sets the page's look, and hides what only works on the box's computer.
 function mode(name) {
-  document.body.className = name + (page.remote ? " remote" : "") + (page.machine ? " machine" : "");
+  document.body.className = name + (page.remote ? " remote" : "") + (page.browser ? " browser" : "") + (page.machine ? " machine" : "");
 }
 
 // onSubmit runs an action with the values of a form.

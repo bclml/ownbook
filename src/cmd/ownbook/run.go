@@ -17,6 +17,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/flash"
 	"github.com/bclml/ownbook/src/hardware"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/netinfo"

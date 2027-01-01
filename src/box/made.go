@@ -50,6 +50,14 @@ func (b *Box) keepFile(ctx context.Context, name, album string, in io.Reader) (s
 	return l.IDOf(f), nil
 }
 
+// AddFile puts a file that someone chose in their browser in the library.
+func (b *Box) AddFile(ctx context.Context, name string, in io.Reader) (string, error) {
+	if name = strings.TrimSpace(name); name == "" || len(name) > 250 {
+		return "", errors.New("the file needs a name of up to 250 letters")
+	}
+	return b.keepFile(ctx, name, "Added by hand", in)
+}
+
 // PDFPart is some pages of a document.
 type PDFPart struct {
 	ID    string `json:"id"`

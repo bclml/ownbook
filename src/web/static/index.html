@@ -290,6 +290,7 @@
   <section id="library">
     <div id="shelf-find">
       <input id="shelf-words" type="search" placeholder="Search names, dates, and words in documents" aria-label="Search your library" autocomplete="off">
+      <button type="button" id="shelf-add">Add files</button><input id="shelf-files" type="file" multiple hidden>
       <select id="shelf-album" aria-label="Album" hidden></select>
       <select id="shelf-from" aria-label="Where it came from" hidden></select>
     </div>
@@ -726,6 +727,10 @@
       <label class="check"><input type="checkbox" id="home-on"> Let my other computers at home use this box</label>
       <ul id="home-devices" class="plain"></ul>
       <button type="button" id="home-code" hidden>Connect a computer</button>
+      <div id="home-web" hidden><label class="check"><input type="checkbox" id="home-browsers"> Also let in devices that only have a browser, such as an iPhone or an E Ink reader</label>
+        <p class="small">At home only. Such a browser warns once that it doesn't know your box. That is expected: on the warning page, choose to go on.</p>
+        <button type="button" id="home-browser" hidden>Connect an iPhone or another browser</button>
+        <div id="home-browser-box" hidden><p>Scan this with its camera, or type the address. It works once, for one hour.</p><canvas id="home-browser-text-qr" class="qr" hidden></canvas><input id="home-browser-text" readonly aria-label="Address for the browser"></div></div>
       <div id="home-code-box" hidden>
         <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
         <button type="button" class="go" data-copy="home-code-text">Copy</button><button type="button" data-qr="home-code-text">Show as a picture to scan</button><canvas id="home-code-text-qr" class="qr" hidden></canvas>

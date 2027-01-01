@@ -8,7 +8,7 @@ const inGB = (n) => `${Math.round(n / 2 ** 30)} GB`;
 let gearTimer;
 
 async function loadGear() {
-  const parts = page.remote ? [["gear-here", "This computer"], ["gear", "Your box"]] : [["gear", "This computer"]];
+  const parts = page.browser ? [["gear", "Your box"]] : page.remote ? [["gear-here", "This computer"], ["gear", "Your box"]] : [["gear", "This computer"]];
   const found = await Promise.allSettled(parts.map(([path]) => call(path, {})));
   const boxes = [];
   found.forEach((f, i) => { if (f.status === "fulfilled") boxes.push(drawGear(parts[i][0], parts[i][1], f.value)); });
