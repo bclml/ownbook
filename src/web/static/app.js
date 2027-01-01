@@ -47,10 +47,12 @@ async function refresh() {
   }
   const was = before.ready ? backupState(before) : {};
   if (entering) drawArchives();
-  if (entering || was.busy && !backupState().busy || was.last?.finished !== backupState().last.finished) {
+  const looked = (p) => JSON.stringify((p.status?.servers ?? []).map((s) => [s.folder, s.looked, s.files]));
+  if (entering || looked(before) !== looked(page) || was.busy && !backupState().busy || was.last?.finished !== backupState().last.finished) {
     loadVersions();
     attempt(null, () => loadShelf());
   }
+  drawServers();
   drawImport();
   drawSafe();
   drawNews();

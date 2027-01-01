@@ -16,6 +16,7 @@ import (
 type settings struct {
 	Backup  BackupPlan            `json:"backup"`
 	Last    BackupResult          `json:"last"`
+	Servers []Server              `json:"servers,omitempty"`
 	Helper  bool                  `json:"helper"`
 	Friends map[string]*friend    `json:"friends"`          // by fingerprint
 	Invites map[string]openInvite `json:"invites"`          // by token

@@ -62,7 +62,9 @@ type Box struct {
 	busy      bool                 // a backup or restore is running
 	imported  *ImportResult
 
-	shelf shelf
+	shelf   shelf
+	servers map[string]*serverState // by folder
+	lookNow chan struct{}
 }
 
 // Start runs the box whose identity is in h.
@@ -88,6 +90,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
 		settings: s, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
+		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1),
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	b.node, err = mesh.Start(mesh.Options{
@@ -96,6 +99,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err != nil {
 		return nil, err
 	}
+	b.loadServers()
 	ctx, cancel := context.WithCancel(context.Background())
 	b.stop = cancel
 	defer func() {
@@ -125,6 +129,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
 	b.loops.Go(func() { b.helperLoop(ctx) })
+	b.loops.Go(func() { b.serverLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
 	return b, nil

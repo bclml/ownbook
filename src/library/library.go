@@ -8,12 +8,14 @@ import (
 	"encoding/hex"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/bclml/ownbook/src/archive"
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/servers"
 )
 
 // Item is one photo, video or document, however many copies of it there are.
@@ -28,8 +30,13 @@ type Item struct {
 	From        []string   `json:"from"`
 	Latitude    float64    `json:"latitude,omitempty"`
 	Longitude   float64    `json:"longitude,omitempty"`
+	// Linked means the only copy Ownbook knows of is on a server. It is not
+	// in the backup.
+	Linked bool `json:"linked,omitempty"`
 
 	file  backup.File
+	on    string // the server's folder, if linked
+	there servers.File
 	exact bool // the date is when it was made, not when a copy was saved
 	find  string
 }
@@ -37,10 +44,30 @@ type Item struct {
 // File is the stored content.
 func (i *Item) File() backup.File { return i.file }
 
+// OnServer says where the content is, if it is not in the backup.
+func (i *Item) OnServer() (folder string, f servers.File, linked bool) {
+	return i.on, i.there, i.Linked
+}
+
+// Path is the name the file was kept under.
+func (i *Item) Path() string {
+	if i.Linked {
+		return i.there.Path
+	}
+	return i.file.Path
+}
+
+// Server is a folder whose files are shown but not copied.
+type Server struct {
+	Name, Folder string
+	Files        []servers.File
+}
+
 // Library is a person's whole collection at one moment.
 type Library struct {
 	items []*Item // newest first
 	byID  map[string]*Item
+	seen  map[looks]*Item // every copy
 }
 
 // HomeName is what the box's own computer is called.
@@ -48,8 +75,8 @@ const HomeName = "This box"
 
 // Build makes one collection. Exact copies become one item, which keeps the
 // best of what each copy knew.
-func Build(snaps []backup.Snapshot) *Library {
-	l := &Library{byID: map[string]*Item{}}
+func Build(snaps []backup.Snapshot, linked []Server) *Library {
+	l := &Library{byID: map[string]*Item{}, seen: map[looks]*Item{}}
 	for _, s := range snaps {
 		from := cmp.Or(s.Import, s.Computer, HomeName)
 		for _, f := range s.Files {
@@ -59,6 +86,7 @@ func Build(snaps []backup.Snapshot) *Library {
 			l.add(f, from, s.Import != "")
 		}
 	}
+	l.addServers(linked)
 	for _, i := range l.items {
 		words := append([]string{i.Name, i.Description, i.Date.Format("2006-01-02 January 2006")}, i.Albums...)
 		i.find = strings.ToLower(strings.Join(append(words, i.From...), "\n"))
@@ -85,6 +113,7 @@ func (l *Library) add(f backup.File, from string, imported bool) {
 		l.byID[id] = i
 		l.items = append(l.items, i)
 	}
+	l.seen[looksOf(f.Path, f.Size, f.Modified)] = i
 	date, exact := f.Taken, !f.Taken.IsZero()
 	if !exact {
 		date = f.Modified
@@ -109,6 +138,52 @@ func (l *Library) add(f backup.File, from string, imported bool) {
 			if !slices.Contains(i.Albums, album) {
 				i.Albums = append(i.Albums, album)
 			}
+		}
+	}
+}
+
+// ServerID names a file on a server. A changed file gets a new name, so an old
+// small picture is never shown for it.
+func ServerID(folder string, f servers.File) string {
+	sum := sha256.Sum256([]byte(strings.Join([]string{folder, f.Path, strconv.FormatInt(f.Size, 10), f.Modified.Format(time.RFC3339Nano)}, "\x00")))
+	return string(media.KindOf(f.Path)) + "-s" + hex.EncodeToString(sum[:16])
+}
+
+// looks is how a copy on a server is recognised without reading all of it. It
+// only decides what is shown once; nothing is ever deleted because of it.
+type looks struct {
+	name string
+	size int64
+	time int64 // some drives round to 2 seconds
+}
+
+func looksOf(file string, size int64, modified time.Time) looks {
+	return looks{strings.ToLower(path.Base(file)), size, modified.Unix() / 2}
+}
+
+func (l *Library) addServers(linked []Server) {
+	for _, s := range linked {
+		for _, f := range s.Files {
+			key := looksOf(f.Path, f.Size, f.Modified)
+			if i, ok := l.seen[key]; ok {
+				if !slices.Contains(i.From, s.Name) {
+					i.From = append(i.From, s.Name)
+				}
+				continue
+			}
+			i := &Item{
+				ID: ServerID(s.Folder, f), Name: path.Base(f.Path), Kind: media.KindOf(f.Path), Size: f.Size,
+				Date: f.Modified, From: []string{s.Name}, Linked: true, on: s.Folder, there: f,
+			}
+			if !f.Taken.IsZero() {
+				i.Date = f.Taken
+			}
+			// Folders on a server are usually how people sorted their photos.
+			if dir := path.Base(path.Dir(f.Path)); dir != "." && (i.Kind == media.Photo || i.Kind == media.Video) {
+				i.Albums = []string{dir}
+			}
+			l.seen[key], l.byID[i.ID] = i, i
+			l.items = append(l.items, i)
 		}
 	}
 }

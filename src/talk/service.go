@@ -54,7 +54,7 @@ type Service struct {
 }
 
 // Library opens one of the owner's photos or videos as friends may see it.
-type Library func(item string) (io.ReadSeeker, error)
+type Library func(item string) (io.ReadSeekCloser, error)
 
 // Open loads the box's history from path and starts serving friends.
 func Open(node *mesh.Node, path string, lock store.Lock, library Library) (*Service, error) {

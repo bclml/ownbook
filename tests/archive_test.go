@@ -127,7 +127,7 @@ func TestGoogleArchive(t *testing.T) {
 	if len(snap.Files) != 12 {
 		t.Fatalf("%d files kept, want all 12", len(snap.Files))
 	}
-	l := library.Build([]backup.Snapshot{snap})
+	l := library.Build([]backup.Snapshot{snap}, nil)
 	if got := l.Find(library.Query{Limit: 300}); got.Total != 5 || !slices.Equal(got.Albums, []string{"Summer 2019"}) {
 		t.Fatalf("%+v", got)
 	}
@@ -166,7 +166,7 @@ func TestFacebookInstagramAndXArchives(t *testing.T) {
 		"your_facebook_activity/posts/album/0.json":       `{"name":"Trip","photos":[{"uri":"posts/media/Trip_1/1.jpg","creation_timestamp":1500000000,"description":"Caf\u00c3\u00a9 \u00f0\u009f\u0098\u0080"}]}`,
 	})
 	snap, r := read(t, s, fb)
-	l := library.Build([]backup.Snapshot{snap})
+	l := library.Build([]backup.Snapshot{snap}, nil)
 	i := itemNamed(t, l, "1.jpg")
 	if r.Site != "Facebook" || i.Description != "Café 😀" || i.Date.Unix() != 1500000000 || !slices.Equal(i.Albums, []string{"Trip"}) {
 		t.Fatalf("%+v %+v", r, i)
@@ -176,12 +176,12 @@ func TestFacebookInstagramAndXArchives(t *testing.T) {
 		"your_instagram_activity/media/posts_1.json": `[{"media":[{"uri":"media/posts/201801/2.jpg","creation_timestamp":1515000000,"title":"Snow"}]}]`,
 	})
 	snap, r = read(t, s, ig)
-	if i = itemNamed(t, library.Build([]backup.Snapshot{snap}), "2.jpg"); r.Site != "Instagram" || i.Description != "Snow" || i.Date.Unix() != 1515000000 {
+	if i = itemNamed(t, library.Build([]backup.Snapshot{snap}, nil), "2.jpg"); r.Site != "Instagram" || i.Description != "Snow" || i.Date.Unix() != 1515000000 {
 		t.Fatalf("%+v %+v", r, i)
 	}
 	x := zipOf(t, filepath.Join(dir, "twitter-me.zip"), map[string]string{"data/tweets.js": "x", "data/tweets_media/1212092628029698048-a.jpg": "three"})
 	snap, r = read(t, s, x)
-	if i = itemNamed(t, library.Build([]backup.Snapshot{snap}), "1212092628029698048-a.jpg"); r.Site != "X" || i.Date.Format("2006-01") != "2019-12" {
+	if i = itemNamed(t, library.Build([]backup.Snapshot{snap}, nil), "1212092628029698048-a.jpg"); r.Site != "X" || i.Date.Format("2006-01") != "2019-12" {
 		t.Fatalf("%+v %+v", r, i)
 	}
 }

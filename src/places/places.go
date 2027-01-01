@@ -89,6 +89,17 @@ func unused(path string) string {
 	return path
 }
 
+// shareName turns \\nas\photos, //nas/photos or nas:/photos into "photos on nas".
+func shareName(address string) string {
+	parts := strings.FieldsFunc(address, func(r rune) bool { return r == '/' || r == '\\' })
+	if len(parts) < 2 {
+		return address
+	}
+	server := strings.TrimSuffix(parts[0], ":")
+	server = server[strings.LastIndex(server, "@")+1:] // leave out a user's name
+	return parts[len(parts)-1] + " on " + server
+}
+
 // mounted lists the folders inside the places where drives appear.
 func mounted(parents ...string) []string {
 	out := []string{}

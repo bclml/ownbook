@@ -15,6 +15,7 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 - **Several people on one box:** everyone has their own section, locked with their own password, and can move out with all of it
 - **Your other computers at home** can use the same box over an encrypted connection, and back up their files to it
 - **Library:** photos, videos, music and documents from all your computers in one place, sorted by date, with search and albums
+- **Link to your servers:** photos, videos, music and documents on network drives show in the library and stay where they are. Ownbook only reads them
 - **Bring in your archives** from Google, Facebook, Instagram, TikTok and X. Dates, descriptions and albums are put back, and duplicates are kept once
 - **Friends:** add each other by swapping two codes, with no account and no central server
 - **Feed, messages, group chats and mail** between friends' boxes
@@ -73,7 +74,7 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `mesh`, `share` | The encrypted network between friends, and the switches that limit it |
 | `invite`, `netinfo`, `board`, `tor` | Becoming friends, and finding each other's address |
 | `backup`, `places` | Encrypted backups, and the usual folders and drives |
-| `library`, `media`, `archive` | One place for all files, previews, and archives from other sites |
+| `library`, `media`, `archive`, `servers` | One place for all files, previews, archives from other sites, and files that stay on other servers |
 | `homelink`, `linked` | Other computers in the home using the box |
 | `identity`, `recovery`, `store`, `home` | Keys, the printed code, and the encrypted files on disk |
 

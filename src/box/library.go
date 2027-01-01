@@ -26,7 +26,8 @@ type shelf struct {
 
 type source struct{ device, folder, site string }
 
-// Library is everything in this person's newest backups and imports.
+// Library is everything in this person's newest backups and imports, and on
+// the servers they chose to show.
 func (b *Box) Library() (*library.Library, error) {
 	store, err := b.mainStore()
 	if err != nil {
@@ -34,10 +35,11 @@ func (b *Box) Library() (*library.Library, error) {
 	}
 	b.shelf.mu.Lock()
 	defer b.shelf.mu.Unlock()
-	return b.shelf.open(store)
+	linked, key := b.shownServers()
+	return b.shelf.open(store, linked, key)
 }
 
-func (s *shelf) open(store *backup.Store) (*library.Library, error) {
+func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey string) (*library.Library, error) {
 	if s.dir != store.Dir() {
 		s.dir, s.sources, s.library = store.Dir(), map[string]source{}, nil
 	}
@@ -67,7 +69,7 @@ func (s *shelf) open(store *backup.Store) (*library.Library, error) {
 			wanted = append(wanted, id)
 		}
 	}
-	key := strings.Join(wanted, " ")
+	key := strings.Join(wanted, " ") + "\n" + linkedKey
 	if s.library != nil && s.built == key {
 		return s.library, nil
 	}
@@ -79,7 +81,7 @@ func (s *shelf) open(store *backup.Store) (*library.Library, error) {
 		}
 		snaps = append(snaps, snap)
 	}
-	s.library, s.built = library.Build(snaps), key
+	s.library, s.built = library.Build(snaps, linked), key
 	return s.library, nil
 }
 
@@ -96,13 +98,14 @@ func (b *Box) item(id string) (*library.Item, *backup.Store, error) {
 	return i, store, err
 }
 
-// OpenItem reads something in the library.
-func (b *Box) OpenItem(id string) (*library.Item, *backup.Reader, error) {
+// OpenItem reads something in the library. The caller closes it.
+func (b *Box) OpenItem(id string) (*library.Item, io.ReadSeekCloser, error) {
 	i, store, err := b.item(id)
 	if err != nil {
 		return nil, nil, err
 	}
-	return i, store.Open(i.File()), nil
+	in, err := b.open(i, store)
+	return i, in, err
 }
 
 // SmallPicture returns a small version of a photo.
@@ -114,24 +117,47 @@ func (b *Box) SmallPicture(id string) ([]byte, error) {
 	if i.Kind != media.Photo {
 		return nil, media.ErrCannotDraw
 	}
-	return store.Cached("small/"+id, func() ([]byte, error) { return media.Small(store.Open(i.File())) })
+	return store.Cached("small/"+id, func() ([]byte, error) { return b.draw(i, store, media.Small) })
+}
+
+func (b *Box) draw(i *library.Item, store *backup.Store, how func(io.Reader) ([]byte, error)) ([]byte, error) {
+	in, err := b.open(i, store)
+	if err != nil {
+		return nil, err
+	}
+	defer in.Close()
+	return how(in)
 }
 
 // forFriends opens a photo or video as friends may see it: without the place
 // and other notes the camera left in it, and photos in a smaller size.
-func (b *Box) forFriends(id string) (io.ReadSeeker, error) {
+func (b *Box) forFriends(id string) (io.ReadSeekCloser, error) {
 	i, store, err := b.item(id)
 	if err != nil {
 		return nil, err
 	}
 	switch i.Kind {
 	case media.Photo:
-		data, err := store.Cached("friends/"+id, func() ([]byte, error) { return media.ForFriends(store.Open(i.File())) })
-		return bytes.NewReader(data), err
+		data, err := store.Cached("friends/"+id, func() ([]byte, error) { return b.draw(i, store, media.ForFriends) })
+		return readCloser{bytes.NewReader(data), io.NopCloser(nil)}, err
 	case media.Video:
-		return media.MovieForFriends(store.Open(i.File()), i.Size)
+		in, err := b.open(i, store)
+		if err != nil {
+			return nil, err
+		}
+		movie, err := media.MovieForFriends(in, i.Size)
+		if err != nil {
+			in.Close()
+			return nil, err
+		}
+		return readCloser{movie, in}, nil
 	}
 	return nil, errors.New("only photos and videos can be shared")
+}
+
+type readCloser struct {
+	io.ReadSeeker
+	io.Closer
 }
 
 // Publish posts to friends, with photos and videos from this person's library.
@@ -140,7 +166,10 @@ func (b *Box) Publish(body string, items []string) (talk.Post, error) {
 	for _, id := range items {
 		i, _, err := b.item(id)
 		if err == nil {
-			_, err = b.forFriends(id)
+			var in io.ReadSeekCloser
+			if in, err = b.forFriends(id); err == nil {
+				in.Close()
+			}
 		}
 		if err != nil {
 			return talk.Post{}, err

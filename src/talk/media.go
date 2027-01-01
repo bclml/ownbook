@@ -40,6 +40,7 @@ func (s *Service) serveOwn(w http.ResponseWriter, r *http.Request, post string, 
 	if err != nil {
 		return err
 	}
+	defer content.Close()
 	w.Header().Set("Content-Type", p.Media[n].contentType())
 	http.ServeContent(steady{w}, r, "", time.Time{}, content)
 	return nil

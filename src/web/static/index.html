@@ -184,6 +184,16 @@
     <p id="shelf-empty" hidden></p>
     <div id="shelf"></div>
     <button type="button" id="shelf-more" hidden>Show more</button>
+    <div class="wizard box-only">
+      <h2>Show files from another server</h2>
+      <p>Files on a network drive or another computer at home can show here without being copied. Ownbook only reads them, and never changes or deletes them.</p>
+      <ul id="servers" class="plain"></ul>
+      <div id="network" class="cards"></div>
+      <details id="server-else"><summary>Add by address</summary>
+        <form id="add-server"><label for="server-path">Full path of the folder</label><input id="server-path" name="folder" required spellcheck="false" placeholder="\\server\photos"><p class="small">This computer must already be able to open it.</p><button>Show it here</button></form>
+      </details>
+      <p class="small">These files aren't copied, so they are only as safe as the server they are on. To keep a copy as well, add the same folder under <a href="#safe">Backup</a>.</p>
+    </div>
     <div class="wizard">
       <h2>Bring in everything from another site</h2>
       <p>Ask the site for a copy of your data, then download it here. It can take the site a few days.</p>

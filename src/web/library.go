@@ -58,8 +58,9 @@ func (s *Server) library(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
+		defer content.Close()
 		// Only types that can't run anything are shown inside the page.
-		how, kind := "inline", media.ShownAs(item.File().Path)
+		how, kind := "inline", media.ShownAs(item.Path())
 		if kind == "" || r.URL.Query().Has("save") {
 			how = "attachment"
 		}
@@ -78,6 +79,16 @@ func (s *Server) library(mux *http.ServeMux) {
 			return err
 		}
 		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
+	})
+	act(s, mux, "server-add", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
+		return none{}, b.AddServer(in.Folder, in.Name)
+	})
+	act(s, mux, "server-remove", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
+		return none{}, b.RemoveServer(in.Folder)
+	})
+	act(s, mux, "server-look", func(_ context.Context, b *box.Box, _ none) (none, error) {
+		b.LookAgain()
+		return none{}, nil
 	})
 	act(s, mux, "import", func(_ context.Context, b *box.Box, in importRequest) (none, error) {
 		return none{}, b.StartImport(s.ctx, in.Paths, func(do func()) { s.tasks.Go(do) })

@@ -22,14 +22,15 @@ const (
 
 // Status is everything the owner's page shows about the box itself.
 type Status struct {
-	Name          string        `json:"name"`
-	Plan          BackupPlan    `json:"plan"`
-	Last          BackupResult  `json:"last"`
-	Busy          bool          `json:"busy"`
-	Helper        bool          `json:"helper"`
-	HelperPending bool          `json:"helperPending"` // takes effect after a restart
-	Endpoints     []string      `json:"endpoints"`
-	Imported      *ImportResult `json:"imported,omitempty"` // since the last start
+	Name          string         `json:"name"`
+	Plan          BackupPlan     `json:"plan"`
+	Last          BackupResult   `json:"last"`
+	Busy          bool           `json:"busy"`
+	Helper        bool           `json:"helper"`
+	HelperPending bool           `json:"helperPending"` // takes effect after a restart
+	Endpoints     []string       `json:"endpoints"`
+	Servers       []ServerStatus `json:"servers"`
+	Imported      *ImportResult  `json:"imported,omitempty"` // since the last start
 }
 
 // Status describes the box now.
@@ -41,7 +42,7 @@ func (b *Box) Status() Status {
 	return Status{
 		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
-		Endpoints: slices.Clone(b.endpoints), Imported: b.imported,
+		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(),
 	}
 }
 

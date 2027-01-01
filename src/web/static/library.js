@@ -96,6 +96,7 @@ function openItem(item) {
   $("#viewer-name").textContent = item.name;
   $("#viewer-about").textContent = item.description ?? "";
   const facts = [new Date(item.date).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), sizeText(item.size), "from " + item.from.join(", ")];
+  if (item.linked) facts.push("stays on that server, not copied");
   if (item.albums?.length) facts.push("in " + item.albums.join(", "));
   $("#viewer-facts").textContent = facts.join(" · ");
   $("#viewer-share").hidden = !shareable(item);
@@ -137,6 +138,37 @@ $("#shelf-words").oninput = (event) => {
   typing = setTimeout(() => narrow({ words: event.target.value.trim() }), 250);
 };
 $("#shelf-more").onclick = (event) => attempt(event.target, () => loadShelf(true));
+
+// drawServers lists folders that are shown but not copied, and network drives
+// that could be.
+function drawServers() {
+  const shown = page.status.servers ?? [];
+  $("#servers").replaceChildren(...shown.map((s) => {
+    const remove = el("button", { type: "button", className: "quiet danger", textContent: "Stop showing" });
+    remove.onclick = () => attempt(remove, async () => { await call("server-remove", { folder: s.folder }); await refresh(); await loadShelf(); });
+    let state = s.busy ? `${countFiles(s.files)} so far. Looking…` : countFiles(s.files);
+    if (s.problem && !s.busy) state += `. ${s.files ? "Showing what was there before: " : ""}${s.problem}`;
+    else if (s.skipped) state += `. ${s.skipped} couldn't be read`;
+    return el("li", {}, el("span", { title: s.folder }, el("b", { textContent: s.name }), " ", el("small", { textContent: state })), remove);
+  }));
+  if (shown.length) {
+    const again = el("button", { type: "button", className: "quiet", textContent: "Look again" });
+    again.onclick = () => attempt(again, async () => { await call("server-look", {}); await new Promise((done) => setTimeout(done, 700)); await refresh(); });
+    $("#servers").append(el("li", {}, again));
+  }
+  const same = (a, b) => a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
+  $("#network").replaceChildren(...(places.network ?? []).filter((n) => !shown.some((s) => same(s.folder, n.path))).map((n) => {
+    const button = el("button", { type: "button", title: n.path }, icon("drive"), n.name);
+    button.onclick = () => showServer(button, n.path, n.name);
+    return button;
+  }));
+}
+const showServer = (button, folder, name = "") => attempt(button, async () => { await call("server-add", { folder, name }); await refresh(); });
+onSubmit("#add-server", async (form, { folder }) => {
+  await call("server-add", { folder: folder.trim().replace(/^"|"$/g, "") });
+  form.reset();
+  await refresh();
+});
 
 // Bringing in archives.
 function drawArchives() {

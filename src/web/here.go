@@ -123,6 +123,6 @@ func (s *Server) passOn(w http.ResponseWriter, r *http.Request) bool {
 // places lists this computer's folders, drives and downloaded archives.
 func (s *Server) places(w http.ResponseWriter, r *http.Request) {
 	answer(w, http.StatusOK, map[string]any{
-		"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")), "archives": places.Archives(),
+		"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")), "archives": places.Archives(), "network": places.Network(),
 	})
 }

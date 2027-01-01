@@ -292,9 +292,22 @@ Many people already use Time Machine, Windows File History or system images, a L
 - **Watch the space.** Warn when the old backup and Ownbook would fill the drive together.
 - **If a later version of Ownbook is installed onto a whole drive or device,** which would erase it, it stops when it finds a backup or personal files. It goes on only after a checked copy exists elsewhere, or the person types that they want to lose them.
 
+### One NAS, or several servers
+
+Homes start from different places, so Ownbook offers both of these. Neither replaces the other.
+
+| What they have | What they can do |
+| :--- | :--- |
+| **One NAS** | Make it the platform: it becomes the Ownbook box, and keeps everything already on it. See "Turning a network drive into an Ownbook box" |
+| **Several servers** | Build a box, then link to the servers. Their files show in Ownbook and stay where they are. See "Photos and videos already on network storage" |
+
+Someone with one NAS can also just link to it, and someone with several servers can turn one of them into the box and link to the rest.
+
 ### Photos and videos already on network storage
 
 Some homes keep everything on a network drive (NAS). It should show up in Ownbook without being moved, renamed or changed.
+
+**Built:** linking up to 50 folders on network drives or other servers, with small previews of photos that still show while the server is off. Files are opened only for reading. If a folder is suddenly empty or can't be reached, the old list stays. **Not built yet:** keeping the server's password in Ownbook, pausing, and searching the home network for servers by itself. The computer must already be signed in to the server.
 
 - **Find it:** show network drives beside the other drives, instead of asking for a typed path. The password for the drive is kept in the person's locked section.
 - **The person chooses for each folder:** *show only*, where files stay on the network drive and Ownbook keeps just small previews and a list, or *show and back up*, where a protected copy is also kept on another drive.
