@@ -8,8 +8,10 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/netip"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,12 +41,23 @@ func check(t *testing.T, err error) {
 	}
 }
 
+// Systems hand out ports above 32768 to any program at any moment, so tests
+// take theirs from below that, each one only once.
+var nextPort atomic.Int32
+
+func init() { nextPort.Store(20000 + rand.Int32N(10000)) }
+
 func freePort(t *testing.T) string {
 	t.Helper()
-	c, err := net.ListenPacket("udp4", "127.0.0.1:0")
-	check(t, err)
-	defer c.Close()
-	return c.LocalAddr().String()
+	for range 100 {
+		address := fmt.Sprintf("127.0.0.1:%d", nextPort.Add(1))
+		if c, err := net.ListenPacket("udp", address); err == nil {
+			c.Close()
+			return address
+		}
+	}
+	t.Fatal("no free port")
+	return ""
 }
 
 type person struct {

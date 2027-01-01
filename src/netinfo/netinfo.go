@@ -35,28 +35,32 @@ func PublicIPv4(ctx context.Context, server string) (netip.Addr, error) {
 		return netip.Addr{}, err
 	}
 	defer conn.Close()
-	deadline := time.Now().Add(3 * time.Second)
-	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
-		deadline = d
-	}
-	if err := conn.SetDeadline(deadline); err != nil {
-		return netip.Addr{}, err
-	}
 	request := make([]byte, stunHeader)
 	binary.BigEndian.PutUint16(request, stunRequest)
 	binary.BigEndian.PutUint32(request[4:], stunCookie)
 	if _, err := rand.Read(request[8:]); err != nil {
 		return netip.Addr{}, err
 	}
-	if _, err := conn.Write(request); err != nil {
-		return netip.Addr{}, err
-	}
+	// Packets get lost, especially the first one a new program sends, so ask
+	// again on the same connection until an answer comes.
+	const tries, wait = 6, 500 * time.Millisecond
 	answer := make([]byte, 1500)
-	n, err := conn.Read(answer)
-	if err != nil {
-		return netip.Addr{}, err
+	for range tries {
+		if ctx.Err() != nil {
+			return netip.Addr{}, ctx.Err()
+		}
+		if err = conn.SetDeadline(time.Now().Add(wait)); err != nil {
+			return netip.Addr{}, err
+		}
+		if _, err = conn.Write(request); err != nil {
+			return netip.Addr{}, err
+		}
+		var n int
+		if n, err = conn.Read(answer); err == nil {
+			return parseSTUN(answer[:n], request[4:stunHeader])
+		}
 	}
-	return parseSTUN(answer[:n], request[4:stunHeader])
+	return netip.Addr{}, err
 }
 
 func parseSTUN(b, id []byte) (netip.Addr, error) {
@@ -85,7 +89,7 @@ func parseSTUN(b, id []byte) (netip.Addr, error) {
 
 // Endpoints lists where this box may be reached on a port: home network
 // addresses, public IPv6 addresses, and the public IPv4 address if known.
-func Endpoints(ctx context.Context, stun string, port uint16, exclude netip.Prefix) []string {
+func Endpoints(public netip.Addr, port uint16, exclude netip.Prefix) []string {
 	var out []string
 	add := func(a netip.Addr) {
 		s := netip.AddrPortFrom(a, port).String()
@@ -93,10 +97,8 @@ func Endpoints(ctx context.Context, stun string, port uint16, exclude netip.Pref
 			out = append(out, s)
 		}
 	}
-	if stun != "" {
-		if a, err := PublicIPv4(ctx, stun); err == nil {
-			add(a)
-		}
+	if public.IsValid() {
+		add(public)
 	}
 	addresses, _ := net.InterfaceAddrs()
 	for _, raw := range addresses {

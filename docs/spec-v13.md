@@ -169,6 +169,22 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 - Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
 - Emergency calls always go to the phone's normal dialer, never through Ownbook.
 
+### Homes on Starlink and other shared addresses
+
+Starlink's ordinary home plans share one public IPv4 address among many customers, so opening a port on the home router does nothing. Measured on one Starlink home on 2026-12-31:
+
+- The shared address is confirmed: the first step outside the home is in the range reserved for it.
+- The outside address and port stay the same whichever server is contacted. Two such homes can normally connect directly if both send at the same moment, once each knows the other's current outside address **and port**.
+- IPv6 worked for web traffic, but two UDP tests got no answer, so Ownbook can't count on it there.
+
+What to build, in order:
+
+1. **Learn the outside port of Ownbook's own connection,** not only the address, and put it in the invite and reply codes.
+2. **Let any connected friend introduce two others** over connections they already have, so the introducer doesn't need to be reachable from the internet.
+3. **Fall back to a helper box that can be reached** when neither works, for example when everyone has restarted at once. At least one such box in a group of friends makes connections much more dependable.
+
+None of this has been tested between two homes yet.
+
 ## 8. Build order
 
 1. **Networking test** (done): separate authorities, live switches, direct and relayed, and the impersonation attack
@@ -177,7 +193,7 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
 6. **Several people on one box:** separate sections, sign-in from other devices at home, and moving out
-7. **Opening a router port automatically,** then a test between two real homes
+7. **Connecting homes behind shared addresses** such as Starlink (below), then a test between two real homes. Opening a router port automatically comes after, for homes where it can work
 8. **Photos and the Android app**
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**

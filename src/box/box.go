@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"sync"
 	"time"
@@ -49,7 +50,8 @@ type Box struct {
 	mu        sync.Mutex
 	settings  *settings
 	endpoints []string
-	busy      bool // a backup or restore is running
+	public    netip.Addr // as last reported from outside
+	busy      bool       // a backup or restore is running
 }
 
 // Start runs the box whose identity is in h.
@@ -190,9 +192,24 @@ func (b *Box) findEndpoints(ctx context.Context) {
 	}
 	found := []string{b.opts.Listen}
 	if ip := net.ParseIP(host); ip == nil || ip.IsUnspecified() {
-		found = netinfo.Endpoints(ctx, b.opts.STUN, uint16(port), identity.Overlay)
+		found = netinfo.Endpoints(b.publicAddress(ctx), uint16(port), identity.Overlay)
 	}
 	b.mu.Lock()
 	b.endpoints = found
 	b.mu.Unlock()
+}
+
+// publicAddress keeps the last known answer when a lookup fails, so that one
+// bad moment does not make friends forget a working address.
+func (b *Box) publicAddress(ctx context.Context) netip.Addr {
+	if b.opts.STUN == "" {
+		return netip.Addr{}
+	}
+	a, err := netinfo.PublicIPv4(ctx, b.opts.STUN)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err == nil {
+		b.public = a
+	}
+	return b.public
 }
