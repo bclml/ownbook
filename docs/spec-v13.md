@@ -44,6 +44,7 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 - No special device is needed. Ownbook is one program for Windows, Mac and Linux, and any ordinary computer running it can be the box.
 - Each other computer in the house runs the same program and is asked one question: **use our house's box**, or **be its own box**.
 - A computer that uses the house's box shows its owner's own section, and backs up that computer's files into it. It finds the box on the home network by itself.
+- A linked computer can never open, choose or restore folders on the box's own computer. Otherwise people could read each other's files through Ownbook.
 - Files can come back to any computer the person signs in on.
 - Any computer can become its own box later. The person's section moves there as described below, and the rest of the house carries on.
 - The box has to be on for others to use it, so the best choice is the computer that is on the most.
@@ -236,7 +237,7 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 3. **Feed, messages and mail between boxes** (core done)
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
-6. **Several people on one box:** separate locked sections and moving out (built), then sign-in and backup from the other computers and phones at home
+6. **Several people on one box:** separate locked sections, moving out, and using the box from other computers at home (built), then backing up those computers' files and using phones
 7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
 8. **Photos and the Android app**
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**

@@ -168,7 +168,7 @@ func TestOwnersPage(t *testing.T) {
 	dir := t.TempDir()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	check(t, err)
-	s, err := web.New(must(house.Open(filepath.Join(dir, "home"), box.Options{Listen: freePort(t)})), l.Addr())
+	s, err := web.New(must(house.Open(filepath.Join(dir, "home"), box.Options{Listen: freePort(t)})), l.Addr(), web.Options{})
 	check(t, err)
 	defer s.Close()
 	server := httptest.NewUnstartedServer(s)

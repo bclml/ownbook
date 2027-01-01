@@ -7,7 +7,17 @@ let places = null; // folders and drives on this computer
 const roomNow = () => location.hash.slice(1) in rooms ? location.hash.slice(1) : "news";
 
 async function refresh() {
-  const next = await call("page");
+  let next;
+  try {
+    next = await call("page");
+  } catch (error) {
+    if (!error.away) throw error;
+    page = { ready: false, people: [], remote: true };
+    shown = "";
+    $("#away-why").textContent = error.message;
+    if (shownScreen() !== "away" || $("#start").hidden) screen("away");
+    return;
+  }
   const text = JSON.stringify(next);
   if (text === shown) return;
   const before = page;
@@ -15,7 +25,7 @@ async function refresh() {
   page = next;
   shown = text;
   if (!page.ready) {
-    if (starting && !shownScreen() || before.ready) firstScreen();
+    if (starting && [undefined, "away"].includes(shownScreen()) || before.ready) firstScreen();
     return;
   }
   if (!$("#paper").hidden) return; // the code must be written down first
@@ -23,7 +33,7 @@ async function refresh() {
   if (entering) {
     openChat = null;
     try {
-      places = await call("places?name=" + encodeURIComponent(page.status.name));
+      places = page.remote ? { folders: [], drives: [] } : await call("places?name=" + encodeURIComponent(page.status.name));
     } catch (error) {
       shown = ""; // try again next time
       throw error;
@@ -63,7 +73,7 @@ function show(moved = true) {
   }
   for (const section of document.querySelectorAll("#rooms > section")) section.hidden = section.id !== room;
   const { mood, text } = safety();
-  document.body.className = "inside";
+  mode("inside");
   $("#title").textContent = rooms[room];
   document.title = rooms[room] + " - Ownbook";
   const focused = document.activeElement?.closest("#menu a")?.hash;
@@ -83,6 +93,10 @@ function show(moved = true) {
 function safety() {
   const { last, plan, busy } = page.status;
   if (busy) return { mood: "busy", text: "Backing up…" };
+  if (page.remote || !plan.folders?.length && !neverHappened(last.finished) && !last.problems?.length) {
+    const text = neverHappened(last.finished) ? "Not backed up yet." : "Your friends and messages are backed up.";
+    return { mood: page.remote && text.startsWith("Your") && !last.problems?.length ? "good" : "", text: page.remote ? text : text + " Choose folders to back up your files too." };
+  }
   if (!plan.folders?.length) return { mood: "worried", text: "Nothing is backed up yet. Choose some folders." };
   if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for your first backup." };
   if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
@@ -100,7 +114,7 @@ function drawSafe() {
   detail.replaceChildren(safety().text);
   if (!busy && !neverHappened(last.finished)) detail.append(" Last backup: ", when(last.finished), `, ${countFiles(last.files)}.`);
   $("#safe-problems").replaceChildren(...(busy ? [] : last.problems ?? []).map((p) => el("li", { textContent: p })));
-  $("#safe-now").disabled = busy || !plan.folders?.length;
+  $("#safe-now").disabled = busy;
 
   const chosenFolders = plan.folders ?? [];
   const known = places.folders.map((f) => f.path);
@@ -160,6 +174,7 @@ $("#safe-now").onclick = (event) => attempt(event.target, async () => {
 });
 
 async function loadVersions() {
+  if (page.remote) return;
   const select = $("#restore-id");
   try {
     const { versions, warning } = await call("versions");
@@ -181,9 +196,33 @@ function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
     el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name)));
   $("#runner-only").hidden = !page.people.find((p) => p.id === page.person)?.runner;
+  const home = page.home;
+  $("#home-computers").hidden = !home;
+  if (home) {
+    $("#home-on").checked = home.on;
+    $("#home-code").hidden = !home.on;
+    if (!home.on) $("#home-code-box").hidden = true;
+    $("#home-devices").replaceChildren(...home.devices.map((d) => {
+      const remove = el("button", { type: "button", className: "quiet danger", textContent: "Remove" });
+      remove.onclick = () => attempt(remove, async () => { await call("home-remove", { id: d.id }); await refresh(); });
+      return el("li", {}, el("span", {}, d.name), remove);
+    }));
+  }
   $("#helper").checked = page.status.helper;
   $("#helper-note").textContent = page.status.helperPending ? "This changes the next time Ownbook starts." : "";
 }
+$("#home-on").onchange = (event) => attempt(event.target, async () => {
+  try {
+    await call("home-open", { on: event.target.checked });
+  } finally {
+    shown = "";
+    await refresh();
+  }
+});
+$("#home-code").onclick = (event) => attempt(event.target, async () => {
+  $("#home-code-text").value = (await call("home-code", {})).code;
+  $("#home-code-box").hidden = false;
+});
 $("#make-join").onclick = (event) => attempt(event.target, async () => {
   $("#join-made").textContent = (await call("join-code", {})).code;
   $("#join-made").hidden = $("#join-help").hidden = false;

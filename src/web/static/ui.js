@@ -29,7 +29,7 @@ async function call(path, body) {
   }
   if (response.status === 401) throw new Error("This page is out of date. Open the link Ownbook printed when it last started.");
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) throw Object.assign(new Error(data.error), { away: data.away });
   return data;
 }
 
@@ -50,6 +50,11 @@ async function attempt(button, action) {
       button.removeAttribute("aria-busy");
     }
   }
+}
+
+// mode sets the page's look, and hides what only works on the box's computer.
+function mode(name) {
+  document.body.className = name + (page.remote ? " remote" : "");
 }
 
 function onSubmit(selector, action) {

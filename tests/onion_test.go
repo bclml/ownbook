@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/tor"
 )
 
@@ -109,4 +110,37 @@ func TestRealTor(t *testing.T) {
 		}
 		time.Sleep(time.Second)
 	}
+}
+
+// The whole path over the real Tor network: two homes lose each other, and find
+// each other again with nobody's help.
+func TestRealTorReunitesHomes(t *testing.T) {
+	program := os.Getenv("OWNBOOK_TOR")
+	if program == "" {
+		t.Skip("OWNBOOK_TOR is not set")
+	}
+	service := addressService(t, 0)
+	alice, bob := behindRouter(t, "alice", service), behindRouter(t, "bob", service)
+	for _, h := range []*starlinkHome{alice, bob} {
+		n := must(tor.Start(t.Context(), program, t.TempDir()))
+		defer n.Close()
+		h.options.Onions, h.options.Every = n, 2*time.Second
+		h.restart(t)
+	}
+	swapCodes(t, alice.Box, bob.Box)
+	chat(t, alice.Box, bob.Box, "before")
+	check(t, alice.Close())
+	check(t, bob.Close())
+	alice.Box, bob.Box = nil, nil
+	alice.restart(t)
+	bob.restart(t)
+	began := time.Now()
+	must(alice.Talk().Send(talk.Chat, []talk.PersonID{boxID(bob.Box)}, "", "after moving"))
+	for len(bob.Talk().Messages(talk.Chat)) < 2 {
+		if time.Since(began) > 4*time.Minute {
+			t.Fatal("they did not find each other")
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	t.Log("together again after", time.Since(began))
 }

@@ -179,6 +179,9 @@ func (l *list) find(id string) (*Person, error) {
 	return nil, errors.New("no such person")
 }
 
+// Root is the folder that holds everything of this box.
+func (h *House) Root() string { return h.root }
+
 // People lists everyone with a section here.
 func (h *House) People() []Person {
 	h.mu.Lock()

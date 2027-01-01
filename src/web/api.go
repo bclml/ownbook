@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/talk"
@@ -25,6 +26,8 @@ type page struct {
 	Chat     []talk.Message  `json:"chat"`
 	Mail     []talk.Message  `json:"mail"`
 	Waiting  int             `json:"waiting"`
+	Remote   bool            `json:"remote"` // seen from a linked computer
+	Home     *homeStatus     `json:"home,omitempty"`
 }
 
 type codeText struct {
@@ -152,7 +155,7 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	person, people := signedIn(ctx), append([]house.Person{}, s.house.People()...)
 	b, err := s.house.Box(person)
 	if err != nil {
-		return page{People: people}, nil // not signed in
+		return page{People: people, Remote: homelink.Marked(ctx)}, nil // not signed in
 	}
 	me, err := b.Owner().Fingerprint()
 	if err != nil {
@@ -166,5 +169,6 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	return page{
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
 		Feed: t.Feed(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
+		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx),
 	}, nil
 }

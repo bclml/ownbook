@@ -147,7 +147,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     field.select();
     try {
       await navigator.clipboard.writeText(field.value);
-      notice("Copied. Now send it to your friend.");
+      notice("Copied.");
     } catch {
       notice("Press Ctrl+C (or Cmd+C) to copy it.");
     }

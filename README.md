@@ -13,15 +13,16 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 - **Backup:** encrypted, scheduled, with every earlier version kept and a second copy on another drive
 - **Recovery:** any one copy of your backup plus a code on paper brings everything back
 - **Several people on one box:** everyone has their own section, locked with their own password, and can move out with all of it
+- **Your other computers at home** can use the same box over an encrypted connection
 - **Friends:** add each other by swapping two codes, with no account and no central server
 - **Feed, messages, group chats and mail** between friends' boxes
 - **A separate switch per friend** for your feed and messages, which takes effect immediately
-- **Finding friends again through Tor**, if a Tor program is installed (tested with an imitation Tor only)
+- **Finding friends again through Tor**, if a Tor program is installed
 - **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other
 
 **Not proven yet:** connecting two real homes. Two homes that can't be reached from the internet, as on Starlink, connect directly in tests with imitation routers. Two real homes are the next test.
 
-**Planned:** using your box from the other computers and phones at home, a Mac version, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Planned:** backing up files from your other computers, using the box from phones, a Mac version, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
 
 ## Try it
 

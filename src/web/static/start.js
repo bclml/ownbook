@@ -1,13 +1,13 @@
 "use strict";
 // Everything before someone is inside: who are you, secret words, moving in.
-const startScreens = ["who", "signin", "reset", "moved", "setup", "recover", "paper"];
+const startScreens = ["who", "signin", "reset", "moved", "setup", "link", "away", "recover", "paper"];
 let chosen = null; // the person who was tapped
 let step = 0;
 
 const shownScreen = () => startScreens.find((name) => !$("#" + name).hidden);
 
 function screen(name) {
-  document.body.className = "start";
+  mode("start");
   $("#app").hidden = true;
   $("#start").hidden = false;
   for (const other of startScreens) $("#" + other).hidden = other !== name;
@@ -38,13 +38,17 @@ function choose(person) {
   screen("signin");
 }
 
+// For another computer, the box chooses where its own backups go.
+const setupSteps = () => [...document.querySelectorAll("#setup > [data-step]")].slice(0, page.remote ? 2 : 3);
+
 // Setting up asks one thing at a time.
 function showStep(n) {
   step = n;
-  const steps = [...document.querySelectorAll("#setup > [data-step]")];
-  steps.forEach((part, i) => { part.hidden = i !== n; });
+  const steps = setupSteps();
+  document.querySelectorAll("#setup > [data-step]").forEach((part, i) => { part.hidden = i !== n; });
   $("#setup .go").textContent = n === steps.length - 1 ? "Finish" : "Next";
   $("#have-code").hidden = n > 0;
+  $("#use-house").hidden = n > 0 || page.people.length > 0 || Boolean(page.remote);
   $("#setup .back").hidden = n === 0 && !page.people.length;
   screen("setup");
   $("input:not([type=checkbox],[type=radio])", steps[n])?.focus();
@@ -60,7 +64,7 @@ async function offerDrives(root, field, person) {
 
 $("#setup").noValidate = true; // each step is checked by itself
 onSubmit("#setup", async (form, { name, password, store, join }) => {
-  const parts = document.querySelectorAll("#setup > [data-step]");
+  const parts = setupSteps();
   const wrong = [...parts[step].querySelectorAll("input")].find((input) => !input.validity.valid);
   if (wrong) {
     const details = wrong.closest("details");
@@ -69,7 +73,7 @@ onSubmit("#setup", async (form, { name, password, store, join }) => {
     return;
   }
   if (step === 0 && page.people.length && !join.trim()) throw new Error("Ask the person who runs this box for a join code.");
-  if (step === 1) await offerDrives($("#setup-drives"), $("#setup-store"), name);
+  if (step === 1 && !page.remote) await offerDrives($("#setup-drives"), $("#setup-store"), name);
   if (step < parts.length - 1) return showStep(step + 1);
   const result = await call("setup", { name: name.trim(), password, store: store.trim(), join: join.trim().toUpperCase() });
   form.reset();
@@ -126,6 +130,18 @@ leftover("back", $("#move-back"), "Only undo this if you never opened your accou
 leftover("delete", $("#move-delete"), "Delete this copy? This can't be undone. Check that your new box works first. Your backup folders stay.", "Deleted. Your backup folders are still there.");
 
 $("#new-here").onclick = () => showStep(0);
+onSubmit("#link", async (form, { code }) => {
+  await call("link", { code });
+  form.reset();
+  await comeIn();
+});
+$("#use-house").onclick = () => screen("link");
+for (const button of document.querySelectorAll(".unlink")) {
+  button.onclick = () => {
+    if (!confirm("Stop using your household's box on this computer? Your account stays there.")) return;
+    attempt(button, async () => { await call("unlink", {}); location.replace(location.pathname); });
+  };
+}
 $("#have-code").onclick = () => screen("recover");
 $("#forgot").onclick = () => screen("reset");
 for (const button of document.querySelectorAll("#start .back")) {

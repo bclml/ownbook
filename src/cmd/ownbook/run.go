@@ -36,9 +36,12 @@ func runBox(ctx context.Context, o options) error {
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
-	page, err := web.New(people, listener.Addr())
+	page, err := web.New(people, listener.Addr(), web.Options{HomeListen: o.homeListen})
 	if err != nil {
 		return errors.Join(err, listener.Close())
+	}
+	if err := page.DoorProblem(); err != nil {
+		fmt.Fprintf(o.out, "Other computers at home can't connect: %v\n", err)
 	}
 	server := &http.Server{Handler: page, ReadHeaderTimeout: 10 * time.Second}
 	go func() {

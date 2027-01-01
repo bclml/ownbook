@@ -98,7 +98,7 @@ func (b *Box) backupLoop(ctx context.Context) {
 		b.mu.Lock()
 		plan, started := b.settings.Backup, b.settings.Last.Started
 		b.mu.Unlock()
-		if plan.Hours > 0 && len(plan.Folders) > 0 && time.Since(started) >= time.Duration(plan.Hours)*time.Hour {
+		if plan.Hours > 0 && plan.Store != "" && time.Since(started) >= time.Duration(plan.Hours)*time.Hour {
 			if err := b.BackUp(ctx); err != nil && ctx.Err() == nil {
 				b.log.Warn("backup", "error", err)
 			}
@@ -123,15 +123,15 @@ func (b *Box) exclusive(do func() error) error {
 	return do()
 }
 
-// BackUp backs up every chosen folder, then updates the second copy. Anything
+// BackUp backs up friends and messages and every chosen folder, then updates the second copy. Anything
 // that goes wrong is recorded for the owner to see.
 func (b *Box) BackUp(ctx context.Context) error {
 	return b.exclusive(func() error {
 		b.mu.Lock()
 		plan, result := b.settings.Backup, BackupResult{SecondCopy: b.settings.Last.SecondCopy}
 		b.mu.Unlock()
-		if len(plan.Folders) == 0 {
-			return errors.New("choose at least one folder first")
+		if plan.Store == "" {
+			return errors.New("no backup drive chosen")
 		}
 		result.Started, result.Problems = time.Now().UTC(), []string{}
 		note := func(format string, args ...any) {

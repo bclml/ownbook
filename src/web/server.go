@@ -16,7 +16,9 @@ import (
 	"sync"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/places"
 )
 
 //go:embed static
@@ -37,10 +39,24 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions map[string]string // person, by secret cookie
+	remote   *homelink.Remote  // the house's box, if this computer uses one
+	proxy    http.Handler
+	door     *homelink.Door
+
+	doorProblem error
+	storeFor    func(person string) string
+}
+
+// Options are for the computers at home. Empty ones have sensible defaults.
+type Options struct {
+	HomeListen string
+	// StoreFor chooses the backup folder of someone who joins from another
+	// computer, and so cannot choose one here.
+	StoreFor func(person string) string
 }
 
 // New prepares the page for the people who share a box.
-func New(h *house.House, address net.Addr) (*Server, error) {
+func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	tcp, ok := address.(*net.TCPAddr)
 	if !ok || !tcp.IP.IsLoopback() {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
@@ -55,7 +71,29 @@ func New(h *house.House, address net.Addr) (*Server, error) {
 	mux.Handle("GET /", http.FileServerFS(files))
 	s.api(mux)
 	s.people(mux)
+	s.athome(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
+	if s.storeFor = o.StoreFor; s.storeFor == nil {
+		s.storeFor = func(person string) string {
+			if drives := places.Drives(person); len(drives) > 0 {
+				return drives[0].Store
+			}
+			return ""
+		}
+	}
+	remote, err := homelink.Saved(h.Root())
+	if err != nil {
+		return nil, err
+	}
+	s.use(remote)
+	if o.HomeListen == "" {
+		o.HomeListen = homelink.DefaultListen
+	}
+	s.door, err = homelink.NewDoor(h.Root(), o.HomeListen, http.HandlerFunc(s.device))
+	if s.door == nil {
+		return nil, err
+	}
+	s.doorProblem = err // the page still works on this computer
 	return s, nil
 }
 
@@ -65,8 +103,9 @@ func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key 
 // Close stops every section.
 func (s *Server) Close() error {
 	s.stop()
+	err := s.door.Close()
 	s.tasks.Wait()
-	return s.house.Close()
+	return errors.Join(err, s.house.Close())
 }
 
 func (s *Server) matches(key string) bool {
@@ -74,11 +113,7 @@ func (s *Server) matches(key string) bool {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	h := w.Header()
-	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Referrer-Policy", "no-referrer")
-	h.Set("Cache-Control", "no-store")
+	secure(w.Header())
 	// A website can point its own name at this computer, so check ours was used.
 	if r.Host != s.address {
 		http.Error(w, "wrong address", http.StatusForbidden)
@@ -97,8 +132,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
+	if s.passOn(w, r) {
+		return
+	}
 	s.routes.ServeHTTP(w, s.withPerson(r))
 }
+
+func secure(h http.Header) {
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cache-Control", "no-store")
+}
+
+// DoorProblem is why computers at home cannot connect, if they should.
+func (s *Server) DoorProblem() error { return s.doorProblem }
 
 // handle adds an action that reads a JSON request and answers with JSON.
 func handle[In, Out any](mux *http.ServeMux, path string, do func(http.ResponseWriter, *http.Request, In) (Out, error)) {

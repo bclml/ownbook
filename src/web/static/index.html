@@ -39,7 +39,7 @@
     <label for="signin-password">Password</label>
     <input id="signin-password" name="password" type="password" required autocomplete="current-password">
     <button class="go">Sign in</button>
-    <button type="button" class="quiet" id="forgot">Forgot password?</button>
+    <button type="button" class="quiet box-only" id="forgot">Forgot password?</button>
     <button type="button" class="quiet back">Switch person</button>
   </form>
   <form id="reset" hidden>
@@ -61,7 +61,7 @@
     <input id="moved-password" name="password" type="password" required autocomplete="current-password">
     <button class="go" type="button" id="move-back">Undo the move</button>
     <p class="small">Only undo it if you never opened your account on the new box.</p>
-    <button type="button" class="quiet danger" id="move-delete">Delete this copy</button>
+    <button type="button" class="quiet danger box-only" id="move-delete">Delete this copy</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <form id="setup" hidden>
@@ -90,9 +90,24 @@
       </details>
     </div>
     <button class="go">Next</button>
-    <button type="button" class="quiet" id="have-code">I already have an account</button>
+    <button type="button" class="quiet" id="use-house">Use my household's box</button>
+    <button type="button" class="quiet box-only" id="have-code">I already have an account</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
+  <form id="link" hidden>
+    <h1>Use your household's box</h1>
+    <p>On the computer that runs the box, open Settings, select <b>Connect a computer</b>, and send yourself the code.</p>
+    <label for="link-code">Code</label>
+    <textarea id="link-code" name="code" rows="4" required spellcheck="false"></textarea>
+    <button class="go">Connect</button>
+    <button type="button" class="quiet back">Go back</button>
+  </form>
+  <section id="away" hidden>
+    <h1>Can't connect</h1>
+    <p id="away-why"></p>
+    <p class="small">Ownbook keeps trying.</p>
+    <button type="button" class="quiet danger unlink">Stop using that box</button>
+  </section>
   <form id="recover" hidden>
     <h1>Restore your account</h1>
     <label for="recover-store">Folder with your backup, or the one you moved out with</label>
@@ -126,6 +141,8 @@
     <p id="safe-detail" class="lead"></p>
     <ul id="safe-problems" class="problems"></ul>
     <button id="safe-now" class="go">Back up now</button>
+    <p class="remote-only">Your friends and messages are backed up by the box. Backing up files from this computer isn't ready yet.</p>
+    <div class="box-only">
     <h2>Folders</h2>
     <div id="folders" class="cards"></div>
     <details><summary>Add another folder</summary>
@@ -147,6 +164,7 @@
         <button>Restore</button>
       </form>
     </details>
+    </div>
   </section>
 
   <section id="news">
@@ -200,6 +218,17 @@
     <h2>On this box</h2>
     <ul id="housemates" class="faces"></ul>
     <div id="runner-only"><button type="button" id="make-join">Add a person</button><output id="join-made" hidden></output><p class="small" id="join-help" hidden>Give them this code. On this computer, they choose "Join this box". It works once, for one day.</p></div>
+    <div id="home-computers" hidden>
+      <h2>Computers at home</h2>
+      <label class="check"><input type="checkbox" id="home-on"> Let my other computers at home use this box</label>
+      <ul id="home-devices" class="plain"></ul>
+      <button type="button" id="home-code" hidden>Connect a computer</button>
+      <div id="home-code-box" hidden>
+        <textarea id="home-code-text" rows="4" readonly aria-label="Code for the other computer"></textarea>
+        <button type="button" class="go" data-copy="home-code-text">Copy</button>
+        <p class="small">On the other computer, start Ownbook and choose "Use my household's box". The code works once, for one hour.</p>
+      </div>
+    </div>
     <h2>Helping friends</h2>
     <label class="check"><input type="checkbox" id="helper"> Help my friends connect to each other</label>
     <p class="small" id="helper-note"></p>
@@ -208,7 +237,7 @@
     <details><summary>Change password</summary>
       <form id="change-password"><label for="pw-old">Current password</label><input id="pw-old" name="old" type="password" required autocomplete="current-password"><label for="pw-new">New password</label><input id="pw-new" name="password" type="password" required minlength="10" autocomplete="new-password"><button>Change password</button></form>
     </details>
-    <details><summary>Move to another box</summary>
+    <details class="box-only"><summary>Move to another box</summary>
       <form id="move-out">
         <p>This copies your whole account to a drive: friends, messages, mail and every backup version. Open it on another Ownbook with your recovery code. Your friends don't have to add you again.</p>
         <p>Your account then stops on this box. Nothing is deleted.</p>
@@ -218,6 +247,10 @@
         <label class="check"><input type="checkbox" required> I have my recovery code</label>
         <button class="go">Move my account</button>
       </form>
+    </details>
+    <details class="remote-only"><summary>Make this computer its own box</summary>
+      <p>Your account stays on your household's box. To bring it here, first use <b>Move to another box</b> on the computer that runs the box. Then, here, choose <b>I already have an account</b>.</p>
+      <button type="button" class="unlink">Stop using the household's box</button>
     </details>
     <button type="button" id="signout" class="quiet">Sign out</button>
   </section>

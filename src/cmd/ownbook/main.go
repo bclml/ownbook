@@ -15,6 +15,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 )
 
@@ -42,7 +43,7 @@ type options struct {
 	home                                  home.Home
 	person                                string
 	name, store, to, from, snapshot, path string
-	listen, web                           string
+	listen, web, homeListen               string
 	noBrowser, noTor                      bool
 	args                                  []string
 	in                                    io.Reader
@@ -84,6 +85,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags.StringVar(&o.path, "path", "", "file or folder inside the snapshot")
 	flags.StringVar(&o.listen, "listen", defaultListen, "address for friends' boxes (run only)")
 	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
+	flags.StringVar(&o.homeListen, "home-listen", homelink.DefaultListen, "address for your other computers at home (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
 	if err := flags.Parse(args[1:]); err != nil {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/places"
 )
 
@@ -19,11 +20,16 @@ func signedIn(ctx context.Context) string {
 	return id
 }
 
-func (s *Server) sessionCookie() string { return s.cookie + "-person" }
+func (s *Server) sessionCookie(r *http.Request) string {
+	if homelink.Marked(r.Context()) {
+		return homelink.SessionCookie
+	}
+	return s.cookie + "-person"
+}
 
 // withPerson adds whoever this browser is signed in as.
 func (s *Server) withPerson(r *http.Request) *http.Request {
-	c, err := r.Cookie(s.sessionCookie())
+	c, err := r.Cookie(s.sessionCookie(r))
 	if err != nil {
 		return r
 	}
@@ -36,13 +42,13 @@ func (s *Server) withPerson(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), personKey{}, id))
 }
 
-func (s *Server) remember(w http.ResponseWriter, id string) {
+func (s *Server) remember(w http.ResponseWriter, r *http.Request, id string) {
 	token := rand.Text()
 	s.mu.Lock()
 	s.sessions[token] = id
 	s.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{
-		Name: s.sessionCookie(), Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
+		Name: s.sessionCookie(r), Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
 	})
 }
 
@@ -86,7 +92,13 @@ func (s *Server) people(mux *http.ServeMux) {
 			"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")),
 		})
 	})
-	handle(mux, "setup", func(w http.ResponseWriter, _ *http.Request, in entry) (entered, error) {
+	handle(mux, "setup", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
+		if homelink.Marked(r.Context()) {
+			if len(s.house.People()) == 0 {
+				return entered{}, errors.New("set up the box on its own computer first")
+			}
+			in.Store = s.storeFor(in.Name)
+		}
 		if err := full(in.Store); err != nil {
 			return entered{}, err
 		}
@@ -95,9 +107,9 @@ func (s *Server) people(mux *http.ServeMux) {
 			return entered{}, err
 		}
 		// From here on the code must reach its owner, whatever else goes wrong.
-		return entered{Code: code.String(), Warning: s.begin(w, id, in)}, nil
+		return entered{Code: code.String(), Warning: s.begin(w, r, id, in)}, nil
 	})
-	handle(mux, "recover", func(w http.ResponseWriter, _ *http.Request, in entry) (entered, error) {
+	handle(mux, "recover", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
 		if err := full(in.Store); err != nil {
 			return entered{}, err
 		}
@@ -105,7 +117,7 @@ func (s *Server) people(mux *http.ServeMux) {
 		if err != nil {
 			return entered{}, err
 		}
-		return entered{Warning: s.begin(w, id, in)}, nil
+		return entered{Warning: s.begin(w, r, id, in)}, nil
 	})
 	// These all end with the person signed in.
 	for path, do := range map[string]func(entry) error{
@@ -125,10 +137,10 @@ func (s *Server) people(mux *http.ServeMux) {
 			return s.house.SignIn(in.ID, in.Password)
 		},
 	} {
-		handle(mux, path, func(w http.ResponseWriter, _ *http.Request, in entry) (none, error) {
+		handle(mux, path, func(w http.ResponseWriter, r *http.Request, in entry) (none, error) {
 			err := do(in)
 			if err == nil {
-				s.remember(w, in.ID)
+				s.remember(w, r, in.ID)
 			}
 			return none{}, err
 		})
@@ -137,7 +149,7 @@ func (s *Server) people(mux *http.ServeMux) {
 		return none{}, s.house.Delete(in.ID, in.Password)
 	})
 	handle(mux, "signout", func(w http.ResponseWriter, r *http.Request, _ none) (none, error) {
-		if c, err := r.Cookie(s.sessionCookie()); err == nil {
+		if c, err := r.Cookie(s.sessionCookie(r)); err == nil {
 			s.mu.Lock()
 			delete(s.sessions, c.Value)
 			s.mu.Unlock()
@@ -165,14 +177,14 @@ func (s *Server) people(mux *http.ServeMux) {
 
 // begin wakes a new section and signs its owner in. It returns a warning
 // instead of failing.
-func (s *Server) begin(w http.ResponseWriter, id string, in entry) string {
+func (s *Server) begin(w http.ResponseWriter, r *http.Request, id string, in entry) string {
 	if err := s.house.SignIn(id, in.Password); err != nil {
 		return "Your section was saved, but it could not start: " + err.Error()
 	}
-	s.remember(w, id)
+	s.remember(w, r, id)
 	b, err := s.house.Box(id)
 	if err == nil {
-		err = b.SetPlan(box.BackupPlan{Store: in.Store})
+		err = b.SetPlan(box.BackupPlan{Store: in.Store, Hours: 24})
 	}
 	if err != nil {
 		return "Your section is running, but the backup folder was not saved: " + err.Error()
