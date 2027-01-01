@@ -27,7 +27,8 @@ function drawGroups() {
       button.setAttribute("aria-pressed", String(c.id === openChannel));
       button.onclick = () => { openChannel = c.id; drawGroups(); };
     }
-    return el("li", {}, button);
+    const inside = c.voice ? insideRooms[group.id]?.[c.id] ?? [] : [];
+    return el("li", {}, button, ...inside.map((p) => el("span", { className: "inside small" }, face(p.id, p.name), p.id === page.me ? "You" : p.name)));
   }));
   const names = Object.fromEntries(group.members.map((m) => [m.id, m.name]));
   const lines = $("#group-lines");
@@ -95,3 +96,16 @@ onSubmit("#group-channel", async (form, { name, kind }) => {
   form.reset();
   await refresh();
 });
+
+// Who is in each voice room, so that people can drop in. Only asked while the
+// group is on the screen.
+const insideRooms = {};
+setInterval(async () => {
+  const group = groupNow();
+  if (!page.ready || document.hidden || roomNow() !== "groups" || !group?.channels.some((c) => c.voice)) return;
+  let now = {};
+  try { now = await call("voice-inside", { group: group.id }) ?? {}; } catch { /* their box is off */ }
+  if (JSON.stringify(now) === JSON.stringify(insideRooms[group.id] ?? {})) return;
+  insideRooms[group.id] = now;
+  drawGroups();
+}, 5000);

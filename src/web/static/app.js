@@ -55,6 +55,7 @@ async function refresh() {
   drawServers();
   drawImport();
   drawSafe();
+  drawCare();
   drawNews();
   drawChats();
   drawGroups();
@@ -107,6 +108,7 @@ function show(moved = true) {
   if (moved && room === "watch") attempt(null, loadWatch);
   if (moved && room === "library") attempt(null, loadAlbums);
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
+  if (moved && room === "news") attempt(null, loadElsewhere);
   if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);
   if (moved && room === "safe" && !page.remote) attempt(null, drawOtherBackups);
   if (room !== "watch" && watchOpen) closeFilm();
@@ -135,6 +137,9 @@ function safety() {
   if (!plan.folders?.length) return { mood: "worried", text: "Nothing is backed up yet. Choose some folders." };
   if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for your first backup." };
   if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
+  if (page.status.care.problems?.length) return { mood: "worried", text: "Part of your backup can't be read. See below." };
+  if (page.status.quiet?.length) return { mood: "worried", text: `${page.status.quiet[0].name} stopped backing up.` };
+  if (!neverHappened(page.status.keep.last) && page.status.keep.by) return { mood: "good", text: "Backed up, with a copy at a friend's home." };
   if (!plan.second || neverHappened(last.secondCopy)) return { mood: "", text: "Backed up, but only on one drive." };
   return { mood: "good", text: "Backed up on two drives." };
 }

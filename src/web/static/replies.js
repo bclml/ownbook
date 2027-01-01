@@ -115,3 +115,73 @@ function offerVoicemail(id) {
   $("#voicemail-no").onclick = () => $("#voicemail").close();
   $("#voicemail").showModal();
 }
+
+// drawMark says whether a message has arrived, like the marks in other apps.
+function drawMark(m, mark) {
+  if (!mark) return;
+  const left = m.waiting?.length ?? 0;
+  mark.textContent = !left ? "✓✓ Delivered" : left < m.to.length ? `✓ Delivered to ${m.to.length - left} of ${m.to.length}` : "✓ Sent, waiting for their box";
+  mark.title = left ? `Waiting for ${m.waiting.map(nameOf).join(", ")}` : "";
+}
+
+// mayKeep adds buttons for what a friend lets others do with their photos.
+function mayKeep(p) {
+  const author = p.author ?? p.from;
+  if (!p.allow || author === page.me) return "";
+  const keep = async () => {
+    const ids = [];
+    for (let n = 0; n < p.media.length; n++) ids.push((await call("keep-shared", { author, post: p.author ? p.id : "", message: p.author ? "" : p.id, n })).id);
+    await loadShelf();
+    return ids;
+  };
+  const save = el("button", { type: "button", className: "quiet", textContent: "Save to my library" });
+  save.onclick = () => attempt(save, async () => { await keep(); notice("Saved to your library."); });
+  const row = el("div", { className: "under" }, save);
+  if (p.allow === "share") {
+    const share = el("button", { type: "button", className: "quiet", textContent: "Share with my friends" });
+    share.onclick = () => attempt(share, async () => {
+      const ids = await keep();
+      await call("post", { body: `From ${nameOf(author)}${p.body ? `: ${p.body}` : ""}`.slice(0, 500), items: ids, also: [], allow: "share" });
+      await refresh();
+      notice("Shared. Your friends see it from your box.");
+    });
+    row.append(share);
+  }
+  return row;
+}
+
+// Posts of mine that are also on other sites.
+let elsewhere = [];
+async function loadElsewhere() {
+  elsewhere = await call("elsewhere", {});
+  drawNews();
+}
+function drawElsewherePost(p, root) {
+  if (!root || root.firstChild || !elsewhere.includes(p.id)) return;
+  const box = el("details", {}, el("summary", { textContent: "On other sites" }));
+  const draw = async () => {
+    const seen = await call("elsewhere-look", { post: p.id });
+    while (box.children.length > 1) box.lastChild.remove();
+    for (const s of seen) {
+      const name = siteNamed(s.site)?.name ?? s.site;
+      const gone = el("button", { type: "button", className: "quiet danger", textContent: `Delete on ${name}` });
+      gone.onclick = () => { if (confirm(`Delete this post on ${name}?`)) attempt(gone, async () => { await call("elsewhere-delete", { post: p.id, account: s.account }); await draw(); }); };
+      const row = el("div", {}, el("p", {}, el("b", { textContent: name }), " ", s.problem ? s.problem : s.counts ? `${s.likes} likes, ${s.shares} shares, ${s.replies} comments ` : "This site charges to show how a post is doing. ",
+        s.link ? el("a", { href: s.link, target: "_blank", rel: "noopener noreferrer", textContent: "Open" }) : ""),
+      el("ul", { className: "plain small" }, ...s.comments.map((c) => el("li", {}, el("b", { textContent: c.name }), ` ${c.body}`))));
+      if (s.edits) {
+        const change = el("button", { type: "button", className: "quiet", textContent: "Change the text there" });
+        change.onclick = () => {
+          const body = prompt(`New text on ${name}`, p.body);
+          if (body) attempt(change, async () => { await call("elsewhere-change", { post: p.id, account: s.account, body }); notice("Changed there. Your friends here still see the old text."); });
+        };
+        row.append(change);
+      }
+      row.append(gone);
+      box.append(row);
+    }
+    if (!seen.length) box.append(el("p", { textContent: "It is no longer on any other site." }));
+  };
+  box.ontoggle = () => { if (box.open) attempt(null, draw); };
+  root.append(box);
+}

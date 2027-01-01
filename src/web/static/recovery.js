@@ -131,9 +131,3 @@ onSubmit("#friends-help", async (form, { store, password, join }) => {
 });
 
 // Backups of other programs are shown, so nobody thinks they are gone.
-async function drawOtherBackups() {
-  const { found } = await call("backups-here");
-  const others = found.filter((f) => !f.ownbook);
-  $("#other-backups").hidden = !others.length;
-  $("#other-backups-list").replaceChildren(...others.map((f) => el("li", {}, el("b", { textContent: f.kind }), " ", f.path)));
-}

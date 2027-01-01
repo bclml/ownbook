@@ -11,6 +11,7 @@
 <script src="social.js" defer></script>
 <script src="library.js" defer></script>
 <script src="albums.js" defer></script>
+<script src="care.js" defer></script>
 <script src="machine.js" defer></script>
 <script src="pictures.js" defer></script>
 <script src="voice.js" defer></script>
@@ -205,6 +206,30 @@
     <h2>Second copy</h2>
     <div id="seconds" class="cards"></div>
     </div>
+    <div class="box-only">
+    <details><summary>Is my backup still good?</summary>
+      <p id="care"></p><ul id="care-problems" class="problems"></ul>
+      <button type="button" id="care-check">Check it now</button>
+    </details>
+    <details><summary>A copy at a friend's home</summary>
+      <p>If your home burns down or is robbed, this copy is still there. It is locked before it leaves, so your friend can't open it.</p>
+      <form id="keep-at"><label for="keep-friend">Who keeps it?</label><select id="keep-friend" name="friend"></select>
+        <label for="keep-mbps">Most speed to use, in Mbps (0 for no limit)</label><input id="keep-mbps" name="mbps" type="number" min="0" max="100000" required>
+        <button>Save</button></form>
+      <p id="keep-state" role="status"></p>
+      <h3>Keep a friend's copy</h3>
+      <ul id="keep-list" class="plain"></ul>
+      <form id="keep-for"><label for="keep-for-friend">Whose?</label><select id="keep-for-friend" name="friend"></select>
+        <label for="keep-for-gb">How much room, in GB?</label><input id="keep-for-gb" name="gb" type="number" min="1" max="1048576" required>
+        <label for="keep-for-drive">On which drive?</label><select id="keep-for-drive" name="drive"></select>
+        <button>Offer this room</button></form>
+      <h3>Bring my copy back</h3>
+      <form id="keep-back"><label for="keep-back-friend">Who has it?</label><select id="keep-back-friend" name="friend"></select>
+        <label for="keep-back-into">Empty folder to put it in</label><input id="keep-back-into" name="into" required spellcheck="false">
+        <p class="small">For a big backup, your friend can also give you that folder on a drive.</p>
+        <button>Bring it back</button></form>
+    </details>
+    </div>
     <h2>Schedule</h2>
     <div id="often" class="choices"></div>
     <details><summary>Restore files</summary>
@@ -317,7 +342,8 @@
       <details><summary>Share on another site or app</summary>
         <p class="small">This opens the site with your text in it. You use your own account there, and press Post yourself. It costs nothing, also on X.</p>
         <div id="share-sites"></div><button type="button" id="share-app">Another app</button></details>
-      <p id="post-note" class="small" hidden>Your friends can look at these, but not save or share them from Ownbook. The place where they were taken is left out. Someone could still take a screenshot.</p>
+      <label id="post-allow-box" hidden>Your friends can <select id="post-allow"><option value="">only look at these</option><option value="save">look, and save a copy</option><option value="share">look, save, and share with their own friends</option></select></label>
+      <p id="post-note" class="small" hidden>The place where they were taken is left out. Someone could still take a screenshot.</p>
     </form>
     <ol id="posts" class="plain"></ol>
   </section>
@@ -329,7 +355,8 @@
       <h2 id="talk-title"></h2><button type="button" id="talk-call" hidden>Call</button> <button type="button" id="talk-video" hidden>Video call</button>
       <ol id="lines" class="plain"></ol>
       <div id="say-media" class="tiles"></div>
-      <p id="say-note" class="small" hidden>They can look at these, but not save or share them from Ownbook. Someone could still take a screenshot.</p>
+      <label id="say-allow-box" hidden>They can <select id="say-allow"><option value="">only look at these</option><option value="save">look, and save a copy</option><option value="share">look, save, and share with their own friends</option></select></label>
+      <p id="say-note" class="small" hidden>Someone could still take a screenshot.</p>
       <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><button type="button" id="say-record" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-voice"/></svg></button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
     </div>
     <p class="waiting small"></p>

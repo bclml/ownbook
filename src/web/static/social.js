@@ -18,6 +18,7 @@ function drawNews() {
     const key = p.author + p.id;
     if (!postNodes.has(key)) postNodes.set(key, drawPost(p));
     drawUnder(p, $(".under-post", postNodes.get(key)));
+    drawElsewherePost(p, $(".elsewhere", postNodes.get(key)));
     return postNodes.get(key);
   });
   const list = $("#posts");
@@ -30,7 +31,7 @@ function drawPost(p) {
   const mine = p.author === page.me;
   const body = el("div", { className: "grow" }, el("span", { className: "name" }, nameOf(p.author)), " ", when(p.time));
   if (p.body) body.append(el("p", { className: "text", textContent: p.body }));
-  if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))));
+  if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))), mayKeep(p));
   if (p.watch) body.append(sharedFilm(p.watch));
   if (!mine && !p.removed) {
     const ask = el("button", { type: "button", className: "quiet", textContent: "I'm in this, take it down" });
@@ -47,7 +48,7 @@ function drawPost(p) {
     remove.onclick = () => {
       if (confirm("Delete this post for everyone?")) attempt(remove, async () => { await call("unpost", { id: p.id }); await refresh(); });
     };
-    body.append(remove);
+    body.append(remove, el("div", { className: "elsewhere" }));
   }
   body.append(el("div", { className: "under-post" }));
   return el("li", {}, faceOf(p.author), body);
@@ -88,6 +89,9 @@ function drawAttached() {
     return t;
   }));
   $(`#${attachingTo}-note`).hidden = !attached.length;
+  const allow = $(`#${attachingTo}-allow-box`), young = page.people.find((p) => p.id === page.person)?.adult;
+  if (allow) allow.hidden = !attached.length || Boolean(young);
+  if (allow && !attached.length) $("select", allow).value = "";
   $(`#${attachingTo}-body`).required = !attached.length;
   $("#write-young").hidden = !(attachingTo === "write" && page.people.find((p) => p.id === page.person)?.adult);
 }
@@ -133,8 +137,9 @@ function drawLine(m) {
     m.to.length > 1 && m.from !== page.me ? el("span", { className: "name" }, nameOf(m.from)) : "");
   if (m.voice) line.append(voiceOf(m));
   if (m.body) line.append(el("p", { className: "text", textContent: m.body }));
-  if (m.media?.length) line.append(el("div", { className: "seen" }, ...m.media.map((kind, n) => onlyToLookAt(m, kind, n))));
+  if (m.media?.length) line.append(el("div", { className: "seen" }, ...m.media.map((kind, n) => onlyToLookAt(m, kind, n))), mayKeep(m));
   line.append(when(m.sent));
+  if (m.from === page.me) line.append(" ", el("span", { className: "small mark" }));
   return line;
 }
 
@@ -169,6 +174,7 @@ function drawChats() {
   const nodes = (openChat ? page.chat.filter((m) => participants(m).join() === openChat.join()) : []).map((m) => {
     const key = m.from + m.id;
     if (!lineNodes.has(key)) lineNodes.set(key, drawLine(m));
+    drawMark(m, $(".mark", lineNodes.get(key)));
     return lineNodes.get(key);
   });
   if (nodes.length !== list.children.length || nodes.some((node, i) => list.children[i] !== node)) {
@@ -251,7 +257,8 @@ function drawFriends() {
 onSubmit("#post", async (form, { body }) => {
   attachTo("post");
   const also = ticked($("#post-also"));
-  const made = await call("post", { body, items: attached.map((i) => i.id), also });
+  const made = await call("post", { body, items: attached.map((i) => i.id), also, allow: $("#post-allow").value });
+  if (also.length) attempt(null, loadElsewhere);
   for (const box of document.querySelectorAll("#post-also input")) box.checked = false;
   form.reset();
   attached = [];
@@ -263,7 +270,7 @@ onSubmit("#post", async (form, { body }) => {
 });
 onSubmit("#say", async (form, { body }) => {
   const items = attachingTo === "say" ? attached.map((i) => i.id) : [];
-  await call("send", { kind: "chat", to: others(openChat), body, items });
+  await call("send", { kind: "chat", to: others(openChat), body, items, allow: items.length ? $("#say-allow").value : "" });
   form.reset();
   if (items.length) { attached = []; drawAttached(); }
   await refresh();
