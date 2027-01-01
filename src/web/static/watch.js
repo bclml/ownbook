@@ -26,6 +26,8 @@ function drawWatch() {
     button.onclick = () => attempt(button, () => openFilm(c.id, v.id));
     return el("li", {}, button);
   }));
+  const films = $("#watch-videos");
+  for (let at = 12, n = 0; at < films.children.length && page.sponsors.length; at += 13, n++) films.insertBefore(sponsorCard("watch", n, "li"), films.children[at]);
   $("#watch-channels").replaceChildren(...watching.channels.map((c) => {
     const row = el("li", { className: "friend" }, face(c.id, c.listing.name), el("div", { className: "grow" }, el("span", { className: "name", textContent: c.listing.name }), el("br"),
       el("span", { className: "small", textContent: c.problem || (c.quiet ? "From a shared video" : `${c.listing.videos.length} videos`) })));
@@ -71,6 +73,19 @@ function drawWatch() {
   $("#channel-own").hidden = !watching.own;
 }
 
+// Chapters come from lines in the description that start with a time, such as
+// "1:30 How to begin", as people know it from other sites.
+function drawChapters(v) {
+  const all = [...v.about.matchAll(/^\s*\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?[\s\-–:]+(.{1,100})$/gm)].map(([, at, name]) => ({ at: at.split(":").reduce((sum, n) => sum * 60 + Number(n), 0), name: name.trim() }));
+  const good = all.length > 1 && all[0].at === 0 && all.every((c, i) => !i || c.at > all[i - 1].at);
+  $("#film-chapters").hidden = !good;
+  $("#film-chapters ol").replaceChildren(...(good ? all : []).map((c) => {
+    const b = el("button", { type: "button", className: "row-link", textContent: `${lengthText(c.at) || "0:00"} ${c.name}` });
+    b.onclick = () => { if (!watchNow || watchNow.ad) return; $("#film-video").currentTime = c.at; $("#film-video").play().catch(() => {}); };
+    return el("li", {}, b);
+  }));
+}
+
 async function openPage(channel, video) {
   const { url } = await call("watch-page", { channel, video });
   window.open(url, "_blank", "noopener,noreferrer");
@@ -85,6 +100,7 @@ async function openFilm(channelID, videoID) {
   $("#film-title").textContent = v.title;
   $("#film-from").textContent = c.listing.name;
   $("#film-about").textContent = v.about;
+  drawChapters(v);
   $("#film-share").hidden = c.address.startsWith("friend:");
   const may = (c.mine.videos ?? []).includes(v.id);
   $("#film-video").hidden = !may;

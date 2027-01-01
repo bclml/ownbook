@@ -110,6 +110,17 @@ var outward = &http.Client{
 // Outward is for asking other channels.
 func Outward() *http.Client { return outward }
 
+// Internet is for bigger things, such as podcasts. It takes as long as it needs,
+// and also only connects to public addresses.
+func Internet() *http.Client {
+	return &http.Client{Transport: outward.Transport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+		if len(via) > 10 {
+			return errors.New("too many detours")
+		}
+		return nil
+	}}
+}
+
 // Public reports whether an address is on the open internet.
 func Public(a netip.Addr) bool {
 	a = a.Unmap()

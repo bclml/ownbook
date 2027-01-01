@@ -24,6 +24,7 @@ import (
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/pages"
 	"github.com/bclml/ownbook/src/phone"
+	"github.com/bclml/ownbook/src/podcast"
 	"github.com/bclml/ownbook/src/shop"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -68,6 +69,7 @@ type Box struct {
 	shop   *shop.Service
 	music  *music.Service
 	phone  *phone.Service
+	casts  *podcast.Service
 	pages  *pages.Service
 	voice  *voice.Service
 	hello  *http.Server
@@ -114,13 +116,15 @@ type Box struct {
 	router RouterStatus
 	opened netip.AddrPort // at the router
 
-	keeper   *keep.Keeper
-	keepDoor *http.Server
-	keepNow  KeepStatus // progress and problem only
-	sending  sync.Mutex
-	quiet    []Quiet
-	oldLock  sync.Mutex
-	oldCopy  older.Progress
+	keeper    *keep.Keeper
+	keepDoor  *http.Server
+	keepNow   KeepStatus // progress and problem only
+	sending   sync.Mutex
+	quiet     []Quiet
+	batch     Batch
+	stopBatch context.CancelFunc
+	oldLock   sync.Mutex
+	oldCopy   older.Progress
 
 	routerNow chan struct{}
 }
@@ -200,6 +204,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.phone, err = phone.Open(b.node, h.Path(home.PhoneFile), h.Path(home.PhoneDir), lock); err != nil {
 		return nil, err
 	}
+	if b.casts, err = podcast.Open(h.Path(home.PodcastFile), h.Path(home.PodcastDir), lock, channel.Internet()); err != nil {
+		return nil, err
+	}
 	if b.pages, err = pages.Open(b.node, h.Path(home.PagesFile), h.Path(home.PagesDir), lock); err != nil {
 		return nil, err
 	}
@@ -262,6 +269,10 @@ func (b *Box) Close() error {
 		errs = append(errs, c.Close())
 	}
 	b.hangUp()
+	if b.casts != nil {
+		errs = append(errs, b.casts.Close())
+	}
+	b.BatchNow(true)
 	if b.phone != nil {
 		errs = append(errs, b.phone.Close())
 	}
@@ -293,6 +304,9 @@ func (b *Box) Close() error {
 
 // Talk is the box's feed, messages and mail.
 func (b *Box) Talk() *talk.Service { return b.talk }
+
+// Podcasts is what this person follows.
+func (b *Box) Podcasts() *podcast.Service { return b.casts }
 
 // Phone is this person's line for ordinary phone numbers.
 func (b *Box) Phone() *phone.Service { return b.phone }

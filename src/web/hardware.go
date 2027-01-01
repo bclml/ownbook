@@ -9,15 +9,17 @@ import (
 	"github.com/bclml/ownbook/src/flash"
 	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/sponsor"
 	"github.com/bclml/ownbook/src/tools"
 	"github.com/bclml/ownbook/src/update"
 )
 
 // Tools are about a computer itself and not about anyone's section.
 type Tools struct {
-	Watch  *hardware.Watch
-	Update *update.Updater
-	Maker  *flash.Maker
+	Sponsors *sponsor.Board
+	Watch    *hardware.Watch
+	Update   *update.Updater
+	Maker    *flash.Maker
 	// Restart starts the program or machine again, to use a new version.
 	Restart func() error
 	// Slot is the copy of the system in use, on an Ownbook system.

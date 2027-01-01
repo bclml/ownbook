@@ -5,12 +5,12 @@
 const mostSound = 20; // seconds
 $("#ask-open").onclick = () => { $("#ask").showModal(); $("#ask-words").focus(); };
 $("#ask-close").onclick = () => $("#ask").close();
-$("#ask").onclose = () => $("#ask-answer").replaceChildren();
+$("#ask").onclose = () => $("#ask-reply").replaceChildren();
 
 async function askBox(body) {
   const a = await call("ask", body);
   $("#ask-words").value = a.heard;
-  const out = $("#ask-answer"), yes = (name, go) => { const b = el("button", { type: "button", className: "go", textContent: name }); b.onclick = () => attempt(b, async () => { await go(); out.replaceChildren(el("p", { textContent: "Done." })); }); return b; };
+  const out = $("#ask-reply"), yes = (name, go) => { const b = el("button", { type: "button", className: "go", textContent: name }); b.onclick = () => attempt(b, async () => { await go(); out.replaceChildren(el("p", { textContent: "Done." })); }); return b; };
   out.replaceChildren(el("p", { className: "lead", textContent: a.say }));
   if (a.do?.length) out.append(yes("Yes, do it", () => call("smart-do", { do: a.do })));
   if (a.call) out.append(yes("Call", async () => { $("#ask").close(); await callFriend(a.call); }));
@@ -68,11 +68,11 @@ async function recordShort(button, during, after, use) {
 $("#ask-say").onclick = (event) => attempt(null, async () => {
   if (hearing) { hearing.stop(); return; }
   await recordShort(event.target, "Done talking", "Talk", async (sound) => {
-    $("#ask-answer").replaceChildren(el("p", { textContent: "Listening to it…" }));
+    $("#ask-reply").replaceChildren(el("p", { textContent: "Listening to it…" }));
     try {
       await askBox({ words: "", sound, model: "" });
     } catch (error) {
-      $("#ask-answer").replaceChildren(el("p", { className: "bad", textContent: error.message }));
+      $("#ask-reply").replaceChildren(el("p", { className: "bad", textContent: error.message }));
     }
   });
 });

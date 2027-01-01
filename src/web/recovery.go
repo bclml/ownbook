@@ -34,6 +34,7 @@ func (s *Server) recovery(mux *http.ServeMux) {
 	act(s, mux, "trusted", func(_ context.Context, b *box.Box, in recoveryRequest) (none, error) {
 		return none{}, b.SetTrusted(in.Code, in.Friends)
 	})
+	act(s, mux, "heir", func(_ context.Context, b *box.Box, in box.Heir) (none, error) { return none{}, b.SetHeir(in) })
 	act(s, mux, "help-number", func(_ context.Context, _ *box.Box, in recoveryRequest) (codeText, error) {
 		number, err := recovery.CheckNumber(in.Ask)
 		return codeText{Code: number}, err

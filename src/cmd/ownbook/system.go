@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/qr"
 	"github.com/bclml/ownbook/src/slots"
+	"github.com/bclml/ownbook/src/sponsor"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/update"
 )
@@ -25,7 +27,7 @@ import (
 // These commands are for the Ownbook system, for writing drives, and for making
 // releases. People don't type them.
 var ownCommands = map[string]func(ctx context.Context, args []string, in io.Reader, out io.Writer) error{
-	"first-start": firstStart, "screen": showScreen, "write-drive": writeDrive, "release-key": releaseKey, "release-sign": releaseSign,
+	"first-start": firstStart, "screen": showScreen, "write-drive": writeDrive, "release-key": releaseKey, "release-sign": releaseSign, "sponsor-sign": sponsorSign,
 }
 
 const (
@@ -198,6 +200,38 @@ func releaseSign(_ context.Context, args []string, in io.Reader, out io.Writer) 
 		return err
 	}
 	_, err = io.Copy(out, bytes.NewReader(data))
+	return err
+}
+
+// sponsorSign signs the list of sponsors in a file, with the key from its input.
+func sponsorSign(_ context.Context, args []string, in io.Reader, out io.Writer) error {
+	if len(args) != 1 {
+		return errors.New("usage: ownbook sponsor-sign sponsors.json")
+	}
+	line, err := bufio.NewReader(in).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return err
+	}
+	key, err := update.Key(line)
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(args[0])
+	if err != nil {
+		return err
+	}
+	var l sponsor.List
+	if err := json.Unmarshal(data, &l); err != nil {
+		return err
+	}
+	if err := l.Check(); err != nil {
+		return err
+	}
+	l.Date = time.Now().UTC()
+	if data, err = update.Sign(key, sponsor.Label, l); err != nil {
+		return err
+	}
+	_, err = out.Write(data)
 	return err
 }
 

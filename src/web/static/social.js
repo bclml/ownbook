@@ -24,10 +24,24 @@ function drawNews() {
     drawElsewherePost(p, $(".elsewhere", postNodes.get(key)));
     return postNodes.get(key);
   });
+  // A card between every 13 posts, and never more often.
+  if (!onlySaved) for (let at = 13, n = 0; at <= nodes.length && page.sponsors.length; at += 14, n++) nodes.splice(at, 0, sponsorCard("news", n, "li"));
   const list = $("#posts");
   if (!nodes.length) return void list.replaceChildren(el("li", { textContent: onlySaved ? "You have not saved any posts." : "No posts yet." }));
   for (const old of [...list.children]) if (!nodes.includes(old)) old.remove();
   nodes.forEach((node, i) => { if (list.children[i] !== node) list.insertBefore(node, list.children[i] ?? null); });
+}
+
+// sponsorCard is one of the cards that pay for Ownbook. Every box has the same
+// list, so nobody learns who sees them.
+const sponsorNodes = new Map();
+function sponsorCard(where, n, tag) {
+  const day = Math.floor(Date.now() / 864e5), c = page.sponsors[(day + n) % page.sponsors.length], key = [where, n, c.link].join(" ");
+  if (!sponsorNodes.has(key)) {
+    sponsorNodes.set(key, el(tag, { className: "sponsor" }, el("span", { className: "small", textContent: c.affiliate ? "Sponsor. Ownbook earns a little if you buy" : "Sponsor" }), el("br"), el("b", { textContent: c.who }), " ", c.text, " ",
+      el("a", { href: c.link.startsWith("https://") ? c.link : "#", target: "_blank", rel: "noreferrer noopener sponsored", textContent: "Visit" })));
+  }
+  return sponsorNodes.get(key);
 }
 
 function drawPost(p) {

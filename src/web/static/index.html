@@ -19,11 +19,13 @@
 <script src="records.js" defer></script>
 <script src="shop.js" defer></script>
 <script src="music.js" defer></script>
+<script src="podcast.js" defer></script>
 <script src="stories.js" defer></script>
 <script src="gear.js" defer></script>
 <script src="find.js" defer></script>
 <script src="ask.js" defer></script>
-<script src="phone.js" defer></script>
+<script src="line.js" defer></script>
+<script src="made.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
 <script src="machine.js" defer></script>
@@ -217,6 +219,7 @@
   <nav id="menu" aria-label="Main"></nav>
   <div id="rooms">
   <button type="button" id="ask-open">Ask</button>
+  <p id="drives-bad" class="warning" hidden><span></span><a href="#gear">See Hardware</a></p>
   <h1 id="title"></h1>
   <section id="safe">
     <p id="safe-detail" class="lead"></p>
@@ -291,6 +294,8 @@
     </div>
     <div id="shelf-kinds" class="choices"></div>
     <p id="shelf-empty" hidden></p>
+    <details id="many" hidden><summary>Change all of these into another kind</summary><div class="row"><select id="many-to" aria-label="Kind of file"></select><button type="button" id="many-go"></button></div></details>
+    <p id="many-state" class="small" role="status"></p><button type="button" id="many-stop" hidden>Stop</button>
     <div id="shelf"></div>
     <button type="button" id="shelf-more" hidden>Show more</button>
     <div class="wizard box-only">
@@ -451,7 +456,7 @@
     <div id="film" hidden>
       <button type="button" id="film-close" class="quiet">Close</button>
       <div id="film-screen"><video id="film-video" playsinline></video><div id="film-ad" hidden><span id="film-ad-text"></span><a id="film-ad-link" target="_blank" rel="noopener noreferrer">Visit sponsor</a></div></div>
-      <h2 id="film-title"></h2><p id="film-from" class="small"></p><p id="film-about" class="text"></p>
+      <h2 id="film-title"></h2><p id="film-from" class="small"></p><p id="film-about" class="text"></p><details id="film-chapters" hidden><summary>Chapters</summary><ol class="plain"></ol></details>
       <div id="film-locked" hidden><p>You need access to watch this video.</p>
         <button type="button" class="go" id="film-buy">Buy or subscribe</button><button type="button" id="film-check">Check again</button>
         <form id="film-code"><label for="film-code-text">Gift code</label><input id="film-code-text" name="code" required><button>Use code</button></form></div>
@@ -536,6 +541,8 @@
     <button type="button" id="music-mix" class="go">Play something</button>
     <h2>Playlists</h2><div id="music-lists"></div>
     <div id="music-theirs" hidden><h2>From my friends</h2><div id="music-friends"></div></div>
+    <h2>Podcasts</h2><div id="casts"></div>
+    <form id="cast-follow" class="row"><input name="address" required maxlength="1000" spellcheck="false" placeholder="Address of the podcast's RSS feed" aria-label="Address of the podcast's RSS feed"><button>Follow</button></form>
     <h2>All my music</h2><input id="music-find" type="search" placeholder="Find a title, artist or album" aria-label="Find music"><div id="music-all"></div>
   </section>
 
@@ -744,6 +751,10 @@
       <form id="trusted"><div id="trusted-people" class="people faces"></div>
         <label for="trusted-code">Your recovery code</label><input id="trusted-code" name="code" required autocomplete="off" spellcheck="false"><button>Save</button></form>
     </details>
+    <form id="heir" class="wizard" hidden><h2>When I'm gone</h2><p>Two of your trusted friends can open your section together. Tell them for whom. Nothing opens by itself.</p>
+      <label>Who may have it<input name="who" maxlength="100" placeholder="My sister Ana"></label><label>After how long without a sign of me<select name="months"><option value="3">3 months</option><option value="6">6 months</option><option value="12">a year</option><option value="24">2 years</option></select></label>
+      <label>A note, which they see then<textarea name="note" rows="3" maxlength="2000"></textarea></label><button>Save</button></form>
+    <ul id="wishes" class="plain"></ul>
     <form id="help-friend" class="wizard" hidden><h2>Help a friend back in</h2>
       <label for="help-who">Who lost their box?</label><select id="help-who" name="friend"></select>
       <label for="help-ask">The request they sent you</label><textarea id="help-ask" name="ask" rows="3" required spellcheck="false"></textarea><button>Next</button>
@@ -812,6 +823,7 @@
   <button type="button" id="viewer-channel" hidden>Add to my channel</button>
   <a id="viewer-save" class="button" download>Save</a>
   <select id="viewer-change" aria-label="Save as another kind of file"></select>
+  <button type="button" id="viewer-pdf" hidden>Change this PDF</button>
   <button type="button" id="viewer-read" hidden>Copy the text in it</button>
   <button type="button" id="viewer-close" class="quiet">Close</button>
 </dialog>
@@ -826,7 +838,17 @@
 <dialog id="ask" class="dialog" aria-labelledby="ask-title"><h2 id="ask-title">Ask Ownbook</h2>
   <form id="ask-form" class="row"><input id="ask-words" name="words" required maxlength="500" autocomplete="off" placeholder="Turn off the kitchen light" aria-label="What do you want?"><button class="go">Ask</button></form>
   <button type="button" id="ask-say">Talk</button>
-  <div id="ask-answer" aria-live="polite"></div><button type="button" id="ask-close" class="quiet">Close</button></dialog>
+  <div id="ask-reply" aria-live="polite"></div><button type="button" id="ask-close" class="quiet">Close</button></dialog>
+<dialog id="pdf" class="dialog wide" aria-labelledby="pdf-title"><h2 id="pdf-title"></h2><p class="small">The original stays as it is. This makes a new file.</p>
+  <div class="row"><select id="pdf-tool" aria-label="Put on the page"><option value="text">Write</option><option value="highlight">Highlight</option><option value="box">Draw a box</option><option value="picture">My signature</option></select><input id="pdf-size" type="number" min="6" max="72" value="12" aria-label="Size of the letters"><button type="button" id="pdf-undo">Undo</button><button type="button" id="pdf-sign" class="quiet">Draw a new signature</button></div>
+  <canvas id="pdf-page"></canvas><div class="row"><button type="button" id="pdf-back">Back</button><span id="pdf-where"></span><button type="button" id="pdf-next">Next</button></div>
+  <form id="pdf-form"><details id="pdf-fill"><summary>Fill in the form</summary><div id="pdf-fields" class="fields"></div></details>
+    <details><summary>Pages, and other PDFs</summary><p class="small">Write pages like 1-3, 7. They go in the order you write.</p><ul id="pdf-parts" class="plain orders"></ul><label>Add another PDF<input id="pdf-more" type="search" placeholder="Find it in your library"></label><ul id="pdf-found" class="plain"></ul>
+      <label>Turn all pages<select name="turn"><option value="0">No</option><option value="90">To the right</option><option value="180">Upside down</option><option value="270">To the left</option></select></label></details>
+    <label>Name of the new file<input name="name" required maxlength="150"></label><button class="go">Make the new PDF</button></form>
+  <button type="button" id="pdf-close" class="quiet">Close</button></dialog>
+<dialog id="sign" class="dialog"><h2>Your signature</h2><p class="small">It stays on your box, locked. Sign with a finger, a pen or the mouse.</p><canvas id="sign-pad" width="700" height="200"></canvas>
+  <div class="row"><button type="button" class="go" id="sign-save">Keep it</button><button type="button" id="sign-again">Again</button><button type="button" id="sign-close" class="quiet">Close</button></div></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>
 <dialog id="voicemail" class="ask" aria-labelledby="voicemail-title"><h2 id="voicemail-title"></h2><p>You can leave a voice message. They hear it when they're back.</p>

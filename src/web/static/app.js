@@ -61,6 +61,8 @@ async function refresh() {
   drawChats();
   drawGroups();
   drawCalls();
+  $("#drives-bad").hidden = !page.drives.length;
+  $("#drives-bad").firstChild.textContent = `${page.drives.join(", ")}: this drive is wearing out. Copy what is on it while you can. `;
   drawPhoneBar();
   drawLetters();
   drawFriends();
@@ -113,9 +115,9 @@ function show(moved = true) {
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
   if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); }
-  if (moved && room === "music") attempt(null, loadMusic);
+  if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
-  if (moved && room === "library") attempt(null, loadAlbums);
+  if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); }
   if (moved && room === "house") { attempt(null, loadSafety); loadSpace().catch(() => {}); }
   if (moved && room === "news") attempt(null, loadElsewhere);
   if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);

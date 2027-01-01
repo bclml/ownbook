@@ -21,6 +21,7 @@ import (
 	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/slots"
+	"github.com/bclml/ownbook/src/sponsor"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/tor"
 	"github.com/bclml/ownbook/src/update"
@@ -61,6 +62,7 @@ func runBox(ctx context.Context, o options) error {
 	about := tools(o, leave)
 	go about.Watch.Run(ctx)
 	go about.Update.Run(ctx)
+	go about.Sponsors.Run(ctx)
 	options.Wait = about.Watch.Wait
 	options.Ready = func() bool { return about.Watch.Now().Pace == hardware.Full && !about.Watch.Wait() }
 	people, err := house.Open(o.home.Path(""), options)
@@ -130,7 +132,7 @@ func startAgain() error {
 // tools are about this computer. Stop ends the program.
 func tools(o options, stop func()) web.Tools {
 	dir := o.home.Path("")
-	t := web.Tools{Watch: hardware.New(dir), Maker: flash.NewMaker(dir)}
+	t := web.Tools{Watch: hardware.New(dir), Maker: flash.NewMaker(dir), Sponsors: sponsor.New(dir)}
 	if o.system {
 		t.Slot = slots.Running()
 		t.Update = update.New(dir, "system/"+runtime.GOARCH, slots.Install)

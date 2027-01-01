@@ -103,6 +103,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.shelf(mux)
 	s.asking(mux)
 	s.phone(mux)
+	s.made(mux)
 	s.browsing(mux, s.readerHere)
 	s.watching(mux)
 	// On the computer a box runs on, only the person who runs it; from another

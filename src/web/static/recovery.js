@@ -31,6 +31,12 @@ function drawSafety() {
   }
   $("#carried").textContent = safeNow.carried ? `Passed on this month: ${sizeText(safeNow.carried)}.` : "";
   $("#holding").checked = safeNow.holding;
+  const heir = $("#heir");
+  heir.hidden = !chosen.size;
+  if (!heir.contains(document.activeElement)) { heir.elements.who.value = safeNow.heir.who; heir.elements.months.value = String(safeNow.heir.months || 6); heir.elements.note.value = safeNow.heir.note; }
+  $("#wishes").replaceChildren(...safeNow.wishes.map((w) => el("li", { className: w.silent >= w.months ? "warning" : "" }, `If ${nameOf(w.friend)} is gone for ${w.months} months, ${w.who} may have their photos and files. `,
+    w.silent >= w.months ? `Their box has been silent for ${w.silent} months. First make sure what happened. Then ${w.who} can start on a new box with "My friends can help", and you answer that request below, together with another trusted friend. ` : "",
+    w.silent >= w.months && w.note ? el("p", { className: "text", textContent: w.note }) : "")));
 }
 
 onSubmit("#trusted", async (form, { code }) => {
@@ -41,6 +47,7 @@ onSubmit("#trusted", async (form, { code }) => {
   await loadSafety();
   notice("Saved. Each friend gets their part the next time both boxes are on.");
 });
+onSubmit("#heir", async (form, { who, months, note }) => { await call("heir", { who, months: Number(months), note }); await loadSafety(); notice("Saved. Your trusted friends are told the next time their boxes are on."); });
 onSubmit("#help-friend", async (form, { friend, ask }) => {
   const { code } = await call("help-number", { ask });
   if (!confirm(`Call ${nameOf(friend)} now. Only go on if you know their voice, and they read out this number:\n\n${code}\n\nIf you were sent this request without a call, it may be someone else.`)) return;

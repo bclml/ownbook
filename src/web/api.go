@@ -1,17 +1,21 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/groups"
+	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/phone"
 	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/ownbook/src/sponsor"
 	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/voice"
 )
@@ -33,6 +37,8 @@ type page struct {
 	Mail      []talk.Message  `json:"mail"`
 	Waiting   int             `json:"waiting"`
 	Groups    []groups.View   `json:"groups"`
+	Sponsors  []sponsor.Card  `json:"sponsors"`
+	Drives    []string        `json:"drives"` // that need attention
 	Calls     []voice.Call    `json:"calls"`  // ringing now
 	Line      *phone.Live     `json:"line"`   // a call with an ordinary phone number
 	Remote    bool            `json:"remote"` // seen from a linked computer
@@ -246,8 +252,21 @@ func (s *Server) page(ctx context.Context) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
+	sponsors, drives := []sponsor.Card{}, []string{}
+	young := slices.ContainsFunc(people, func(p house.Person) bool { return p.ID == person && p.Adult != "" })
+	if s.tools.Sponsors != nil && !young {
+		sponsors = s.tools.Sponsors.Cards()
+	}
+	if s.tools.Watch != nil && s.runner(ctx) {
+		for _, d := range s.tools.Watch.Disks() {
+			if d.Health == hardware.Worn || d.Health == hardware.Failing {
+				drives = append(drives, cmp.Or(d.Name, "A drive"))
+			}
+		}
+	}
 	t := b.Talk()
 	return page{
+		Sponsors: sponsors, Drives: drives,
 		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(), Orders: b.Shop().Waiting(), Saved: b.Talk().Saved(),
 		Feed: t.Feed(), Reactions: t.Reactions(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 		Remote: homelink.Marked(ctx), Home: s.homeStatus(ctx), Machine: s.machine != nil && s.runner(ctx),

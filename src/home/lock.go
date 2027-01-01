@@ -166,9 +166,13 @@ const (
 	ShopFile     = "shop.log"
 	MusicFile    = "music.log"
 	PhoneFile    = "phone.json"
-	PhoneDir     = "voicemail"
-	PagesFile    = "pages.log"
-	PagesDir     = "pages" // copies of web pages
+	PodcastFile  = "podcasts.json"
+	PodcastDir   = "podcasts"
+	// SignatureFile is the picture that people put under PDFs.
+	SignatureFile = "signature"
+	PhoneDir      = "voicemail"
+	PagesFile     = "pages.log"
+	PagesDir      = "pages" // copies of web pages
 )
 
 // Lock protects the files kept beside the identity.

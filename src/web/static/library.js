@@ -20,6 +20,7 @@ async function loadShelf(more = false) {
   shelf.total = found.total;
   drawShelfChoices(found);
   drawShelf(more ? found.items : null);
+  drawMany();
 }
 
 // drawShelfChoices offers only the kinds, albums and computers that exist.
@@ -121,6 +122,9 @@ function openItem(item, address = fileAddress(item)) {
   change.hidden = !item.id || !kinds.length;
   change.replaceChildren(el("option", { value: "", textContent: "Save as…" }), ...kinds.map((k) => el("option", { value: k, textContent: k.toUpperCase() })));
   change.onchange = () => { const to = change.value; change.value = ""; if (to) attempt(change, () => saveAs(item, to)); };
+  const pdf = $("#viewer-pdf");
+  pdf.hidden = !item.id || !isPDF(item);
+  pdf.onclick = () => attempt(pdf, () => openPDF(item));
   const read = $("#viewer-read");
   read.hidden = !item.id || !["photo", "document"].includes(item.kind);
   read.onclick = () => attempt(read, async () => {

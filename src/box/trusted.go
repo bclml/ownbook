@@ -38,6 +38,33 @@ type trusted struct {
 	Friends map[string]*shareWith `json:"friends"`
 	Sealed  []byte                `json:"sealed,omitempty"` // gone once everyone has it
 	Former  []string              `json:"former,omitempty"` // still have an older share
+	Heir    Heir                  `json:"heir,omitzero"`
+}
+
+// Heir says what should happen with this section if its owner is gone. Trusted
+// friends know who may have it, and after how long a silence. Nothing opens by
+// itself: two of them have to decide together, and check who is asking.
+type Heir struct {
+	Who    string `json:"who"`    // a name they know
+	Months int    `json:"months"` // of silence
+	Note   string `json:"note"`
+}
+
+// SetHeir changes that, without the printed code, as it gives nobody anything
+// they don't have already.
+func (b *Box) SetHeir(h Heir) error {
+	h.Who, h.Note = strings.TrimSpace(h.Who), strings.TrimSpace(h.Note)
+	if len(h.Who) > 200 || len(h.Note) > 4000 || h.Who != "" && (h.Months < 1 || h.Months > 60) {
+		return errors.New("write a name, and choose how long to wait")
+	}
+	defer b.Wake()
+	return b.change(func(s *settings) error {
+		if len(s.Trusted.Friends) == 0 {
+			return errors.New("choose three trusted friends first")
+		}
+		s.Trusted.Heir = h
+		return nil
+	})
 }
 
 type shareWith struct {
@@ -53,6 +80,7 @@ type kept struct {
 	Share  []byte    `json:"share,omitempty"`
 	Sealed []byte    `json:"sealed,omitempty"`
 	List   []byte    `json:"list,omitempty"`
+	Heir   Heir      `json:"heir,omitzero"`
 	Since  time.Time `json:"since"`
 }
 
@@ -85,6 +113,9 @@ func (b *Box) SetTrusted(typed string, friends []string) error {
 		return err
 	}
 	next := trusted{ID: rand.Text(), Friends: map[string]*shareWith{}}
+	b.mu.Lock()
+	next.Heir = b.settings.Trusted.Heir
+	b.mu.Unlock()
 	if len(friends) > 0 {
 		id, err := b.home.Identity()
 		if err != nil {
@@ -186,10 +217,11 @@ func (b *Box) giveShares(ctx context.Context, c identity.Contact, id string) err
 	if err != nil {
 		return err
 	}
+	hash += fmt.Sprint(t.Heir)
 	if hash == with.List && len(with.Share) == 0 {
 		return nil
 	}
-	give := kept{ID: t.ID, Share: with.Share, List: list}
+	give := kept{ID: t.ID, Share: with.Share, List: list, Heir: t.Heir}
 	if len(with.Share) > 0 {
 		give.Sealed = t.Sealed
 	}

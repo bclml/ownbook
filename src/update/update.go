@@ -75,11 +75,44 @@ func Seal(key ed25519.PrivateKey, r Release) ([]byte, error) {
 	if !versionShape.MatchString(r.Version) {
 		return nil, errors.New("a version looks like 1.2.3")
 	}
-	data, err := json.Marshal(r)
+	return Sign(key, label, r)
+}
+
+// Sign signs any list of the project. The label says what for.
+func Sign(key ed25519.PrivateKey, label string, v any) ([]byte, error) {
+	data, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(sealed{data, ed25519.Sign(key, append([]byte(label), data...))})
+}
+
+// Signed reads a list, if the project really signed it.
+func Signed(label string, data []byte, out any) error {
+	key, err := base64.StdEncoding.DecodeString(releaseKey)
+	if err != nil || len(key) != ed25519.PublicKeySize {
+		return ErrNoKey
+	}
+	var s sealed
+	if err := json.Unmarshal(data, &s); err != nil || !ed25519.Verify(key, append([]byte(label), s.Release...), s.Sign) {
+		return errors.New("that list is not signed by the Ownbook project")
+	}
+	return json.Unmarshal(s.Release, out)
+}
+
+// Small downloads one of the project's lists.
+func Small(ctx context.Context, name string) ([]byte, error) {
+	if releaseKey == "" {
+		return nil, ErrNoKey
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	body, err := fetch(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	return io.ReadAll(io.LimitReader(body, maxList))
 }
 
 // NewKey makes a release key. The private half belongs in the project's secrets.
@@ -98,16 +131,11 @@ func Key(text string) (ed25519.PrivateKey, error) {
 }
 
 func open(data []byte) (Release, error) {
-	key, err := base64.StdEncoding.DecodeString(releaseKey)
-	if err != nil || len(key) != ed25519.PublicKeySize {
-		return Release{}, ErrNoKey
-	}
-	var s sealed
-	if err := json.Unmarshal(data, &s); err != nil || !ed25519.Verify(key, append([]byte(label), s.Release...), s.Sign) {
-		return Release{}, errors.New("the list of new versions is not signed by the Ownbook project")
-	}
 	var r Release
-	if err := json.Unmarshal(s.Release, &r); err != nil || !versionShape.MatchString(r.Version) {
+	if err := Signed(label, data, &r); err != nil {
+		return Release{}, err
+	}
+	if !versionShape.MatchString(r.Version) {
 		return Release{}, errors.New("the list of new versions can't be read")
 	}
 	return r, nil
@@ -226,17 +254,7 @@ func fetch(ctx context.Context, name string) (io.ReadCloser, error) {
 
 // Look asks for the newest version now.
 func (u *Updater) Look(ctx context.Context) error {
-	if releaseKey == "" {
-		return ErrNoKey
-	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	body, err := fetch(ctx, listName)
-	if err != nil {
-		return err
-	}
-	defer body.Close()
-	data, err := io.ReadAll(io.LimitReader(body, maxList))
+	data, err := Small(ctx, listName)
 	if err != nil {
 		return err
 	}

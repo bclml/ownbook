@@ -24,7 +24,7 @@ func init() {
 		router call call-decline voice-enter voice-leave voice-say voice-show voice-inside voice-hear group-helper
 		watch-list watch-video watch-thumb watch-ad watch-seen watch-follow watch-open watch-page watch-code watch-report watch-share
 		watch-settings watch-unfollow watch-refresh watch-keep channel-start channel-add
-		safety trusted help-number help-answer replace-begin replace-finish carrying holding qr
+		safety trusted heir help-number help-answer replace-begin replace-finish carrying holding qr
 		online-list online-connect online-finish online-remove online-copy
 		desk desk-shared desk-dates desk-open desk-save desk-share desk-delete desk-earlier desk-back
 		shop shop-visit shop-front shop-put shop-drop shop-move shop-buy shop-cancel shop-rate shop-photo shop-file
@@ -33,6 +33,7 @@ func init() {
 		maps maps-find maps-count maps-fetch maps-stop maps-drop maps-tile books books-find
 		ask smart smart-do smart-find smart-bridge smart-change smart-scene speech-get
 		phone phone-set phone-dial phone-answer phone-end phone-press phone-forget phone-greeting phone-text phone-of phone-voice phone-say phone-hear
+		pdf pdf-make pdf-sign pdf-page library-batch library-batch-now podcasts podcast-follow podcast-fetch podcast-mark podcast-change podcast-play
 		gear/find gear/judge`) {
 		fromHome["/api/"+name] = true
 	}

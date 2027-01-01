@@ -285,6 +285,15 @@ type Safety struct {
 	Carrying  Carrying        `json:"carrying"`
 	Carried   int64           `json:"carried"` // bytes this month
 	Holding   bool            `json:"holding"`
+	Heir      Heir            `json:"heir"`
+	Wishes    []Wish          `json:"wishes"` // of friends this person can help
+}
+
+// Wish is what a friend wants if they are gone.
+type Wish struct {
+	Heir
+	Friend string `json:"friend"`
+	Silent int    `json:"silent"` // months since their box was last seen
 }
 
 // TrustedFriend is one of three.
@@ -305,15 +314,22 @@ func (b *Box) Safety() Safety {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	s := Safety{
-		Trusted: []TrustedFriend{}, Keeping: []string{}, NeedsNew: b.home.HasReplacementKey(), Unsaved: len(b.settings.Recovery) > 0,
+		Trusted: []TrustedFriend{}, Keeping: []string{}, Heir: b.settings.Trusted.Heir, Wishes: []Wish{}, NeedsNew: b.home.HasReplacementKey(), Unsaved: len(b.settings.Recovery) > 0,
 		Carrying: b.settings.Carrying, Carried: carried, Holding: !b.settings.NoHolding,
 	}
 	for id, w := range b.settings.Trusted.Friends {
 		s.Trusted = append(s.Trusted, TrustedFriend{id, len(w.Share) == 0})
 	}
-	for id := range b.settings.Friends {
-		if _, err := os.Stat(b.keptFile(id)); err == nil {
+	for id, f := range b.settings.Friends {
+		if k, err := b.readKept(id); err == nil {
 			s.Keeping = append(s.Keeping, id)
+			if k.Heir.Who != "" {
+				w := Wish{Heir: k.Heir, Friend: id}
+				if !f.Seen.IsZero() {
+					w.Silent = int(time.Since(f.Seen).Hours() / 24 / 30)
+				}
+				s.Wishes = append(s.Wishes, w)
+			}
 		}
 	}
 	if r := b.settings.Replacing; r != nil {
