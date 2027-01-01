@@ -64,6 +64,7 @@ func (b *Box) helperLoop(ctx context.Context) {
 	defer tick.Stop()
 	for {
 		b.checkHelpers(ctx)
+		b.clearHeld()
 		select {
 		case <-ctx.Done():
 			return

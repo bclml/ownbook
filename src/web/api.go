@@ -9,6 +9,7 @@ import (
 	"github.com/bclml/ownbook/src/groups"
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
+	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/voice"
@@ -35,6 +36,11 @@ type page struct {
 	Machine  bool            `json:"machine"` // can change this machine
 	Asking   []box.Asking    `json:"asking"`  // my new friends who wait for an adult
 	Approve  []house.Waiting `json:"approve"` // young people's new friends, for me to approve
+}
+
+type posted struct {
+	talk.Post
+	Sent []online.Sent `json:"sent,omitempty"`
 }
 
 type codeText struct {
@@ -138,11 +144,13 @@ func (s *Server) api(mux *http.ServeMux) {
 	act(s, mux, "remove", func(_ context.Context, b *box.Box, in friendRequest) (none, error) {
 		return none{}, b.Remove(in.ID)
 	})
-	act(s, mux, "post", func(_ context.Context, b *box.Box, in struct {
+	act(s, mux, "post", func(ctx context.Context, b *box.Box, in struct {
 		Body  string   `json:"body"`
 		Items []string `json:"items"` // photos and videos from the library
-	}) (talk.Post, error) {
-		return b.Publish(in.Body, in.Items)
+		Also  []string `json:"also"`  // accounts on other sites
+	}) (posted, error) {
+		p, sent, err := b.PublishAlso(ctx, in.Body, in.Items, in.Also)
+		return posted{p, sent}, err
 	})
 	act(s, mux, "unpost", func(_ context.Context, b *box.Box, in named) (none, error) {
 		return none{}, b.Talk().Retract(in.ID)

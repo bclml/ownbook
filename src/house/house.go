@@ -360,6 +360,11 @@ func (h *House) start(p Person, open home.Home) error {
 	}
 	opts.Listen = net.JoinHostPort(host, fmt.Sprint(p.Port))
 	opts.Young = p.Adult != ""
+	opts.Restart = func() {
+		if err := h.restart(p.ID, open); err != nil && opts.Logger != nil {
+			opts.Logger.Error("could not start a section again", "error", err)
+		}
+	}
 	b, err := box.Start(open, opts)
 	if err != nil {
 		return err

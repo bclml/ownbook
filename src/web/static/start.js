@@ -1,6 +1,6 @@
 "use strict";
 // Everything before someone is inside: who are you, secret words, moving in.
-const startScreens = ["who", "signin", "reset", "moved", "setup", "link", "away", "recover", "paper"];
+const startScreens = ["who", "signin", "reset", "moved", "setup", "link", "away", "recover", "friends-help", "paper"];
 let chosen = null; // the person who was tapped
 let step = 0;
 
@@ -19,7 +19,7 @@ function screen(name) {
 // firstScreen decides what someone sees first on this computer.
 function firstScreen() {
   for (const form of document.querySelectorAll("#start form")) form.reset();
-  for (const id of ["#join-box", "#recover-join-box"]) $(id).hidden = !page.people.length;
+  for (const id of ["#join-box", "#recover-join-box", "#ask-join-box"]) $(id).hidden = !page.people.length;
   $("#faces").replaceChildren(...page.people.map((person) => {
     const button = el("button", { type: "button" }, face(person.fingerprint || person.id, person.name), person.name);
     if (person.moved) button.append(el("small", { textContent: "Moved" }));
@@ -145,7 +145,6 @@ for (const button of document.querySelectorAll(".unlink")) {
     attempt(button, async () => { await call("unlink", {}); location.replace(location.pathname); });
   };
 }
-$("#have-code").onclick = () => screen("recover");
 $("#forgot").onclick = () => screen("reset");
 for (const button of document.querySelectorAll("#start .back")) {
   button.onclick = () => shownScreen() === "setup" && step > 0 ? showStep(step - 1) : firstScreen();

@@ -26,6 +26,7 @@ type sharedConn struct {
 	mu      sync.Mutex
 	waiting map[string]chan netip.AddrPort // by question
 	asks    chan boardAsk                  // nil unless this box keeps a notice board
+	carry   carrying
 }
 
 type boardAsk struct {
@@ -44,6 +45,10 @@ func (c *sharedConn) ListenOut(r udp.EncReader, flush func()) error {
 		}
 		// Overlay packets never look like these answers.
 		if !netinfo.IsAnswer(packet) {
+			// Only helpers pass traffic on, and they never use helpers themselves.
+			if c.asks != nil && carried(packet) && !c.carry.allow(len(packet)) {
+				return
+			}
 			r(from, packet)
 			return
 		}

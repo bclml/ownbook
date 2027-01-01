@@ -212,6 +212,10 @@ func (s *Service) whoHas(ctx context.Context, list string) []identity.Contact {
 	var mu sync.Mutex
 	out := []identity.Contact{}
 	for _, c := range s.node.Friends() {
+		// Another box would have to carry it, and video is too much to ask.
+		if s.node.Relayed(c.DeviceAddress(1)) {
+			continue
+		}
 		wg.Go(func() {
 			if _, err := get(ctx, s.client(c, 3*time.Second), "http://box/have?list="+list, "", 16); err == nil {
 				mu.Lock()

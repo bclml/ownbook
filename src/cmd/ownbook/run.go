@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
@@ -16,6 +18,7 @@ import (
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/tor"
 	"github.com/bclml/ownbook/src/web"
 )
@@ -23,6 +26,10 @@ import (
 func runBox(ctx context.Context, o options) error {
 	listener, err := net.Listen("tcp", o.web)
 	if err != nil {
+		if address, readErr := os.ReadFile(o.home.Path(addressFile)); readErr == nil && !o.noBrowser && answers(ctx, string(address)) {
+			openBrowser(string(address)) // it is already running
+			return nil
+		}
 		return fmt.Errorf("open your page (is Ownbook already running?): %w", err)
 	}
 	options := box.Options{Listen: o.listen, STUN: netinfo.DefaultSTUN}
@@ -60,6 +67,10 @@ func runBox(ctx context.Context, o options) error {
 		server.Close()
 	}()
 	fmt.Fprintf(o.out, "Ownbook is running. Your page is private to this computer:\n\n    %s\n\nPress Ctrl+C to stop.\n", page.URL())
+	// The address holds the key to the page, so only this person may read it.
+	if err := store.Replace(o.home.Path(addressFile), []byte(page.URL())); err == nil {
+		defer os.Remove(o.home.Path(addressFile))
+	}
 	if !o.noBrowser {
 		openBrowser(page.URL())
 	}
@@ -68,6 +79,28 @@ func runBox(ctx context.Context, o options) error {
 		err = nil
 	}
 	return errors.Join(err, page.Close())
+}
+
+const addressFile = "page-address"
+
+// answers checks that an address still belongs to a running Ownbook.
+func answers(ctx context.Context, address string) bool {
+	if !strings.HasPrefix(address, "http://127.0.0.1:") {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return false
+	}
+	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	return res.StatusCode < 400
 }
 
 // openBrowser is a convenience: the address is also printed.

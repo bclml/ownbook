@@ -93,21 +93,51 @@ func (s *Service) receiveMessage(w http.ResponseWriter, r *http.Request, from Pe
 		http.Error(w, "unreadable message", http.StatusBadRequest)
 		return
 	}
+	err := s.Accept(from, m)
+	if errors.Is(err, ErrNotAccepted) {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		http.Error(w, "could not save", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ErrNotAccepted means a message breaks the rules, so trying again won't help.
+var ErrNotAccepted = errors.New("message not accepted")
+
+// Accept keeps a message that certainly comes from a friend, straight from their
+// box or sealed with the secret they share with this person.
+func (s *Service) Accept(from PersonID, m Message) error {
 	m.From, m.Items = from, nil
 	if err := m.validate(); err != nil || !slices.Contains(m.To, s.me) {
-		http.Error(w, "message not accepted", http.StatusBadRequest)
-		return
+		return ErrNotAccepted
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// A repeat means our confirmation was lost, so confirm again.
-	if !s.known[messageKey{from, m.ID}] {
-		if err := s.record(event{Message: &m}); err != nil {
-			http.Error(w, "could not save", http.StatusInternalServerError)
-			return
+	// A repeat means our confirmation was lost, or that it came both ways.
+	if s.known[messageKey{from, m.ID}] {
+		return nil
+	}
+	return s.record(event{Message: &m})
+}
+
+// Undelivered lists messages that wait for friends' boxes, as they would be sent.
+func (s *Service) Undelivered() map[PersonID][]Message {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[PersonID][]Message{}
+	for _, m := range s.messages {
+		for _, to := range m.To {
+			if s.waiting[delivery{m.ID, to}] && m.From == s.me {
+				m.Items = nil
+				out[to] = append(out[to], m)
+			}
 		}
 	}
-	w.WriteHeader(http.StatusNoContent)
+	return out
 }
 
 // sendFeed also lists posts that were taken back, so friends drop them.

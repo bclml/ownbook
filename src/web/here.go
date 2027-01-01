@@ -9,6 +9,7 @@ import (
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/linked"
 	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/ownbook/src/startup"
 )
 
 // using is the house's box, as used from this computer.
@@ -67,6 +68,12 @@ func (s *Server) here(u *using) {
 		answer(w, http.StatusOK, u.agent.Status(id))
 	})
 	u.local.HandleFunc("GET /api/places", s.places)
+	u.local.HandleFunc("GET /api/startup", func(w http.ResponseWriter, _ *http.Request) {
+		answer(w, http.StatusOK, map[string]bool{"on": startup.On()})
+	})
+	handle(u.local, "startup-set", func(_ http.ResponseWriter, _ *http.Request, in recoveryRequest) (none, error) {
+		return none{}, startup.Set(in.On)
+	})
 	onHere(u, "plan", who, func(ctx context.Context, id string, session http.Header, in box.BackupPlan) (none, error) {
 		return none{}, u.agent.SetPlan(ctx, id, session, in)
 	})

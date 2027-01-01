@@ -19,6 +19,7 @@ import (
 	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
+	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/places"
 )
 
@@ -80,6 +81,8 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.machineActions(mux)
 	s.groups(mux)
 	s.watching(mux)
+	s.recovery(mux)
+	s.online(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {
@@ -134,6 +137,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A website can point its own name at this computer, so check ours was used.
 	if r.Host != s.address {
 		http.Error(w, "wrong address", http.StatusForbidden)
+		return
+	}
+	if r.Method == http.MethodGet && r.URL.Path == online.BackPath {
+		showBackPage(w)
 		return
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/" && s.matches(r.URL.Query().Get("key")) {

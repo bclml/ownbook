@@ -103,6 +103,9 @@ function show(moved = true) {
     return link;
   }));
   if (moved && room === "watch") attempt(null, loadWatch);
+  if (moved && room === "house") attempt(null, loadSafety);
+  if (moved && (room === "news" || room === "library")) attempt(null, loadOnline);
+  if (moved && room === "safe" && !page.remote) attempt(null, drawOtherBackups);
   if (room !== "watch" && watchOpen) closeFilm();
   if (focused) $(`#menu a[href="${focused}"]`)?.focus();
   if (moved) scrollTo(0, 0);

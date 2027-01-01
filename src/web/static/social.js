@@ -31,6 +31,16 @@ function drawPost(p) {
   if (p.body) body.append(el("p", { className: "text", textContent: p.body }));
   if (p.media?.length) body.append(el("div", { className: "seen" }, ...p.media.map((kind, n) => onlyToLookAt(p, kind, n))));
   if (p.watch) body.append(sharedFilm(p.watch));
+  if (!mine && !p.removed) {
+    const ask = el("button", { type: "button", className: "quiet", textContent: "I'm in this, take it down" });
+    ask.onclick = () => {
+      if (confirm(`Ask ${nameOf(p.author)} to delete this post? They get a private message from you.`)) attempt(ask, async () => {
+        await call("send", { kind: "chat", to: [p.author], subject: "", body: `Please delete your post from ${new Date(p.time).toLocaleString()}${p.body ? ` ("${p.body.slice(0, 80)}")` : ""}. I'm in it, and I don't want it shared.` });
+        notice("Asked.");
+      });
+    };
+    body.append(el("details", {}, el("summary", { textContent: "More" }), ask));
+  }
   if (mine) {
     const remove = el("button", { type: "button", className: "quiet danger", textContent: "Delete" });
     remove.onclick = () => {
@@ -232,11 +242,16 @@ function drawFriends() {
 
 onSubmit("#post", async (form, { body }) => {
   attachTo("post");
-  await call("post", { body, items: attached.map((i) => i.id) });
+  const also = ticked($("#post-also"));
+  const made = await call("post", { body, items: attached.map((i) => i.id), also });
+  for (const box of document.querySelectorAll("#post-also input")) box.checked = false;
   form.reset();
   attached = [];
   drawAttached();
   await refresh();
+  const failed = (made.sent ?? []).filter((s) => s.error);
+  if (failed.length) notice(`Your friends have it. ${failed.map((s) => `${siteNamed(s.site)?.name ?? "A site"}: ${s.error}`).join(" ")}`);
+  else if (also.length) notice("Posted everywhere you chose.");
 });
 onSubmit("#say", async (form, { body }) => {
   const items = attachingTo === "say" ? attached.map((i) => i.id) : [];

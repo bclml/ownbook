@@ -16,6 +16,7 @@ import (
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/mesh"
+	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
 	"github.com/bclml/ownbook/src/voice"
@@ -31,6 +32,8 @@ type Options struct {
 	Onions Onions // last way to find friends; nil to go without
 	Logger *slog.Logger
 	Young  bool // an adult approves new friends
+	// Restart starts this box again, when a change reaches everything.
+	Restart func()
 	// Every is how often to exchange messages with friends.
 	Every time.Duration
 }
@@ -70,6 +73,14 @@ type Box struct {
 	imported  *ImportResult
 	young     bool // new friends need approval
 
+	guests        map[string]guest // friends of friends, see carry.go
+	guestsChanged bool
+	carriers      map[string]time.Time // helpers that carry for friends of this box
+	collected     map[string]time.Time // last time messages were picked up, by friend
+	heldTried     map[string]time.Time // by held message
+	gaveAt        map[string]time.Time // last time a trusted friend's copy was brought up to date
+
+	online  *online.Service
 	watch   *watch.Service
 	channel *channel.Channel // this person's own, if any
 	visit   *voice.Visit     // the room this person is in
@@ -101,8 +112,12 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
+		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1),
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
+	}
+	if err := b.afterReplacing(); err != nil {
+		return nil, err
 	}
 	b.node, err = mesh.Start(mesh.Options{
 		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger, Board: b.answerBoard,
@@ -110,6 +125,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err != nil {
 		return nil, err
 	}
+	b.applyCarrying()
 	b.loadServers()
 	ctx, cancel := context.WithCancel(context.Background())
 	b.stop = cancel
@@ -140,6 +156,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}); err != nil {
 		return nil, err
 	}
+	if b.online, err = online.Open(h.Path("online.json"), lock, webClient()); err != nil {
+		return nil, err
+	}
 	if err = b.openChannel(); err != nil {
 		return nil, err
 	}
@@ -156,9 +175,11 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
 	b.loops.Go(func() { b.helperLoop(ctx) })
+	b.loops.Go(func() { b.carryLoop(ctx) })
 	b.loops.Go(func() { b.serverLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
+	b.loops.Go(func() { b.onlineLoop(ctx) })
 	return b, nil
 }
 
@@ -229,7 +250,7 @@ func (b *Box) talkLoop(ctx context.Context) {
 	for {
 		// Each step is independent: a friend may share messages but no feed.
 		for name, step := range map[string]func(context.Context) error{
-			"deliver": b.talk.Deliver, "groups": b.groups.Deliver, "feed": b.talk.Refresh,
+			"deliver": b.talk.Deliver, "groups": b.groups.Deliver, "feed": b.talk.Refresh, "leave": b.leaveWithFriends,
 		} {
 			if err := step(ctx); err != nil && ctx.Err() == nil {
 				b.log.Debug("could not reach every friend", "step", name, "error", err)

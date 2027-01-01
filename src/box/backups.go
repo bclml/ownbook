@@ -156,6 +156,9 @@ func (b *Box) BackUp(ctx context.Context, once ...string) error {
 		if store, err := b.home.Open(plan.Store); err != nil {
 			note("Backup drive: %v", err)
 		} else {
+			if err := b.saveRecovery(); err != nil {
+				note("Your new recovery code: %v", err)
+			}
 			if err := b.home.Pack(store); err != nil {
 				note("Friends and messages: %v", err)
 			}

@@ -104,16 +104,6 @@ func (s *Server) people(mux *http.ServeMux) {
 		// From here on the code must reach its owner, whatever else goes wrong.
 		return entered{Code: code.String(), Warning: s.begin(w, r, id, in)}, nil
 	})
-	handle(mux, "recover", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
-		if err := full(in.Store); err != nil {
-			return entered{}, err
-		}
-		id, err := s.house.Import(in.Store, in.Code, in.Password, in.Join)
-		if err != nil {
-			return entered{}, err
-		}
-		return entered{Warning: s.begin(w, r, id, in)}, nil
-	})
 	// These all end with the person signed in.
 	for path, do := range map[string]func(entry) error{
 		"signin": func(in entry) error { return s.house.SignIn(in.ID, in.Password) },
@@ -189,6 +179,9 @@ func (s *Server) begin(w http.ResponseWriter, r *http.Request, id string, in ent
 		return "Your section was saved, but it could not start: " + err.Error()
 	}
 	s.remember(w, r, id)
+	if in.Store == "" {
+		return "" // recovered with friends, without a backup
+	}
 	b, err := s.house.Box(id)
 	if err == nil {
 		err = b.SetPlan(box.BackupPlan{Store: in.Store, Hours: 24})

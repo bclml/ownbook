@@ -59,6 +59,7 @@ type Node struct {
 
 	mu      sync.Mutex
 	friends map[string]friend // by authority fingerprint
+	guests  map[string]Guest  // friends of friends, see guests.go
 	config  *config.C
 	control *nebula.Control
 	service *service.Service

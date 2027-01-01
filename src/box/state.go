@@ -14,14 +14,21 @@ import (
 
 // settings is what the box remembers between runs, apart from its history.
 type settings struct {
-	Backup  BackupPlan            `json:"backup"`
-	Last    BackupResult          `json:"last"`
-	Servers []Server              `json:"servers,omitempty"`
-	Helper  bool                  `json:"helper"`
-	Friends map[string]*friend    `json:"friends"`          // by fingerprint
-	Invites map[string]openInvite `json:"invites"`          // by token
-	Passes  map[string]string     `json:"passes,omitempty"` // hashes, by linked computer
-	Asking  map[string]*friend    `json:"asking,omitempty"` // wait for an adult, by fingerprint
+	Backup     BackupPlan            `json:"backup"`
+	Last       BackupResult          `json:"last"`
+	Servers    []Server              `json:"servers,omitempty"`
+	Helper     bool                  `json:"helper"`
+	Friends    map[string]*friend    `json:"friends"`          // by fingerprint
+	Invites    map[string]openInvite `json:"invites"`          // by token
+	Passes     map[string]string     `json:"passes,omitempty"` // hashes, by linked computer
+	Carrying   Carrying              `json:"carrying"`
+	Carried    carriedBytes          `json:"carried"`
+	Collectors map[string]collector  `json:"collectors,omitempty"` // by label, see hold.go
+	NoHolding  bool                  `json:"noHolding,omitempty"`
+	Trusted    trusted               `json:"trusted"`
+	Replacing  *replacing            `json:"replacing,omitempty"`
+	Recovery   []byte                `json:"recovery,omitempty"` // for the new printed code, until it is on the backup drive
+	Asking     map[string]*friend    `json:"asking,omitempty"`   // wait for an adult, by fingerprint
 }
 
 // BackupPlan says what to back up, where to, and how often.
@@ -46,8 +53,10 @@ type friend struct {
 	Card     invite.Card    `json:"card"`
 	Switches share.Switches `json:"switches"`
 	Seen     time.Time      `json:"seen"`
-	Secret   string         `json:"secret,omitempty"` // known only to the two friends
-	Located  time.Time      `json:"located"`          // by the friend's clock, when they reported their address
+	Replace  string         `json:"replace,omitempty"` // key that may replace their identity, see replace.go
+	Untold   bool           `json:"untold,omitempty"`  // doesn't know this person's new identity
+	Secret   string         `json:"secret,omitempty"`  // known only to the two friends
+	Located  time.Time      `json:"located"`           // by the friend's clock, when they reported their address
 }
 
 type openInvite struct {

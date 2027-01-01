@@ -24,6 +24,7 @@ const defaultListen = "[::]:4747"
 const usage = `Ownbook (early version: do not trust it with your only copy)
 
   ownbook run                                  start your box and open its page
+                                               (also without a command)
 
 Or use the backup by itself:
   ownbook setup    -name NAME -store DIR       create your identity and a backup store
@@ -67,7 +68,10 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
-	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+	if len(args) == 0 {
+		args = []string{"run"} // opened with a double click
+	}
+	if args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Fprint(out, usage)
 		return nil
 	}

@@ -120,6 +120,9 @@ func (h Home) Setup(name, storeDir string) (recovery.Code, error) {
 	if err := store.SaveRecovery(sealed); err != nil {
 		return fail(err)
 	}
+	if err := errors.Join(os.MkdirAll(h.dir, 0o700), h.noteCode(code)); err != nil {
+		return fail(err)
+	}
 	return code, h.save(id)
 }
 
@@ -144,6 +147,9 @@ func (h Home) Recover(storeDir, typed string) (*identity.Identity, error) {
 	}
 	if err := h.unpack(from); err != nil {
 		return nil, fmt.Errorf("bring back friends and messages: %w", err)
+	}
+	if code, err := recovery.ParseCode(typed); err != nil || h.noteCode(code) != nil {
+		return nil, errors.Join(err, errors.New("could not save the code's public key"))
 	}
 	return id, h.save(id)
 }

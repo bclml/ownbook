@@ -13,6 +13,8 @@
 <script src="voice.js" defer></script>
 <script src="groups.js" defer></script>
 <script src="watch.js" defer></script>
+<script src="recovery.js" defer></script>
+<script src="online.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -107,7 +109,7 @@
     </div>
     <button class="go">Next</button>
     <button type="button" class="quiet" id="use-house">Use my household's box</button>
-    <button type="button" class="quiet box-only" id="have-code">I already have an account</button>
+    <button type="button" class="quiet" id="have-code">I already have an account</button>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <form id="link" hidden>
@@ -126,6 +128,7 @@
   </section>
   <form id="recover" hidden>
     <h1>Restore your account</h1>
+    <div id="recover-found" class="cards"></div>
     <label for="recover-store">Folder with your backup, or the one you moved out with</label>
     <input id="recover-store" name="store" required spellcheck="false">
     <label for="recover-code">Recovery code</label>
@@ -138,6 +141,25 @@
     </div>
     <p class="small">Make sure your old box is off, or has moved out. Two at once would lose messages.</p>
     <button class="go">Restore</button>
+    <button type="button" class="quiet" id="lost-code">I lost my code</button>
+    <button type="button" class="quiet back">Go back</button>
+  </form>
+  <form id="friends-help" hidden>
+    <h1>Get back in with your friends</h1>
+    <p>Two of the three friends you trusted can help. Send each of them this request:</p>
+    <textarea id="ask-text" rows="3" readonly aria-label="Request for your friends"></textarea>
+    <button type="button" data-copy="ask-text">Copy</button>
+    <p>Then call them, and read out this number: <b id="ask-number"></b></p>
+    <div id="ask-add"><label for="ask-answer">Paste a friend's answer</label><textarea id="ask-answer" rows="3" spellcheck="false"></textarea><button type="button" id="ask-add-button">Add</button></div>
+    <p id="ask-from" class="small"></p>
+    <div id="ask-ready" hidden>
+      <p>Your friends unlocked your account.</p>
+      <div id="ask-found" class="cards"></div>
+      <label for="ask-store">Folder with your backup, if you still have one</label><input id="ask-store" name="store" spellcheck="false">
+      <label for="ask-password">New password for this box</label><input id="ask-password" name="password" type="password" minlength="10" autocomplete="new-password">
+      <div id="ask-join-box" hidden><label for="ask-join">Join code, from the person who runs this box</label><input id="ask-join" name="join" autocomplete="off" spellcheck="false"></div>
+      <button class="go">Restore</button>
+    </div>
     <button type="button" class="quiet back">Go back</button>
   </form>
   <section id="paper" hidden>
@@ -157,6 +179,7 @@
     <p id="safe-detail" class="lead"></p>
     <ul id="safe-problems" class="problems"></ul>
     <button id="safe-now" class="go">Back up now</button>
+    <div id="other-backups" hidden><h2>Other backups found</h2><p class="small">Made by other programs. Ownbook leaves them alone.</p><ul id="other-backups-list" class="plain small"></ul></div>
     <h2>Folders on this computer</h2>
     <div id="folders" class="cards"></div>
     <details><summary>Add another folder</summary>
@@ -222,12 +245,29 @@
         <form id="import-path"><label for="archive-path">Full path of a zip file, or of a folder with all its parts</label><input id="archive-path" name="path" required spellcheck="false"><button>Bring in</button></form>
       </details>
     </div>
+    <details><summary>Connect other accounts</summary>
+      <p>Ownbook can copy your files from online storage every day, and post to other sites when you tick them on a post. What is deleted there stays in your backup.</p>
+      <ul id="online-accounts" class="plain"></ul>
+      <form id="online-connect">
+        <label for="online-site">Site</label><select id="online-site" name="site"></select>
+        <p id="online-help" class="small"></p>
+        <div id="online-server"><label for="online-server-text">Server address</label><input id="online-server-text" name="server" autocomplete="off" spellcheck="false"></div>
+        <div id="online-user"><label for="online-user-text">Name or ID there</label><input id="online-user-text" name="user" autocomplete="off" spellcheck="false"></div>
+        <div id="online-secret"><label for="online-secret-text">App password or access token</label><input id="online-secret-text" name="secret" type="password" autocomplete="off"></div>
+        <div id="online-app"><p class="small">This site only talks to registered programs. When you register, give this as the redirect address: <b id="online-back"></b></p>
+          <label for="online-app-id">Client ID</label><input id="online-app-id" name="appId" autocomplete="off" spellcheck="false">
+          <label for="online-app-key">Client secret, if you got one</label><input id="online-app-key" name="appKey" type="password" autocomplete="off"></div>
+        <button>Connect</button></form>
+      <form id="online-finish" class="wizard" hidden><p><a id="online-page" target="_blank" rel="noopener noreferrer">Open the site and allow Ownbook</a>. You then come to a page that says "Almost done".</p>
+        <label for="online-code">Paste that page's address here</label><input id="online-code" name="code" required autocomplete="off" spellcheck="false"><button class="go">Finish</button></form>
+    </details>
   </section>
 
   <section id="news">
     <form id="post"><textarea id="post-body" aria-label="New post" placeholder="What's going on?" name="body" rows="2" maxlength="500" required></textarea>
       <button type="button" id="post-add">Add photos or videos</button><button class="go">Post</button>
       <div id="post-media" class="tiles"></div>
+      <div id="post-also"></div>
       <p id="post-note" class="small" hidden>Your friends can look at these, but not save or share them from Ownbook. The place where they were taken is left out. Someone could still take a screenshot.</p>
     </form>
     <ol id="posts" class="plain"></ol>
@@ -333,12 +373,12 @@
       <button type="button" data-open="join">I have an invite</button>
     </div>
     <div id="invite" class="wizard" hidden>
-      <div data-step><h2>1. Send your friend this code</h2><textarea id="invite-code" rows="3" readonly aria-label="Your invite code"></textarea><button class="go" type="button" data-copy="invite-code">Copy</button><p class="small">Send it privately. Keep Ownbook open until you're connected.</p></div>
+      <div data-step><h2>1. Send your friend this code</h2><textarea id="invite-code" rows="3" readonly aria-label="Your invite code"></textarea><button class="go" type="button" data-copy="invite-code">Copy</button><button type="button" data-qr="invite-code">Show as a picture to scan</button><canvas id="invite-code-qr" class="qr" hidden></canvas><p class="small">Send it privately. Keep Ownbook open until you're connected.</p></div>
       <div><h2>2. Paste their reply</h2><textarea id="invite-reply" rows="3" spellcheck="false" aria-label="Their reply code"></textarea><button class="go" type="button" id="accept">Add friend</button></div>
     </div>
     <form id="join" class="wizard" hidden>
       <h2>1. Paste their invite</h2><textarea id="join-code" name="code" rows="3" required spellcheck="false" aria-label="Their invite code"></textarea><button class="go">Next</button>
-      <div id="join-answer" hidden><h2>2. Send this reply back</h2><textarea id="join-reply" rows="3" readonly aria-label="Your reply code"></textarea><button class="go" type="button" data-copy="join-reply">Copy</button></div>
+      <div id="join-answer" hidden><h2>2. Send this reply back</h2><textarea id="join-reply" rows="3" readonly aria-label="Your reply code"></textarea><button class="go" type="button" data-copy="join-reply">Copy</button><button type="button" data-qr="join-reply">Show as a picture to scan</button><canvas id="join-reply-qr" class="qr" hidden></canvas></div>
     </form>
   </section>
 
@@ -387,6 +427,35 @@
     <p class="small">Your computer helps friends, and people they invite, find each other. They learn its internet address. It can't read anything they send.</p>
     <p class="small" id="helper-note"></p>
     <p class="small">Your box passes on their locked messages. It can't read them, but it will know their internet addresses. It only helps if your box can be reached from the internet.</p>
+    <form id="carrying">
+      <label class="check"><input type="checkbox" name="strangers"> Also help friends of friends</label>
+      <p class="small">They get no access to anything of yours. They and your box learn each other's internet address.</p>
+      <label for="carry-speed">Most speed for passing things on, in Mbps (0 for no limit)</label><input id="carry-speed" name="mbps" type="number" min="0" max="100000" required>
+      <label for="carry-gb">Most each month, in GB (0 for no limit)</label><input id="carry-gb" name="gb" type="number" min="0" max="1000000" required>
+      <button>Save</button> <span id="carried" class="small"></span>
+    </form>
+    <label class="check"><input type="checkbox" id="holding"> Let messages between my friends wait on my box while one of them is offline</label>
+    <p class="small">The messages are locked. Your box only learns who writes to whom, and when.</p>
+    <div class="box-start"><h2>This computer</h2><label class="check"><input type="checkbox" id="startup"> Start Ownbook when I sign in to this computer</label></div>
+    <h2>If you lose your box</h2>
+    <p id="code-unsaved" class="problems" hidden>Your new recovery code works after the next backup. Connect your backup drive.</p>
+    <p id="needs-new" class="lead" hidden>You came back with your friends' help. Make a new identity now, in case someone has your old box.</p>
+    <details><summary>Friends who can help you back in</summary>
+      <p>Choose three friends you really trust. If you lose your box and your code, any two of them can get your account back together. One alone can't, and none of them can see your things.</p>
+      <p id="trusted-now"></p>
+      <form id="trusted"><div id="trusted-people" class="people faces"></div>
+        <label for="trusted-code">Your recovery code</label><input id="trusted-code" name="code" required autocomplete="off" spellcheck="false"><button>Save</button></form>
+    </details>
+    <form id="help-friend" class="wizard" hidden><h2>Help a friend back in</h2>
+      <label for="help-who">Who lost their box?</label><select id="help-who" name="friend"></select>
+      <label for="help-ask">The request they sent you</label><textarea id="help-ask" name="ask" rows="3" required spellcheck="false"></textarea><button>Next</button>
+      <div id="help-reply-box" hidden><label for="help-reply">Send them this answer</label><textarea id="help-reply" rows="3" readonly></textarea><button type="button" class="go" data-copy="help-reply">Copy</button></div></form>
+    <details id="stolen"><summary>My box was stolen</summary>
+      <p>Whoever has it could pretend to be you. This gives you a new identity, and tells your friends' boxes to stop trusting the old one. Your friends, messages and files stay. Do this on your new box.</p>
+      <form id="replace-begin"><div id="replace-code-box"><label for="replace-code">Your recovery code</label><input id="replace-code" name="code" autocomplete="off" spellcheck="false"></div><button class="danger">Make a new identity</button></form>
+      <div id="new-code-box" hidden><h2>Your new recovery code</h2><p>Write it on paper. It won't be shown again, and the old one stops working.</p><output id="new-code"></output><button type="button" id="new-code-done">I've written it down</button></div>
+      <form id="replace-finish" hidden><p id="replace-progress"></p><label for="replace-password">Password</label><input id="replace-password" name="password" type="password" required autocomplete="current-password"><button class="go">Finish</button></form>
+    </details>
     <h2>Your account</h2>
     <details><summary>Change password</summary>
       <form id="change-password"><label for="pw-old">Current password</label><input id="pw-old" name="old" type="password" required autocomplete="current-password"><label for="pw-new">New password</label><input id="pw-new" name="password" type="password" required minlength="10" autocomplete="new-password"><button>Change password</button></form>

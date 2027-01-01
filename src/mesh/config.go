@@ -94,6 +94,20 @@ func (n *Node) render() (string, error) {
 			helpers = append(helpers, address)
 		}
 	}
+	for _, key := range slices.Sorted(maps.Keys(n.guests)) {
+		if _, friend := n.friends[key]; friend {
+			continue
+		}
+		g := n.guests[key]
+		if err := trust(g.Contact); err != nil {
+			return "", err
+		}
+		if g.Reach.Helper && len(g.Reach.Endpoints) > 0 {
+			address := g.Contact.DeviceAddress(1).String()
+			hosts[address] = g.Reach.Endpoints
+			helpers = append(helpers, address)
+		}
+	}
 	// A helper introduces others, so it does not use helpers itself.
 	if n.opts.Helper {
 		lighthouse["am_lighthouse"] = true

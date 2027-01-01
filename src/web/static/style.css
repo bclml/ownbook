@@ -127,3 +127,4 @@ progress{width:100%;height:8px;accent-color:var(--accent)}
 .shared-film{display:flex;gap:14px;align-items:center;text-align:left;margin-top:10px;width:min(440px,100%)}.shared-film svg{width:34px;height:34px;flex:none;color:var(--accent)}
 #watch-channels .friend,#watch-copies .friend{align-items:center}#watch-copies select{width:auto}
 @media(max-width:760px){#menu{overflow-x:auto}#menu a{flex:1 0 62px}}
+.qr{display:block;width:min(360px,100%);margin:14px 0;image-rendering:pixelated;border-radius:12px}#new-code{display:block;font-size:1.3rem;margin:12px 0;overflow-wrap:anywhere}

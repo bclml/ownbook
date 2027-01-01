@@ -3,6 +3,8 @@ package box
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,7 +39,8 @@ type Friend struct {
 	Seen         time.Time      `json:"seen"`
 	Helper       bool           `json:"helper"`
 	SafetyNumber string         `json:"safetyNumber"`
-	Connection   string         `json:"connection"` // "direct", "helped" or empty
+	Untold       bool           `json:"untold,omitempty"` // needs a new invite
+	Connection   string         `json:"connection"`       // "direct", "helped" or empty
 }
 
 func (b *Box) card() (invite.Card, error) {
@@ -219,7 +222,7 @@ func (b *Box) Friends() ([]Friend, error) {
 		}
 		out = append(out, Friend{
 			ID: id, Name: c.Name(), Switches: f.Switches.Clone(), Seen: f.Seen,
-			Helper: f.Card.Helper, SafetyNumber: number, Connection: b.connection(c),
+			Helper: f.Card.Helper, Untold: f.Untold, SafetyNumber: number, Connection: b.connection(c),
 		})
 	}
 	slices.SortFunc(out, func(x, y Friend) int {
@@ -272,8 +275,10 @@ func (b *Box) serveHello() error {
 			http.Error(w, "not ready", http.StatusInternalServerError)
 			return
 		}
-		json.NewEncoder(w).Encode(greeting{Card: card, Time: time.Now().UTC(), Notes: b.passOn(id, theirs)})
+		carry := b.vouched(id, theirs.Vouch)
+		json.NewEncoder(w).Encode(greeting{Card: card, Time: time.Now().UTC(), Notes: b.passOn(id, theirs), Carry: carry, Replace: b.home.ReplacementPublic()})
 	})
+	b.doors(mux)
 	b.hello = &http.Server{
 		Handler: mux, ReadTimeout: helloTimeout, WriteTimeout: helloTimeout,
 		IdleTimeout: helloTimeout, MaxHeaderBytes: 8 << 10,
@@ -295,7 +300,7 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 	}
 	endpoints := netinfo.Clean(card.Endpoints, identity.Overlay)
 	b.heardFrom(id, card)
-	if b.nothingNew(id, endpoints, card.Card) {
+	if b.nothingNew(id, endpoints, card) {
 		return card, nil
 	}
 	moved := false
@@ -304,7 +309,11 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 		if !ok {
 			return errors.New("no such friend")
 		}
-		f.Seen = time.Now().UTC()
+		f.Seen, f.Untold = time.Now().UTC(), false
+		// Only the first key counts. A thief could send another one.
+		if raw, err := hex.DecodeString(card.Replace); f.Replace == "" && err == nil && len(raw) == ed25519.PublicKeySize {
+			f.Replace = card.Replace
+		}
 		if tor.ValidAddress(card.Onion) {
 			f.Card.Onion = card.Onion
 		}
@@ -339,12 +348,12 @@ func (b *Box) heardFrom(id string, g greeting) {
 
 // nothingNew avoids rewriting the settings on every hello, which would wear out
 // the memory cards small boxes run from.
-func (b *Box) nothingNew(id string, endpoints []string, card invite.Card) bool {
+func (b *Box) nothingNew(id string, endpoints []string, card greeting) bool {
 	const seenEvery = 10 * time.Minute
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	f, ok := b.settings.Friends[id]
-	return ok && time.Since(f.Seen) < seenEvery && card.Helper == f.Card.Helper &&
+	return ok && time.Since(f.Seen) < seenEvery && !f.Untold && (f.Replace != "" || card.Replace == "") && card.Helper == f.Card.Helper &&
 		slices.Equal(cleanHelpers(card.Helpers), f.Card.Helpers) &&
 		(card.Onion == "" || card.Onion == f.Card.Onion) &&
 		(len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints))
@@ -408,13 +417,20 @@ func (b *Box) greet(ctx context.Context, c identity.Contact) error {
 	if err != nil {
 		return err
 	}
-	g := greeting{Card: card, Time: time.Now().UTC()}
+	g := greeting{Card: card, Time: time.Now().UTC(), Replace: b.home.ReplacementPublic()}
 	id, err := c.Fingerprint()
 	if err != nil {
 		return err
 	}
 	if err := b.writeNotes(&g, id); err != nil {
 		return err
+	}
+	b.mu.Lock()
+	f := b.settings.Friends[id]
+	helper := f != nil && f.Card.Helper
+	b.mu.Unlock()
+	if helper {
+		g.Vouch = b.vouching(id)
 	}
 	body, err := json.Marshal(g)
 	if err != nil {
@@ -441,5 +457,10 @@ func (b *Box) greet(ctx context.Context, c identity.Contact) error {
 		return fmt.Errorf("answered %s", res.Status)
 	}
 	answer, err := b.learn(c, io.LimitReader(res.Body, maxHello))
-	return errors.Join(err, b.readNotes(answer.Notes))
+	if answer.Carry {
+		b.mu.Lock()
+		b.carriers[id] = time.Now()
+		b.mu.Unlock()
+	}
+	return errors.Join(err, b.readNotes(answer.Notes), b.after(ctx, c, id))
 }

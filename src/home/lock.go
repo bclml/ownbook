@@ -165,7 +165,7 @@ const (
 )
 
 // Lock protects the files kept beside the identity.
-func (h Home) Lock() (store.Lock, error) {
+func (h Home) plainLock() (store.Lock, error) {
 	id, err := h.Identity()
 	if err != nil {
 		return store.Lock{}, err
@@ -180,7 +180,7 @@ func (h Home) Lock() (store.Lock, error) {
 // messages come back along with the identity.
 func (h Home) Pack(to *backup.Store) error {
 	files := map[string][]byte{}
-	for _, name := range []string{SettingsFile, HistoryFile, GroupsFile} {
+	for _, name := range sectionFiles {
 		data, err := os.ReadFile(h.Path(name))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -202,7 +202,7 @@ func (h Home) unpack(from *backup.Store) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{SettingsFile, HistoryFile, GroupsFile} {
+	for _, name := range sectionFiles {
 		data, ok := files[name]
 		if !ok {
 			continue

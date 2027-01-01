@@ -1,0 +1,139 @@
+"use strict";
+// Recovery with friends, replacing a stolen identity, and helping other boxes.
+let safety = null;
+
+async function loadSafety() {
+  safety = await call("safety", {});
+  drawSafety();
+  if (!page.remote) $("#startup").checked = (await call("startup")).on;
+}
+function drawSafety() {
+  const chosen = new Map(safety.trusted.map((t) => [t.id, t.ready]));
+  $("#trusted-now").textContent = !chosen.size ? "You haven't chosen anyone yet."
+    : safety.trusted.map((t) => `${nameOf(t.id)}${t.ready ? "" : " (waiting until their box is on)"}`).join(", ");
+  $("#trusted-people").replaceChildren(...page.friends.map((f) =>
+    el("label", {}, el("input", { type: "checkbox", name: "friend", value: f.id, checked: chosen.has(f.id) }), faceOf(f.id), f.name)));
+  $("#help-friend").hidden = !safety.keeping.length;
+  $("#help-who").replaceChildren(...safety.keeping.map((id) => el("option", { value: id, textContent: nameOf(id) })));
+  const r = safety.replacing;
+  $("#needs-new").hidden = !safety.needsNew || Boolean(r);
+  $("#replace-begin").hidden = Boolean(r);
+  $("#replace-code-box").hidden = safety.needsNew;
+  $("#replace-code").required = !safety.needsNew;
+  $("#replace-finish").hidden = !r;
+  $("#code-unsaved").hidden = !safety.unsaved;
+  if (r) $("#replace-progress").textContent = `${r.told} of ${r.told + r.still.length} friends know.` + (r.still.length ? ` Not reached yet: ${r.still.map(nameOf).join(", ")}.` : " You can finish now.");
+  const form = $("#carrying");
+  if (!form.contains(document.activeElement)) {
+    form.elements.strangers.checked = safety.carrying.strangers;
+    form.elements.mbps.value = safety.carrying.mbps;
+    form.elements.gb.value = safety.carrying.gb;
+  }
+  $("#carried").textContent = safety.carried ? `Passed on this month: ${sizeText(safety.carried)}.` : "";
+  $("#holding").checked = safety.holding;
+}
+
+onSubmit("#trusted", async (form, { code }) => {
+  const friends = ticked($("#trusted-people"));
+  if (friends.length !== 3) throw new Error("Choose three friends.");
+  await call("trusted", { code, friends });
+  form.reset();
+  await loadSafety();
+  notice("Saved. Each friend gets their part the next time both boxes are on.");
+});
+onSubmit("#help-friend", async (form, { friend, ask }) => {
+  const { code } = await call("help-number", { ask });
+  if (!confirm(`Call ${nameOf(friend)} now. Only go on if you know their voice, and they read out this number:\n\n${code}\n\nIf you were sent this request without a call, it may be someone else.`)) return;
+  $("#help-reply").value = (await call("help-answer", { friend, ask })).code;
+  $("#help-reply-box").hidden = false;
+});
+onSubmit("#replace-begin", async (form, { code }) => {
+  if (!confirm("Your friends will stop trusting your old box. This can't be undone. Go on?")) return;
+  const made = await call("replace-begin", { code: code ?? "" });
+  form.reset();
+  $("#new-code").textContent = made.code;
+  $("#new-code-box").hidden = false;
+  await loadSafety();
+});
+$("#new-code-done").onclick = () => { $("#new-code").textContent = ""; $("#new-code-box").hidden = true; };
+onSubmit("#replace-finish", async (form, { password }) => {
+  if (!$("#new-code-box").hidden) throw new Error("Write down your new recovery code first.");
+  if (safety.replacing.still.length && !confirm("Friends who haven't been reached will need a new invite from you. Finish anyway?")) return;
+  await call("replace-finish", { password });
+  form.reset();
+  await refresh();
+  await loadSafety();
+  notice("Done. Your old box no longer works as you.");
+});
+onSubmit("#carrying", async (form, { mbps, gb }) => {
+  await call("carrying", { strangers: form.elements.strangers.checked, mbps: Number(mbps), gb: Number(gb) });
+  document.activeElement?.blur();
+  await loadSafety();
+  notice("Saved.");
+});
+$("#holding").onchange = (event) => attempt(event.target, () => call("holding", { on: event.target.checked }));
+$("#startup").onchange = (event) => attempt(event.target, async () => {
+  try {
+    await call("startup-set", { on: event.target.checked });
+  } finally {
+    event.target.checked = (await call("startup")).on;
+  }
+});
+
+// drawCode shows a text as a QR code. It is drawn here, as the page may not
+// load pictures from text.
+async function drawCode(canvas, text) {
+  const rows = (await call("qr", { code: text })).code.split("\n");
+  const edge = 4, scale = Math.max(2, Math.floor(360 / (rows.length + 2 * edge)));
+  canvas.width = canvas.height = (rows.length + 2 * edge) * scale;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = "#fff";
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = "#000";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") pen.fillRect((x + edge) * scale, (y + edge) * scale, scale, scale); }));
+  canvas.hidden = false;
+}
+for (const button of document.querySelectorAll("[data-qr]")) {
+  button.onclick = () => attempt(button, () => drawCode($("#" + button.dataset.qr + "-qr"), $("#" + button.dataset.qr).value));
+}
+
+// Before signing in: getting an account back.
+async function offerBackups(root, field) {
+  const { found } = await call("backups-here");
+  const ours = found.filter((f) => f.ownbook);
+  root.replaceChildren(...ours.map((f, i) => card("radio", "found", f.path, i === 0, "drive", f.path)));
+  if (ours.length) field.value = ours[0].path;
+  root.onchange = (event) => { field.value = event.target.value; };
+}
+function drawAsked(asked) {
+  $("#ask-text").value = asked.text;
+  $("#ask-number").textContent = asked.number;
+  $("#ask-from").textContent = asked.from.length ? `Answered: ${asked.from.join(", ")}.` : "Nobody has answered yet.";
+  $("#ask-ready").hidden = !asked.ready;
+  $("#ask-add").hidden = asked.ready;
+}
+$("#have-code").onclick = () => { screen("recover"); attempt(null, () => offerBackups($("#recover-found"), $("#recover-store"))); };
+$("#lost-code").onclick = (event) => attempt(event.target, async () => {
+  drawAsked(await call("ask-friends", { ask: "" }));
+  screen("friends-help");
+  await offerBackups($("#ask-found"), $("#ask-store"));
+});
+$("#ask-add-button").onclick = (event) => attempt(event.target, async () => {
+  drawAsked(await call("ask-friends", { ask: $("#ask-answer").value.trim() }));
+  $("#ask-answer").value = "";
+});
+onSubmit("#friends-help", async (form, { store, password, join }) => {
+  if ($("#ask-ready").hidden) throw new Error("Two friends need to answer first.");
+  const result = await call("recover-friends", { store: store.trim(), password, join: join.trim().toUpperCase() });
+  form.reset();
+  await comeIn("house");
+  notice(result.warning || "Welcome back. Now make a new identity below, in case someone has your old box.");
+});
+
+// Backups of other programs are shown, so nobody thinks they are gone.
+async function drawOtherBackups() {
+  const { found } = await call("backups-here");
+  const others = found.filter((f) => !f.ownbook);
+  $("#other-backups").hidden = !others.length;
+  $("#other-backups-list").replaceChildren(...others.map((f) => el("li", {}, el("b", { textContent: f.kind }), " ", f.path)));
+}

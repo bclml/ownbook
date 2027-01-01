@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/bclml/ownbook/src/board"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/invite"
 	"github.com/bclml/ownbook/src/mesh"
@@ -37,6 +38,10 @@ type greeting struct {
 	Time  time.Time         `json:"time"`            // by the sender's clock
 	Notes map[string][]byte `json:"notes,omitempty"` // by label, to pass on
 	Wants []string          `json:"wants,omitempty"` // labels this box is looking for
+	Vouch []string          `json:"vouch,omitempty"` // friends to carry for, see carry.go
+	Carry bool              `json:"carry,omitempty"` // this box does so
+	// Replace is the public key that may announce a new identity.
+	Replace string `json:"replace,omitempty"`
 }
 
 type note struct {
@@ -48,6 +53,7 @@ type note struct {
 type whereabouts struct {
 	Endpoints []string  `json:"endpoints"`
 	Time      time.Time `json:"time"`
+	Via       *via      `json:"via,omitempty"` // a box that carries between us
 }
 
 // noteKeys returns the label and lock for notes written by one friend to the
@@ -74,13 +80,18 @@ func (b *Box) writeNotes(g *greeting, to string) error {
 	if err != nil {
 		return err
 	}
-	plain, err := json.Marshal(whereabouts{Endpoints: g.Endpoints, Time: time.Now().UTC()})
-	if err != nil {
-		return err
-	}
 	g.Notes = map[string][]byte{}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	here := whereabouts{Endpoints: g.Endpoints, Time: time.Now().UTC(), Via: b.viaFor(to)}
+	plain, err := json.Marshal(here)
+	for err == nil && here.Via != nil && len(plain) > board.MaxNote-50 && len(here.Endpoints) > 0 {
+		here.Endpoints = here.Endpoints[:len(here.Endpoints)-1] // a board takes only short notes
+		plain, err = json.Marshal(here)
+	}
+	if err != nil {
+		return err
+	}
 	for id, f := range b.settings.Friends {
 		if id == to || len(g.Notes) >= maxNotes {
 			continue
@@ -164,6 +175,9 @@ func (b *Box) readNotes(notes map[string][]byte) error {
 			continue
 		}
 		f.Located = w.Time
+		if w.Via != nil {
+			b.useVia(id, w.Via)
+		}
 		c, err := identity.ParseContact(f.Card.Contact)
 		endpoints := netinfo.Clean(w.Endpoints, identity.Overlay)
 		if err != nil || len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints) {

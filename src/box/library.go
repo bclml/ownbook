@@ -12,6 +12,7 @@ import (
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/talk"
 )
 
@@ -56,7 +57,9 @@ func (s *shelf) open(store *backup.Store, linked []library.Server, linkedKey str
 				continue // the backup check reports it; the rest still shows
 			}
 			src = source{snap.Device, snap.Source, ""}
-			if snap.Import != "" {
+			if snap.Import != "" && strings.HasPrefix(snap.Source, online.SourcePrefix) {
+				src = source{"", snap.Source, snap.Import}
+			} else if snap.Import != "" {
 				src = source{"", id, snap.Import} // imports add up
 			}
 			s.sources[id] = src

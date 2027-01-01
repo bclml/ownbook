@@ -28,6 +28,9 @@ var Overlay = netip.MustParsePrefix("fd6f:776e:626b::/48")
 type Identity struct {
 	authority cert.Certificate
 	key       ed25519.PrivateKey
+	// former is the seed of the first identity, if this one replaced it. Files
+	// stay locked with keys made from it, so none have to be locked again.
+	former []byte
 }
 
 // Contact is the public half of an identity, safe to hand to a friend.
@@ -65,6 +68,22 @@ func New(name string) (*Identity, error) {
 		return nil, fmt.Errorf("sign authority: %w", err)
 	}
 	return &Identity{authority: authority, key: key}, nil
+}
+
+// After creates an identity that replaces another one of the same person.
+func After(old *Identity) (*Identity, error) {
+	id, err := New(old.authority.Name())
+	if err == nil {
+		id.former = old.storageSeed()
+	}
+	return id, err
+}
+
+func (id *Identity) storageSeed() []byte {
+	if id.former != nil {
+		return id.former
+	}
+	return id.key.Seed()
 }
 
 // Contact returns the public half of the identity.

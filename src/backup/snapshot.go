@@ -294,7 +294,10 @@ var errChanged = errors.New("changed while it was being read")
 // reports whether any of the content was new.
 func Fill(ctx context.Context, f *File, in io.Reader, to Pieces) (fresh bool, err error) {
 	f.Pieces = []PieceID{}
-	buf := make([]byte, min(pieceSize, f.Size+1))
+	buf := make([]byte, pieceSize)
+	if f.Size >= 0 {
+		buf = buf[:min(pieceSize, f.Size+1)]
+	}
 	var total int64
 	for {
 		n, err := io.ReadFull(in, buf)
@@ -316,6 +319,9 @@ func Fill(ctx context.Context, f *File, in io.Reader, to Pieces) (fresh bool, er
 		if err != nil {
 			return false, err
 		}
+	}
+	if f.Size < 0 { // not known beforehand
+		f.Size = total
 	}
 	if total != f.Size {
 		return false, errChanged

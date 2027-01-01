@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/base64"
@@ -14,6 +15,9 @@ type Lock struct {
 	Key []byte // 32 bytes
 	// AcceptPlain also reads files from before they were encrypted.
 	AcceptPlain bool
+	// Renames replaces people's old fingerprints by their new ones in all that
+	// is read.
+	Renames [][2]string
 }
 
 func (l Lock) cipher() (cipher.AEAD, error) {
@@ -36,6 +40,20 @@ func (l Lock) seal(label string, plain []byte) ([]byte, error) {
 }
 
 func (l Lock) open(label string, line []byte) ([]byte, error) {
+	plain, err := l.unseal(label, line)
+	for _, r := range l.Renames { // in order, as someone can be renamed twice
+		plain = bytes.ReplaceAll(plain, []byte(r[0]), []byte(r[1]))
+	}
+	return plain, err
+}
+
+// Seal locks something to send away.
+func (l Lock) Seal(label string, plain []byte) ([]byte, error) { return l.seal(label, plain) }
+
+// Open opens what Seal made.
+func (l Lock) Open(label string, line []byte) ([]byte, error) { return l.open(label, line) }
+
+func (l Lock) unseal(label string, line []byte) ([]byte, error) {
 	if l.AcceptPlain && len(line) > 0 && line[0] == '{' {
 		return line, nil
 	}
