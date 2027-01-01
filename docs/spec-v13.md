@@ -27,7 +27,7 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 
 **Parked until the goal is met:** flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
 
-Groups, voice calls (section 7) and creator channels (section 6) are built too, ahead of the two-family trial. Section 8 says what has been tested.
+Everything in this plan is built, ahead of the two-family trial. Section 8 says what has been tested, and what still needs real homes and devices.
 
 ### One box, several people
 
@@ -52,11 +52,11 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 
 **Moving out**
 - Anyone can take their whole section at any time, without asking: identity, friends, messages, posts, photos, settings and every backup version.
-- They can move it straight to another box, or save it to a drive and load it later. It is encrypted with their own recovery code.
+- They can move it straight to another box in the same home with a one-time code, or save it to a drive and load it later. It is encrypted with their own recovery code.
 - Friends notice nothing and add nobody again, because the identity stays the same.
-- The old section stops working once the new box confirms that everything arrived. It is then deleted only when its owner says so. Two boxes must never run the same identity at once.
+- The old section stops before the move starts, so that no message arrives in between. Messages wait on friends' boxes meanwhile. The move can be undone as long as the new box never started, and the old copy is deleted only when its owner says so. Two boxes must never run the same identity at once.
 - Shared albums stay with the household, and the person leaving can take a copy of any they belong to.
-- If the person running the box removes someone, that person first gets a fair period to take their section with them.
+- If the person running the box removes someone, that person first gets 30 days to take their section with them.
 
 ### Simple enough that nobody needs a manual
 
@@ -102,7 +102,7 @@ If a friend's box is off, the message waits on the sender's box. It can also wai
 ## 5. Recovery
 
 1. **Printed code.** Setup shows a random code to print. It unlocks an encrypted backup of the identity and friend list. The backup must be stored somewhere other than the box.
-2. **Trusted friends, later in the first version.** Any 2 of 3 chosen friends can restore it together. One friend alone learns nothing.
+2. **Trusted friends.** Any 2 of 3 chosen friends can restore it together. One friend alone learns nothing.
 
 Recovery restores identity and friends. Files come back from the second copy.
 
@@ -112,7 +112,11 @@ Recovery restores identity and friends. Files come back from the second copy.
 - Ownbook regularly checks stored files for damage and restores a sample to prove that it works.
 - It warns the owner when a device has stopped backing up.
 
-If a box was stolen, its thief may hold the identity key. Recovery alone does not lock them out, so the first version also needs a way to replace a stolen identity and tell friends.
+**Built:** once a week the box reads its whole backup back, repairs damage from the second copy, and puts one random file back together as a test. It warns when a linked computer or phone hasn't backed up for a week.
+
+**A copy at a friend's home (built):** a friend can offer room on a drive, and the box sends them an encrypted copy, a little at a time. They can't open it, and see only its size. It never goes through a helper's box. It can be fetched back, or handed over on a drive.
+
+If a box was stolen, its thief may hold the identity key. Recovery alone does not lock them out. So a person can replace a stolen identity: their trusted friends confirm it, and their friends' boxes then refuse the old one.
 
 ## 6. Creator channels
 
@@ -162,10 +166,10 @@ The private network is not used for public channels. It keeps rules for every pe
 ### Creator networks
 Several creators can share one platform, similar to the streaming site Nebula. For example, five creators can combine their videos in one place.
 
-- **For viewers:** one site and app with a joint home page, search, playlists and recommendations by the creators, and a single subscription for everything.
+- **For viewers:** one site with a joint home page, search, playlists and recommendations by the creators, and a single subscription for everything. "More like this" is worked out in the viewer's own browser.
 - **For creators:** each keeps their own channel, identity, prices, statistics and original files. A video can be on the network, on their own channel, or both.
 - **Hosting:** everything on one large server, or each creator on their own server with the network linking them together.
-- **Shared income:** members agree on the split before launch, such as equal shares, by watch time, or a mix. Each creator can see the figures behind their share. The payment provider pays each creator directly, so neither Ownbook nor another member holds their money.
+- **Shared income:** members agree on the split before launch, such as equal shares, by watch time, or a mix. Each creator can see the figures behind their share. Ownbook works out each share, but whoever runs the network pays the members. Paying each creator directly through the payment provider is not built.
 - **Running it:** members choose who can invite or remove creators, set prices, and handle reports and takedowns. Changing the income split needs every member's agreement.
 - **Leaving:** a creator can leave at any time with their videos, statistics and own subscribers. Viewers who paid the network keep what they paid for until their period ends.
 
@@ -179,7 +183,7 @@ When someone shares a creator's video, their box first downloads a copy, and the
 - **Statistics still work:** viewers' devices report views and ads to the creator as totals, wherever the pieces came from. These numbers depend on those devices being honest.
 - **Changes and removal:** boxes regularly ask the creator whether a video was replaced or withdrawn, and then stop sharing it. This works for boxes that follow the rules; nobody can force a changed program to delete a copy.
 - **How long to keep it:** each person decides what happens to someone else's video after watching or sharing it: don't keep it, keep it for a few days, for a few weeks, or until they remove it. They set a usual choice once and can change it for any video. A share whose copy is gone still works, by fetching from other boxes or the creator. The creator's own limits come first.
-- **Fair to the sharer:** people choose how much space and upload speed they give. Copies nobody watches are removed first, and never anything of their own. Sharing pauses on metered connections.
+- **Fair to the sharer:** people choose how much space and upload speed they give. Copies nobody watches are removed first, and never anything of their own. Sharing pauses on metered connections, where the system says so.
 - **Private by default:** a sharer's friends fetch only from friends. Strangers never learn who shared or watched something.
 
 Home upload speeds set the limit: 20 Mbps carries about four viewers at 5 Mbps. Many small boxes add up, but a new video still needs the creator's server until it has spread.
@@ -203,14 +207,15 @@ Home upload speeds set the limit: 20 Mbps carries about four viewers at 5 Mbps. 
 - It does not exchange mail with Gmail, Outlook or other outside services.
 
 **Messaging**
-- One-to-one messages are in the first version, with text, photos, and sent and delivered marks.
-- Group chats follow after the trial. Each member's box receives its own encrypted copy, so a chat does not depend on one person's box being on. Members who are not friends with each other need messages passed on by a mutual friend's box, signed by the author; until that is built, everyone in a group must be friends.
+- One-to-one messages have text, photos, voice messages, and sent and delivered marks.
+- In group chats, each member's box receives its own encrypted copy, so a chat does not depend on one person's box being on. Everyone in such a chat must be friends. Groups, below, are for people who aren't all friends with each other.
 
 **Voice calls**
 - Calls are app to app, encrypted, and free. They use the same connection as everything else: direct where possible, relayed otherwise.
 - Calls have their own switch per friend. Being able to message someone does not mean being able to call them.
-- The Android app rings like a normal phone call, including on the lock screen. Waking a sleeping phone reliably needs Google's push service, which learns that something arrived but not who is calling.
+- The Android app rings like a normal phone call, including on the lock screen, where it shows only who is calling. Waking a sleeping phone reliably would need Google's push service, which would learn that something arrived. Ownbook doesn't use it, so a sleeping phone can miss a call.
 - Missed calls appear in the chat, with optional voicemail.
+- Calls can have video and a shared screen.
 - Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
 - Emergency calls always go to the phone's normal dialer, never through Ownbook.
 
@@ -218,7 +223,7 @@ Home upload speeds set the limit: 20 Mbps carries about four viewers at 5 Mbps. 
 
 - Everything shared with a person or group is private to them unless its owner marks it as free to share. Private is the usual setting.
 - Private things have no share button for the people who receive them. A friend's box also refuses to send them to anyone else, and the owner's box gives them only to the people chosen.
-- The owner can allow saving a copy, or only viewing. They can stop sharing at any time, and the friends' boxes then remove their copies.
+- For each post or message with photos or videos, the owner chooses: only look, also save a copy, or also share. Only looking is the usual setting, and then nothing is ever stored on a friend's box. Taking a post back stops it for everyone at once, except for copies the owner allowed people to save.
 - "Free to share" is for posts and videos meant to spread, such as a creator's. The choice is shown clearly before posting.
 - To be honest about the limit: someone can still take a screenshot, photograph the screen, or change their own copy of the program. Ownbook says so where people choose, and nothing stops a friend who means to break trust.
 
@@ -241,10 +246,10 @@ Similar to Discord, but run by the people in it.
 - **A group** has text channels and voice rooms. Whoever creates it chooses who can join and who can manage it.
 - **Voice rooms are always open.** People drop in and out without calling anyone, and everyone sees who is in which room.
 - **Made for playing:** push-to-talk that works while a game is on screen, noise reduction, a volume for each person, mute and deafen.
-- **Sound goes straight between the players' boxes** when possible, which keeps the delay low. Helping friends' boxes carry it when not, with more delay.
-- **Small rooms first,** up to about 8 people, because each box sends its sound to everyone. Bigger rooms need one well-connected box in the group to pass the sound on.
-- Push-to-talk during a game needs a small desktop app, because a web page can't see keys pressed in another program.
-- Screen sharing comes later. It needs far more upload speed than voice.
+- **Sound goes through one box, the group owner's,** directly when possible, which keeps the delay low. Helping friends' boxes carry it when not, with more delay.
+- **The group owner's box passes the sound on,** so a room can have up to 25 people. That box needs the upload speed for it.
+- **Push-to-talk during a game** works on Windows. Ownbook watches only the one key that was chosen. Elsewhere the key works while the page is in front.
+- **Cameras and screens** can be shown, up to 4 at a time. They need far more upload speed than voice.
 
 ### Connected social media and online storage
 
@@ -271,7 +276,7 @@ People already have years of photos, posts and files on other sites. Ownbook can
 - **The normal way uses the account someone already has.** Ownbook opens the site's own page for a new post, with the text in it, and the person presses Post there. On a phone, it hands the text and photos to the site's app. This needs no developer account and costs nothing, also on X.
 - Mastodon and Bluesky let any program post, so Ownbook can post there by itself.
 - Write once and choose where it goes: Ownbook friends, and any connected sites. Each choice is visible before posting, and nothing goes to another site without the person choosing it.
-- Show whether each site accepted the post. Later, show its comments and views and allow editing or deleting, where the site lets programs do that.
+- Show whether each site accepted the post. Afterwards, show its likes, shares and comments there, and allow changing or deleting it, where the site lets programs do that. Mastodon and Facebook Pages allow both. Bluesky and X allow only deleting, and X charges even for looking.
 - Ownbook uses each site's official connection. It never asks for the password of another site and never pretends to be a person using a browser, which can get an account blocked.
 - Access given by a site is kept in the person's locked section, leaves the box only to reach that site, and can be removed at any time.
 
@@ -299,16 +304,14 @@ Many people already use Time Machine, Windows File History or system images, a L
 
 **Built:** Ownbook only makes a new folder of its own. It refuses to start a backup in a folder that holds anything, and never formats a drive.
 
-Ownbook shows backups that other programs made, and where they are.
+Ownbook shows backups that other programs made, and offers:
 
-**Planned:**
-
-- **Say more about them:** how old each one is and how big.
-- **Offer choices:** leave it and use the free space, use another drive, or copy it somewhere else first. A copy is checked before Ownbook calls it safe.
+- **More about them:** how old each one is and how big.
+- **Choices:** leave it and use the free space, use another drive, or copy it somewhere else first. A copy is checked before Ownbook calls it safe.
 - **Copy it as it is,** so the program that made it can still restore from it. Some backups, such as Time Machine's, can only be copied with the system's own tools, so Ownbook shows the steps instead.
-- **Bring in the files,** where the format can be read, so old versions of photos and documents also appear in the library.
-- **Watch the space.** Warn when the old backup and Ownbook would fill the drive together.
-- **If a later version of Ownbook is installed onto a whole drive or device,** which would erase it, it stops when it finds a backup or personal files. It goes on only after a checked copy exists elsewhere, or the person types that they want to lose them.
+- **Bring in the files,** from Windows File History and Time Machine drives this computer can read, so old versions of photos and documents also appear in the library.
+- **Watch the space.** It warns when the old backup and Ownbook would fill the drive together.
+- **The Ownbook system for a NAS** takes over whole disks, so it has stricter rules. See "Turning a network drive into an Ownbook box".
 
 ### One NAS, or several servers
 
@@ -325,7 +328,7 @@ Someone with one NAS can also just link to it, and someone with several servers 
 
 Some homes keep everything on a network drive (NAS). It should show up in Ownbook without being moved, renamed or changed.
 
-**Built:** linking up to 50 folders on network drives or other servers, with small previews of photos that still show while the server is off. Files are opened only for reading. If a folder is suddenly empty or can't be reached, the old list stays. Looking through a server can be paused. **Not built yet:** keeping the server's password in Ownbook, and searching the home network for servers by itself. The computer must already be signed in to the server.
+**Built:** linking up to 50 folders on network drives or other servers, with small previews of photos that still show while the server is off. Files are opened only for reading. If a folder is suddenly empty or can't be reached, the old list stays. Looking through a server can be paused. Ownbook can search the home network for servers when asked. On Windows it can also sign in to one and keep the password in the person's locked section. On Linux and Mac, connect to the server with the system first.
 
 - **Find it:** show network drives beside the other drives, instead of asking for a typed path. The password for the drive is kept in the person's locked section.
 - **The person chooses for each folder:** *show only*, where files stay on the network drive and Ownbook keeps just small previews and a list, or *show and back up*, where a protected copy is also kept on another drive.
@@ -399,17 +402,28 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 - **What a helper learns:** the internet addresses of the boxes it helps, when they connect, and how much they send. Never the content.
 - **Its limit:** the mesh needs at least one box that can be reached. A group where everyone is on Starlink or similar has none of its own, and depends on friends of friends.
 
-## 8. Build order
+## 8. What is built, and what is proven
 
-1. **Networking test** (done): separate authorities, live switches, direct and relayed, and the impersonation attack
-2. **Identity and printed-code recovery** (core done)
-3. **Feed, messages and mail between boxes** (core done)
-4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
-5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
-6. **Several people on one box:** separate locked sections, moving out, using the box from other computers at home, and backing up those computers' files (built), then using phones
-7. **Connecting homes behind shared addresses** such as Starlink (built), helpers in invites (built), then a test between two real homes, then carrying traffic for friends of friends. Opening a router port automatically comes after, for homes where it can work
-8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook, Instagram, TikTok and X archives (first version built), and view-only photos and videos in posts (built). Then accounts for young people, the Android app, then online storage
-9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
-10. **Two-family trial**
-11. **Voice calls, then groups with text channels and voice rooms, then posting to other social media**
-12. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks
+Everything in this plan is built. Being built is not the same as being proven, so each part has one of these states:
+
+- **Automatic tests:** tests run real boxes against each other on one computer, including attacks and damaged files.
+- **Imitations only:** tested against something that pretends to be the other side.
+- **Needs the real thing:** nobody has used it on real devices or between real homes.
+
+| Part | State |
+| :--- | :--- |
+| Separate authorities, live switches, direct and relayed connections, the impersonation attack | Automatic tests |
+| Identity, printed code, trusted friends, replacing a stolen identity | Automatic tests |
+| Feed, replies, messages, mail, groups, voice sound between boxes | Automatic tests |
+| Backup, versions, damage checks, second copy, copy at a friend's home, restore | Automatic tests |
+| Several people on one box, moving out, other computers at home | Automatic tests |
+| Homes behind shared addresses, the relay mesh, carrying traffic | Imitations only. Two real homes come next |
+| Opening a router port, finding and signing in to servers | Imitations only or untested. Off until someone asks for it |
+| Archives from Google, Facebook, Instagram, TikTok and X | Imitations only |
+| Direct connections to online storage, and posting to other sites | Imitations only |
+| Creator channels, payments, networks and spreading videos | Imitations only. Payments need a real Stripe account to try |
+| The system for a NAS | Imitations only. No real NAS has run it |
+| The Android app | Needs the real thing |
+| Sound and picture quality in calls | Needs the real thing |
+
+**Next:** the two-family trial, then an independent security review before anyone is told to rely on it.

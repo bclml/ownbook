@@ -24,6 +24,8 @@
       <div id="file-part"><label for="file">Video file (MP4 or WebM)</label><input id="file" type="file" accept="video/mp4,video/webm,video/quicktime"></div>
       <label for="t">Title</label><input id="t" name="title" required maxlength="150">
       <label for="d">Description</label><textarea id="d" name="about" maxlength="5000"></textarea>
+      <label for="playlist">Playlist (optional)</label><input id="playlist" name="playlist" maxlength="80" list="playlists"><datalist id="playlists"></datalist>
+      <label class="check"><input type="checkbox" name="pick">I recommend this one</label>
       <label for="access">Who can watch</label>
       <select id="access" name="access"><option value="free">Everyone, free</option><option value="buy">People who buy it</option><option value="members">Subscribers</option><option value="either">Subscribers, or people who buy it</option></select>
       <div id="price-part"><label for="price">Price</label><input id="price" name="price" inputmode="decimal" placeholder="4.99">

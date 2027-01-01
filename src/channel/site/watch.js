@@ -54,7 +54,15 @@ function drawTiers() {
 
 function drawVideos() {
   const words = $("#find").value.toLowerCase();
-  const list = allVideos().filter((v) => (v.title + " " + v.about + " " + (v.from?.name ?? "")).toLowerCase().includes(words));
+  const all = allVideos(), lists = [...new Set(all.map((v) => v.playlist).filter(Boolean))].sort();
+  const pick = $("#playlist"), chosen = pick.value;
+  $("#playlist-box").hidden = !lists.length;
+  pick.replaceChildren(el("option", { value: "", textContent: "All" }), ...lists.map((name) => el("option", { value: name, textContent: name })));
+  pick.value = lists.includes(chosen) ? chosen : "";
+  const picks = words || pick.value ? [] : all.filter((v) => v.pick).slice(0, 12);
+  $("#picks-title").hidden = $("#all-title").hidden = !picks.length;
+  $("#picks").replaceChildren(...picks.map(videoCard));
+  const list = all.filter((v) => (!pick.value || v.playlist === pick.value) && (v.title + " " + v.about + " " + (v.from?.name ?? "")).toLowerCase().includes(words));
   $("#none").hidden = list.length > 0;
   $("#videos").replaceChildren(...list.map(videoCard));
 }
@@ -202,3 +210,4 @@ attempt(null, async () => {
   if (query.get("paid") === "wait") notice("The payment is still being confirmed. Reload this page in a few minutes.");
   if (extra.has("v")) await show(extra.get("v"));
 });
+$("#playlist").onchange = drawVideos;

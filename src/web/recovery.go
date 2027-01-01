@@ -114,7 +114,13 @@ func (s *Server) recovery(mux *http.ServeMux) {
 	// A section that comes straight from another box in this home.
 	handle(mux, "bring", func(_ http.ResponseWriter, r *http.Request, in entry) (brought, error) {
 		if homelink.Marked(r.Context()) {
-			in.Store = s.storeFor("moved " + time.Now().Format("2006-01-02"))
+			s.mu.Lock()
+			in.Store = s.brought.Store // carry on after a problem
+			again := s.brought.Problem != ""
+			s.mu.Unlock()
+			if !again {
+				in.Store = s.storeFor("moved " + time.Now().Format("2006-01-02"))
+			}
 		}
 		return brought{Store: in.Store}, s.bring(in)
 	})

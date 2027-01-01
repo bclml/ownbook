@@ -65,7 +65,9 @@ type Shown struct {
 	Spread   string    `json:"spread"`
 	KeepDays int       `json:"keepDays"` // longest a viewer's box keeps it, 0 for no limit
 	Networks bool      `json:"networks"` // also for members of the creator's networks
-	List     string    `json:"list"`     // hash of the list of pieces
+	Playlist string    `json:"playlist,omitempty"`
+	Pick     bool      `json:"pick,omitempty"` // the creator recommends it
+	List     string    `json:"list"`           // hash of the list of pieces
 	Thumb    bool      `json:"thumb"`
 }
 
@@ -114,6 +116,8 @@ type Details struct {
 	Ads      bool   `json:"ads"`
 	Spread   string `json:"spread"`
 	KeepDays int    `json:"keepDays"`
+	Playlist string `json:"playlist"`
+	Pick     bool   `json:"pick"`
 	Networks bool   `json:"networks"`
 	Hidden   bool   `json:"hidden"`
 	Sponsor  string `json:"sponsor"`
@@ -147,6 +151,9 @@ func (d *Details) check() (err error) {
 	if d.Spread == SpreadFree && d.Access != Free {
 		d.Spread = SpreadLocked // a paid video is only ever passed on locked
 	}
+	if d.Playlist, err = text("the playlist", d.Playlist, maxName, false); err != nil {
+		return err
+	}
 	if d.Days < 0 || d.Days > 3650 || d.KeepDays < 0 || d.KeepDays > 3650 {
 		return errors.New("check the number of days")
 	}
@@ -176,6 +183,7 @@ func (c *Channel) SaveVideo(id string, d Details) (Video, error) {
 		}
 		v.Title, v.About, v.Access, v.Price, v.Days = d.Title, d.About, d.Access, d.Price, d.Days
 		v.Ads, v.Spread, v.KeepDays, v.Networks = d.Ads, d.Spread, d.KeepDays, d.Networks
+		v.Playlist, v.Pick = d.Playlist, d.Pick
 		v.Hidden, v.Sponsor, v.Link = d.Hidden, d.Sponsor, d.Link
 		out = *v
 		return nil

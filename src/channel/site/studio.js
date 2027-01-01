@@ -52,15 +52,16 @@ function drawVideos() {
 }
 
 function edit(v) {
+  $("#playlists").replaceChildren(...[...new Set(now.videos.map((o) => o.playlist).filter(Boolean))].map((name) => el("option", { value: name })));
   const form = $("#edit");
   form.reset();
   form.hidden = false;
   form.elements.id.value = v?.id ?? "";
   $("#file-part").hidden = Boolean(v?.ready);
   if (v) {
-    for (const name of ["title", "about", "access", "days", "spread", "keepDays", "sponsor", "link"]) form.elements[name].value = v[name];
+    for (const name of ["title", "about", "access", "days", "spread", "keepDays", "sponsor", "link", "playlist"]) form.elements[name].value = v[name] ?? "";
     form.elements.price.value = v.price ? plain(v.price) : "";
-    for (const name of ["ads", "networks", "hidden"]) form.elements[name].checked = v[name];
+    for (const name of ["ads", "networks", "hidden", "pick"]) form.elements[name].checked = v[name];
   }
   pricePart();
   form.scrollIntoView();
@@ -76,7 +77,7 @@ onSubmit("#edit", async (values, form) => {
   const box = (name) => form.elements[name].checked;
   const v = await ask(base + "video", {
     id: values.id, title: values.title, about: values.about, access: values.access, price: $("#price-part").hidden ? 0 : cents(values.price),
-    days: Number(values.days), ads: box("ads"), networks: box("networks"), hidden: box("hidden"), spread: values.spread, keepDays: Number(values.keepDays), sponsor: values.sponsor, link: values.link,
+    days: Number(values.days), ads: box("ads"), networks: box("networks"), hidden: box("hidden"), spread: values.spread, keepDays: Number(values.keepDays), playlist: values.playlist, pick: box("pick"), sponsor: values.sponsor, link: values.link,
   });
   form.elements.id.value = v.id; // trying again goes on with the same video
   if (file && !v.ready) {
