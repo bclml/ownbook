@@ -49,7 +49,7 @@ def call(path, body=None):
         raise RuntimeError(f"{path}: {e.read().decode()}") from None
 
 
-def until(what, done, seconds=240):
+def until(what, done, seconds=150):
     end, last = time.time() + seconds, None
     while time.time() < end:
         if nas.poll() is not None:
@@ -61,6 +61,8 @@ def until(what, done, seconds=240):
         except (RuntimeError, OSError) as e:
             last = e
         time.sleep(1)
+    for path in ("library", "page"):  # says what the box sees
+        print(path, json.dumps(call(path))[:3000], flush=True)
     raise SystemExit(f"waited too long for {what}: {last}")
 
 
