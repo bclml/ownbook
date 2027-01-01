@@ -72,7 +72,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 		return nil, err
 	}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(files))
+	mux.Handle("/", http.FileServerFS(files)) // without a method, or it clashes with "/api/channel/"
 	s.api(mux)
 	s.people(mux)
 	s.athome(mux)
