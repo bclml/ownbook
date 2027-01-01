@@ -58,3 +58,8 @@ func (id *Identity) BackupKey() ([]byte, error) {
 func (id *Identity) OnionSeed() ([]byte, error) {
 	return hkdf.Key(sha256.New, id.key.Seed(), nil, "ownbook onion key v1", ed25519.SeedSize)
 }
+
+// SectionKey derives the key for this person's settings and history.
+func (id *Identity) SectionKey() ([]byte, error) {
+	return hkdf.Key(sha256.New, id.key.Seed(), nil, "ownbook section key v1", 32)
+}

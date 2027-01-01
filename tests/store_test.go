@@ -9,11 +9,13 @@ import (
 	"github.com/bclml/ownbook/src/store"
 )
 
+var testLock = store.Lock{Key: make([]byte, 32)}
+
 func TestLogSurvivesPowerCut(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "log")
 	read := func() (*store.Log, []string) {
 		var got []string
-		l, err := store.Open(path, func(e json.RawMessage) error {
+		l, err := store.Open(path, testLock, func(e json.RawMessage) error {
 			var s string
 			err := json.Unmarshal(e, &s)
 			got = append(got, s)

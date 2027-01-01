@@ -1,5 +1,5 @@
-// Package web serves the owner's page. It only accepts the owner's own browser
-// on the same computer.
+// Package web serves the page people use. It only accepts browsers on the same
+// computer, and each person signs in to their own section.
 package web
 
 import (
@@ -16,7 +16,7 @@ import (
 	"sync"
 
 	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/house"
 )
 
 //go:embed static
@@ -24,11 +24,10 @@ var static embed.FS
 
 const maxRequest = 1 << 20
 
-// Server is the owner's page and the box behind it.
+// Server is the page and the sections behind it.
 type Server struct {
-	home    home.Home
+	house   *house.House
 	address string
-	options box.Options
 	key     string
 	cookie  string // browsers share cookies between ports, so this names ours
 	routes  http.Handler
@@ -36,18 +35,17 @@ type Server struct {
 	stop    context.CancelFunc
 	tasks   sync.WaitGroup
 
-	setup sync.Mutex // one setup or recovery at a time
-	mu    sync.Mutex
-	box   *box.Box // nil until an identity exists
+	mu       sync.Mutex
+	sessions map[string]string // person, by secret cookie
 }
 
-// New prepares the page, and starts the box if it has been set up already.
-func New(h home.Home, address net.Addr, o box.Options) (*Server, error) {
+// New prepares the page for the people who share a box.
+func New(h *house.House, address net.Addr) (*Server, error) {
 	tcp, ok := address.(*net.TCPAddr)
 	if !ok || !tcp.IP.IsLoopback() {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
 	}
-	s := &Server{home: h, address: tcp.String(), options: o, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port)}
+	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port)}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	files, err := fs.Sub(static, "static")
 	if err != nil {
@@ -56,30 +54,19 @@ func New(h home.Home, address net.Addr, o box.Options) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
 	s.api(mux)
+	s.people(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
-	if h.Ready() {
-		if s.box, err = box.Start(h, o); err != nil {
-			return nil, err
-		}
-	}
 	return s, nil
 }
 
 // URL opens the page and signs this browser in. It changes on every start.
 func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key }
 
-// Close stops the box.
+// Close stops every section.
 func (s *Server) Close() error {
 	s.stop()
-	s.mu.Lock()
-	b := s.box
-	s.box = nil
-	s.mu.Unlock()
 	s.tasks.Wait()
-	if b == nil {
-		return nil
-	}
-	return b.Close()
+	return s.house.Close()
 }
 
 func (s *Server) matches(key string) bool {
@@ -110,20 +97,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
-	s.routes.ServeHTTP(w, r)
+	s.routes.ServeHTTP(w, s.withPerson(r))
 }
 
-func (s *Server) running() (*box.Box, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.box == nil {
-		return nil, errors.New("set up your box first")
-	}
-	return s.box, nil
-}
-
-// post adds an action that reads a JSON request and answers with JSON.
-func post[In, Out any](mux *http.ServeMux, path string, do func(context.Context, In) (Out, error)) {
+// handle adds an action that reads a JSON request and answers with JSON.
+func handle[In, Out any](mux *http.ServeMux, path string, do func(http.ResponseWriter, *http.Request, In) (Out, error)) {
 	mux.HandleFunc("POST /api/"+path, func(w http.ResponseWriter, r *http.Request) {
 		var in In
 		d := json.NewDecoder(r.Body)
@@ -132,12 +110,24 @@ func post[In, Out any](mux *http.ServeMux, path string, do func(context.Context,
 			answer(w, http.StatusBadRequest, map[string]string{"error": "the request was not understood"})
 			return
 		}
-		out, err := do(r.Context(), in)
+		out, err := do(w, r, in)
 		if err != nil {
 			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
 		}
 		answer(w, http.StatusOK, out)
+	})
+}
+
+// act is handle for actions in the signed-in person's own section.
+func act[In, Out any](s *Server, mux *http.ServeMux, path string, do func(context.Context, *box.Box, In) (Out, error)) {
+	handle(mux, path, func(_ http.ResponseWriter, r *http.Request, in In) (Out, error) {
+		b, err := s.house.Box(signedIn(r.Context()))
+		if err != nil {
+			var nothing Out
+			return nothing, err
+		}
+		return do(r.Context(), b, in)
 	})
 }
 

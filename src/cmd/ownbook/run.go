@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/bclml/ownbook/src/tor"
 	"github.com/bclml/ownbook/src/web"
@@ -31,7 +32,11 @@ func runBox(ctx context.Context, o options) error {
 			options.Onions = t
 		}
 	}
-	page, err := web.New(o.home, listener.Addr(), options)
+	people, err := house.Open(o.home.Path(""), options)
+	if err != nil {
+		return errors.Join(err, listener.Close())
+	}
+	page, err := web.New(people, listener.Addr())
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}

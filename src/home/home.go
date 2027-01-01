@@ -14,7 +14,11 @@ import (
 )
 
 // Home is a folder that holds, or will hold, an identity.
-type Home struct{ dir string }
+type Home struct {
+	dir      string
+	password string             // locks the identity when it is first saved
+	id       *identity.Identity // set once unlocked
+}
 
 // At uses a folder, or the usual place when dir is empty.
 func At(dir string) (Home, error) {
@@ -26,7 +30,7 @@ func At(dir string) (Home, error) {
 		dir = filepath.Join(config, "ownbook")
 	}
 	dir, err := filepath.Abs(dir)
-	return Home{dir}, err
+	return Home{dir: dir}, err
 }
 
 // Path is the location of a file in the folder.
@@ -37,11 +41,17 @@ func (h Home) keyFile() string { return h.Path("identity.key") }
 // Ready reports whether an identity is here.
 func (h Home) Ready() bool {
 	_, err := os.Stat(h.keyFile())
-	return err == nil
+	return err == nil || h.Protected()
 }
 
 // Identity loads the identity.
 func (h Home) Identity() (*identity.Identity, error) {
+	if h.id != nil {
+		return h.id, nil
+	}
+	if h.Protected() {
+		return nil, ErrLocked
+	}
 	data, err := os.ReadFile(h.keyFile())
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("no identity in %s; run setup or recover first", h.dir)
@@ -54,14 +64,22 @@ func (h Home) Identity() (*identity.Identity, error) {
 
 // save never replaces an identity that is already there.
 func (h Home) save(id *identity.Identity) error {
+	if h.Ready() {
+		return fmt.Errorf("an identity already exists in %s", h.dir)
+	}
 	data, err := id.ExportPrivate()
+	path := h.keyFile()
+	if h.password != "" {
+		data, err = seal(id, h.password)
+		path = h.lockedFile()
+	}
 	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(h.dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(h.keyFile(), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return fmt.Errorf("save identity: %w", err)
 	}
@@ -105,26 +123,27 @@ func (h Home) Setup(name, storeDir string) (recovery.Code, error) {
 	return code, h.save(id)
 }
 
-// Recover brings an identity back using a store and the printed code.
+// Recover brings an identity back using a store and the printed code, along
+// with the friends and messages saved there.
 func (h Home) Recover(storeDir, typed string) (*identity.Identity, error) {
-	sealed, err := backup.LoadRecovery(storeDir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%s is not an Ownbook backup store", storeDir)
+	if h.Ready() {
+		return nil, fmt.Errorf("an identity already exists in %s", h.dir)
 	}
+	id, err := openRecovery(storeDir, typed)
 	if err != nil {
 		return nil, err
 	}
-	code, err := recovery.ParseCode(typed)
+	if err := os.MkdirAll(h.dir, 0o700); err != nil {
+		return nil, err
+	}
+	// The identity goes last: a home that has one is complete.
+	h.id = id
+	from, err := h.Open(storeDir)
 	if err != nil {
 		return nil, err
 	}
-	secret, err := code.Open(sealed)
-	if err != nil {
-		return nil, err
-	}
-	id, err := identity.ImportPrivate(secret)
-	if err != nil {
-		return nil, err
+	if err := h.unpack(from); err != nil {
+		return nil, fmt.Errorf("bring back friends and messages: %w", err)
 	}
 	return id, h.save(id)
 }

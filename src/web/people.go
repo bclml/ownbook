@@ -1,0 +1,181 @@
+package web
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"net/http"
+	"path/filepath"
+
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/places"
+)
+
+// personKey finds who is signed in from a request's context.
+type personKey struct{}
+
+func signedIn(ctx context.Context) string {
+	id, _ := ctx.Value(personKey{}).(string)
+	return id
+}
+
+func (s *Server) sessionCookie() string { return s.cookie + "-person" }
+
+// withPerson adds whoever this browser is signed in as.
+func (s *Server) withPerson(r *http.Request) *http.Request {
+	c, err := r.Cookie(s.sessionCookie())
+	if err != nil {
+		return r
+	}
+	s.mu.Lock()
+	id, ok := s.sessions[c.Value]
+	s.mu.Unlock()
+	if !ok {
+		return r
+	}
+	return r.WithContext(context.WithValue(r.Context(), personKey{}, id))
+}
+
+func (s *Server) remember(w http.ResponseWriter, id string) {
+	token := rand.Text()
+	s.mu.Lock()
+	s.sessions[token] = id
+	s.mu.Unlock()
+	http.SetCookie(w, &http.Cookie{
+		Name: s.sessionCookie(), Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
+	})
+}
+
+// forget signs a person out of every browser.
+func (s *Server) forget(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for token, who := range s.sessions {
+		if who == id {
+			delete(s.sessions, token)
+		}
+	}
+}
+
+type entry struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Store    string `json:"store"`
+	Code     string `json:"code"`
+	Join     string `json:"join"`
+	Old      string `json:"old"`
+	Password string `json:"password"`
+	Into     string `json:"into"`
+}
+
+type entered struct {
+	Code    string `json:"code,omitempty"`
+	Warning string `json:"warning,omitempty"`
+}
+
+// people adds the actions for joining, signing in and leaving.
+func (s *Server) people(mux *http.ServeMux) {
+	full := func(path string) error {
+		if !filepath.IsAbs(path) {
+			return errors.New("the backup folder must be a full path, such as D:\\ownbook-backup")
+		}
+		return nil
+	}
+	mux.HandleFunc("GET /api/places", func(w http.ResponseWriter, r *http.Request) {
+		answer(w, http.StatusOK, map[string]any{
+			"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")),
+		})
+	})
+	handle(mux, "setup", func(w http.ResponseWriter, _ *http.Request, in entry) (entered, error) {
+		if err := full(in.Store); err != nil {
+			return entered{}, err
+		}
+		id, code, err := s.house.Add(in.Name, in.Store, in.Password, in.Join)
+		if err != nil {
+			return entered{}, err
+		}
+		// From here on the code must reach its owner, whatever else goes wrong.
+		return entered{Code: code.String(), Warning: s.begin(w, id, in)}, nil
+	})
+	handle(mux, "recover", func(w http.ResponseWriter, _ *http.Request, in entry) (entered, error) {
+		if err := full(in.Store); err != nil {
+			return entered{}, err
+		}
+		id, err := s.house.Import(in.Store, in.Code, in.Password, in.Join)
+		if err != nil {
+			return entered{}, err
+		}
+		return entered{Warning: s.begin(w, id, in)}, nil
+	})
+	// These all end with the person signed in.
+	for path, do := range map[string]func(entry) error{
+		"signin": func(in entry) error { return s.house.SignIn(in.ID, in.Password) },
+		"back":   func(in entry) error { return s.house.MoveBack(in.ID, in.Password) },
+		"first": func(in entry) error {
+			if err := s.house.FirstPassword(in.ID, in.Password); err != nil {
+				return err
+			}
+			return s.house.SignIn(in.ID, in.Password)
+		},
+		"reset": func(in entry) error {
+			if err := s.house.ResetPassword(in.ID, in.Store, in.Code, in.Password); err != nil {
+				return err
+			}
+			s.forget(in.ID)
+			return s.house.SignIn(in.ID, in.Password)
+		},
+	} {
+		handle(mux, path, func(w http.ResponseWriter, _ *http.Request, in entry) (none, error) {
+			err := do(in)
+			if err == nil {
+				s.remember(w, in.ID)
+			}
+			return none{}, err
+		})
+	}
+	handle(mux, "delete", func(_ http.ResponseWriter, _ *http.Request, in entry) (none, error) {
+		return none{}, s.house.Delete(in.ID, in.Password)
+	})
+	handle(mux, "signout", func(w http.ResponseWriter, r *http.Request, _ none) (none, error) {
+		if c, err := r.Cookie(s.sessionCookie()); err == nil {
+			s.mu.Lock()
+			delete(s.sessions, c.Value)
+			s.mu.Unlock()
+		}
+		return none{}, nil
+	})
+
+	act(s, mux, "join-code", func(ctx context.Context, _ *box.Box, _ none) (entered, error) {
+		code, err := s.house.JoinCode(signedIn(ctx))
+		return entered{Code: code}, err
+	})
+	act(s, mux, "password", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
+		return none{}, s.house.ChangePassword(signedIn(ctx), in.Old, in.Password)
+	})
+	act(s, mux, "move-out", func(ctx context.Context, _ *box.Box, in entry) (none, error) {
+		id := signedIn(ctx)
+		// Closing the page must not stop it half way.
+		err := s.house.MoveOut(s.ctx, id, in.Password, in.Into)
+		if err == nil {
+			s.forget(id)
+		}
+		return none{}, err
+	})
+}
+
+// begin wakes a new section and signs its owner in. It returns a warning
+// instead of failing.
+func (s *Server) begin(w http.ResponseWriter, id string, in entry) string {
+	if err := s.house.SignIn(id, in.Password); err != nil {
+		return "Your section was saved, but it could not start: " + err.Error()
+	}
+	s.remember(w, id)
+	b, err := s.house.Box(id)
+	if err == nil {
+		err = b.SetPlan(box.BackupPlan{Store: in.Store})
+	}
+	if err != nil {
+		return "Your section is running, but the backup folder was not saved: " + err.Error()
+	}
+	return ""
+}

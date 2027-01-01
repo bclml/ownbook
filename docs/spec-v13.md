@@ -34,10 +34,19 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 
 - **Separate by default:** each person has their own identity, sign-in, friends, switches, messages, photos and encrypted backups. People on the same box are not friends automatically, and see nothing of each other's unless they share it.
 - **Shared on purpose:** a household can also have shared albums, folders and a group chat, with members chosen by the people in them.
+- **Sleeping sections:** after Ownbook restarts, a section stays locked, and its backups and messages wait, until its owner signs in once. That is the price of nobody else being able to open it.
 - **Using it from any device:** each person signs in from their own phone or computer on the home network, over an encrypted connection.
 - **The person who runs the box** can add people, set storage limits and remove a section, but the app gives them no way to read anyone else's. Each section is locked with its owner's password. Someone who controls the computer could still tamper with Ownbook itself, so people should only join a box run by someone they trust. The app says this when they join.
 - **Forgotten passwords** are reset with that person's own recovery code, not by whoever runs the box.
 - **Children's sections** can have a parent who manages friends and switches. The child can see that this is on.
+
+**Several computers in one house**
+- No special device is needed. Ownbook is one program for Windows, Mac and Linux, and any ordinary computer running it can be the box.
+- Each other computer in the house runs the same program and is asked one question: **use our house's box**, or **be its own box**.
+- A computer that uses the house's box shows its owner's own section, and backs up that computer's files into it. It finds the box on the home network by itself.
+- Files can come back to any computer the person signs in on.
+- Any computer can become its own box later. The person's section moves there as described below, and the rest of the house carries on.
+- The box has to be on for others to use it, so the best choice is the computer that is on the most.
 
 **Moving out**
 - Anyone can take their whole section at any time, without asking: identity, friends, messages, posts, photos, settings and every backup version.
@@ -46,6 +55,14 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
 - The old section stops working once the new box confirms that everything arrived. It is then deleted only when its owner says so. Two boxes must never run the same identity at once.
 - Shared albums stay with the household, and the person leaving can take a copy of any they belong to.
 - If the person running the box removes someone, that person first gets a fair period to take their section with them.
+
+### Simple enough for a five-year-old
+
+- One question on a screen. Big pictures, big buttons and everyday words.
+- Nobody types a folder path or a network address unless they choose to.
+- The home screen shows at a glance whether everything is safe: the little house smiles, or it doesn't.
+- People are shown as faces as well as names.
+- Anything that can't be undone is explained in one plain sentence first.
 
 ## 3. Trust and networking
 
@@ -206,7 +223,7 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 3. **Feed, messages and mail between boxes** (core done)
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
-6. **Several people on one box:** separate sections, sign-in from other devices at home, and moving out
+6. **Several people on one box:** separate locked sections and moving out (built), then sign-in and backup from the other computers and phones at home
 7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
 8. **Photos and the Android app**
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**

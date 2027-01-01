@@ -14,6 +14,7 @@ import (
 	"github.com/bclml/ownbook/src/home"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/mesh"
+	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
 )
 
@@ -33,6 +34,7 @@ type Options struct {
 type Box struct {
 	opts  Options
 	home  home.Home
+	lock  store.Lock
 	owner identity.Contact
 	node  *mesh.Node
 	talk  *talk.Service
@@ -70,12 +72,16 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if err != nil {
 		return nil, err
 	}
-	s, err := loadSettings(h.Path("settings.json"))
+	lock, err := h.Lock()
+	if err != nil {
+		return nil, err
+	}
+	s, err := loadSettings(h.Path(home.SettingsFile), lock)
 	if err != nil {
 		return nil, err
 	}
 	b := &Box{
-		opts: opts, home: h, owner: id.Contact(), log: opts.Logger,
+		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
 		settings: s, notes: map[string]note{},
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
@@ -101,7 +107,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 			return nil, err
 		}
 	}
-	if b.talk, err = talk.Open(b.node, h.Path("history.log")); err != nil {
+	if b.talk, err = talk.Open(b.node, h.Path(home.HistoryFile), lock); err != nil {
 		return nil, err
 	}
 	if err = b.serveHello(); err != nil {
@@ -151,15 +157,15 @@ func (b *Box) Wake() {
 
 // change edits the settings and saves them. If saving fails nothing changes.
 func (b *Box) change(edit func(*settings) error) error {
-	path := b.home.Path("settings.json")
+	path := b.home.Path(home.SettingsFile)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	err := edit(b.settings)
 	if err == nil {
-		err = b.settings.save(path)
+		err = b.settings.save(path, b.lock)
 	}
 	if err != nil {
-		if saved, loadErr := loadSettings(path); loadErr == nil {
+		if saved, loadErr := loadSettings(path, b.lock); loadErr == nil {
 			b.settings = saved
 		}
 	}

@@ -51,7 +51,7 @@ type Service struct {
 }
 
 // Open loads the box's history from path and starts serving friends.
-func Open(node *mesh.Node, path string) (*Service, error) {
+func Open(node *mesh.Node, path string, lock store.Lock) (*Service, error) {
 	me, err := personID(node.Owner())
 	if err != nil {
 		return nil, err
@@ -60,7 +60,7 @@ func Open(node *mesh.Node, path string) (*Service, error) {
 		node: node, me: me,
 		known: map[messageKey]bool{}, waiting: map[delivery]bool{}, posts: map[messageKey]Post{},
 	}
-	s.log, err = store.Open(path, func(raw json.RawMessage) error {
+	s.log, err = store.Open(path, lock, func(raw json.RawMessage) error {
 		var e event
 		if err := json.Unmarshal(raw, &e); err != nil {
 			return err

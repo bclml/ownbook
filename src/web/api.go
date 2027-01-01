@@ -4,28 +4,19 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"path/filepath"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/talk"
 )
 
 type none struct{}
 
-type setupRequest struct {
-	Name  string `json:"name"`
-	Store string `json:"store"`
-	Code  string `json:"code"`
-}
-
-type setupAnswer struct {
-	Code    string `json:"code,omitempty"`
-	Warning string `json:"warning,omitempty"`
-}
-
 type page struct {
-	Ready    bool            `json:"ready"`
+	Ready    bool            `json:"ready"` // signed in
+	People   []house.Person  `json:"people"`
+	Person   string          `json:"person"`
 	Me       talk.PersonID   `json:"me"`
 	Status   box.Status      `json:"status"`
 	Friends  []box.Friend    `json:"friends"`
@@ -65,16 +56,16 @@ type restoreAnswer struct {
 }
 
 func (s *Server) api(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/page", func(w http.ResponseWriter, _ *http.Request) {
-		p, err := s.page()
+	mux.HandleFunc("GET /api/page", func(w http.ResponseWriter, r *http.Request) {
+		p, err := s.page(r.Context())
 		if err != nil {
 			answer(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
 		answer(w, http.StatusOK, p)
 	})
-	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, _ *http.Request) {
-		b, err := s.running()
+	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.house.Box(signedIn(r.Context()))
 		var versions []box.Version
 		if err == nil {
 			versions, err = b.Versions()
@@ -89,9 +80,6 @@ func (s *Server) api(mux *http.ServeMux) {
 		}
 		answer(w, http.StatusOK, map[string]any{"versions": versions, "warning": warning})
 	})
-	post(mux, "setup", func(_ context.Context, in setupRequest) (setupAnswer, error) { return s.doSetup(in) })
-	post(mux, "recover", func(_ context.Context, in setupRequest) (setupAnswer, error) { return s.doRecover(in) })
-
 	act(s, mux, "plan", func(_ context.Context, b *box.Box, in box.BackupPlan) (none, error) {
 		return none{}, b.SetPlan(in)
 	})
@@ -151,18 +139,6 @@ func (s *Server) api(mux *http.ServeMux) {
 	})
 }
 
-// act is post for actions that need a running box.
-func act[In, Out any](s *Server, mux *http.ServeMux, path string, do func(context.Context, *box.Box, In) (Out, error)) {
-	post(mux, path, func(ctx context.Context, in In) (Out, error) {
-		b, err := s.running()
-		if err != nil {
-			var nothing Out
-			return nothing, err
-		}
-		return do(ctx, b, in)
-	})
-}
-
 func known(s share.Switches) error {
 	for f := range s {
 		if _, err := f.Port(); err != nil {
@@ -172,10 +148,11 @@ func known(s share.Switches) error {
 	return nil
 }
 
-func (s *Server) page() (page, error) {
-	b, err := s.running()
+func (s *Server) page(ctx context.Context) (page, error) {
+	person, people := signedIn(ctx), append([]house.Person{}, s.house.People()...)
+	b, err := s.house.Box(person)
 	if err != nil {
-		return page{}, nil // not set up yet
+		return page{People: people}, nil // not signed in
 	}
 	me, err := b.Owner().Fingerprint()
 	if err != nil {
@@ -187,48 +164,7 @@ func (s *Server) page() (page, error) {
 	}
 	t := b.Talk()
 	return page{
-		Ready: true, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
+		Ready: true, People: people, Person: person, Me: talk.PersonID(me), Status: b.Status(), Friends: friends, Features: share.All(),
 		Feed: t.Feed(), Chat: t.Messages(talk.Chat), Mail: t.Messages(talk.Mail), Waiting: t.Waiting(),
 	}, nil
-}
-
-func (s *Server) doSetup(in setupRequest) (setupAnswer, error) {
-	s.setup.Lock()
-	defer s.setup.Unlock()
-	if !filepath.IsAbs(in.Store) {
-		return setupAnswer{}, errors.New("the backup folder must be a full path, such as D:\\ownbook-backup")
-	}
-	code, err := s.home.Setup(in.Name, in.Store)
-	if err != nil {
-		return setupAnswer{}, err
-	}
-	// From here on the code must reach the owner, whatever else goes wrong.
-	return setupAnswer{Code: code.String(), Warning: s.begin(in.Store)}, nil
-}
-
-func (s *Server) doRecover(in setupRequest) (setupAnswer, error) {
-	s.setup.Lock()
-	defer s.setup.Unlock()
-	if !filepath.IsAbs(in.Store) {
-		return setupAnswer{}, errors.New("the backup folder must be a full path, such as E:\\ownbook-backup")
-	}
-	if _, err := s.home.Recover(in.Store, in.Code); err != nil {
-		return setupAnswer{}, err
-	}
-	return setupAnswer{Warning: s.begin(in.Store)}, nil
-}
-
-// begin starts the box after setup. It returns a warning instead of failing.
-func (s *Server) begin(store string) string {
-	b, err := box.Start(s.home, s.options)
-	if err != nil {
-		return "Your identity was saved, but the box could not start: " + err.Error()
-	}
-	s.mu.Lock()
-	s.box = b
-	s.mu.Unlock()
-	if err := b.SetPlan(box.BackupPlan{Store: store}); err != nil {
-		return "The box is running, but the backup drive was not saved: " + err.Error()
-	}
-	return ""
 }

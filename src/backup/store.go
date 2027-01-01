@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,6 +23,7 @@ const (
 	markerName    = "ownbook-backup"
 	markerText    = "ownbook backup store v1"
 	recoveryName  = "recovery.sealed"
+	sectionName   = "section"
 	piecesDir     = "pieces"
 	snapshotsDir  = "snapshots"
 	temporaryFile = ".writing-*"
@@ -213,6 +215,26 @@ func (s *Store) snapshotIDs() ([]string, error) {
 	}
 	slices.Sort(ids)
 	return ids, nil
+}
+
+// SaveSection keeps the small files that hold a person's friends and messages.
+func (s *Store) SaveSection(files map[string][]byte) error {
+	data, err := json.Marshal(files)
+	if err != nil {
+		return err
+	}
+	return s.writeSealed(sectionName, data)
+}
+
+// LoadSection returns what SaveSection kept.
+func (s *Store) LoadSection() (map[string][]byte, error) {
+	data, err := s.readSealed(sectionName)
+	if err != nil {
+		return nil, err
+	}
+	var files map[string][]byte
+	err = json.Unmarshal(data, &files)
+	return files, err
 }
 
 func randomSuffix() string { return rand.Text()[:8] }

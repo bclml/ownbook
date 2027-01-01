@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/home"
 )
 
 const (
@@ -141,6 +142,9 @@ func (b *Box) BackUp(ctx context.Context) error {
 		if store, err := b.home.Open(plan.Store); err != nil {
 			note("Backup drive: %v", err)
 		} else {
+			if err := b.home.Pack(store); err != nil {
+				note("Friends and messages: %v", err)
+			}
 			for _, folder := range plan.Folders {
 				snap, err := store.Backup(ctx, folder)
 				if err != nil {
@@ -169,6 +173,9 @@ func (b *Box) updateSecond(ctx context.Context, from *backup.Store, dir string, 
 	if err != nil {
 		note("Second copy was not updated: %v", err)
 		return
+	}
+	if err := b.home.Pack(to); err != nil {
+		note("Second copy of friends and messages: %v", err)
 	}
 	problems, err := from.CopyTo(ctx, to)
 	if err != nil {
@@ -245,4 +252,50 @@ func (b *Box) Restore(ctx context.Context, id, path, into string) (int, []string
 		return err
 	})
 	return count, notes, err
+}
+
+// Export puts a stopped box's whole section into an empty folder: every backup
+// version, friends, messages and the code-locked identity. It then reads all of
+// it back to check it.
+func Export(ctx context.Context, h home.Home, dir string) error {
+	if !filepath.IsAbs(dir) {
+		return errors.New("choose a full path to move to")
+	}
+	lock, err := h.Lock()
+	if err != nil {
+		return err
+	}
+	s, err := loadSettings(h.Path(home.SettingsFile), lock)
+	if err != nil {
+		return err
+	}
+	from, err := h.Open(s.Backup.Store)
+	if err != nil {
+		return fmt.Errorf("open your backup: %w", err)
+	}
+	if _, err := backup.LoadRecovery(s.Backup.Store); err != nil {
+		return fmt.Errorf("your backup has no recovery file: %w", err)
+	}
+	to, err := h.OpenOrCreate(dir) // an unfinished copy can be continued
+	if err != nil {
+		return err
+	}
+	if filepath.Clean(to.Dir()) == filepath.Clean(from.Dir()) {
+		return errors.New("choose a different folder from your backup")
+	}
+	if err := h.Pack(to); err != nil {
+		return err
+	}
+	problems, err := from.CopyTo(ctx, to)
+	if err == nil && len(problems) == 0 {
+		problems, err = to.Check(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	if len(problems) > 0 {
+		return fmt.Errorf("%d problem(s), starting with %s: %s", len(problems), problems[0].Path, problems[0].Reason)
+	}
+	_, err = to.LoadSection()
+	return err
 }

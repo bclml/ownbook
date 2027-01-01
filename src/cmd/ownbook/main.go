@@ -10,10 +10,15 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 
 	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/house"
 )
+
+const defaultListen = "[::]:4747"
 
 const usage = `Ownbook (early version: do not trust it with your only copy)
 
@@ -30,10 +35,12 @@ Or use the backup by itself:
   ownbook recover  -store DIR                  get your identity back with the printed code
 
 Every command also accepts -home DIR, the folder that holds your identity.
+If several people share this box, add -person NAME.
 `
 
 type options struct {
 	home                                  home.Home
+	person                                string
 	name, store, to, from, snapshot, path string
 	listen, web                           string
 	noBrowser, noTor                      bool
@@ -68,13 +75,14 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	var dir string
 	flags.StringVar(&dir, "home", "", "folder that holds your identity")
+	flags.StringVar(&o.person, "person", "", "whose section to use, if several people share this box")
 	flags.StringVar(&o.name, "name", "", "your name")
 	flags.StringVar(&o.store, "store", "", "backup store folder")
 	flags.StringVar(&o.to, "to", "", "destination folder")
 	flags.StringVar(&o.from, "from", "", "other copy of the store")
 	flags.StringVar(&o.snapshot, "snapshot", "", "snapshot ID")
 	flags.StringVar(&o.path, "path", "", "file or folder inside the snapshot")
-	flags.StringVar(&o.listen, "listen", "[::]:4747", "address for friends' boxes (run only)")
+	flags.StringVar(&o.listen, "listen", defaultListen, "address for friends' boxes (run only)")
 	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
 	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	flags.BoolVar(&o.noTor, "no-tor", false, "never use Tor to find friends (run only)")
@@ -92,7 +100,40 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	if o.home, err = home.At(dir); err != nil {
 		return err
 	}
+	if !o.home.Ready() && args[0] != "run" && args[0] != "setup" && args[0] != "recover" {
+		if err := o.signIn(); err != nil {
+			return err
+		}
+	}
 	return command(ctx, o)
+}
+
+// signIn opens the section of someone who set Ownbook up on its page.
+func (o *options) signIn() error {
+	people, err := house.Open(o.home.Path(""), box.Options{Listen: defaultListen})
+	if err != nil {
+		return err
+	}
+	names := []string{}
+	for _, p := range people.People() {
+		if names = append(names, p.Name); o.person != "" && o.person != p.Name {
+			continue
+		}
+		if o.person == "" && len(people.People()) > 1 {
+			continue
+		}
+		fmt.Fprintf(o.out, "Secret words for %s (they will show as you type): ", p.Name)
+		typed, err := bufio.NewReader(o.in).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			return err
+		}
+		o.home, err = people.Unlock(p.ID, strings.TrimRight(typed, "\r\n"))
+		return err
+	}
+	if len(names) == 0 {
+		return errors.New("run setup or recover first")
+	}
+	return fmt.Errorf("choose whose backup with -person: %s", strings.Join(names, ", "))
 }
 
 func (o options) open(dir string) (*backup.Store, error) { return o.home.Open(dir) }

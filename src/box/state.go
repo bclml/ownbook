@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"time"
 
 	"github.com/bclml/ownbook/src/invite"
 	"github.com/bclml/ownbook/src/share"
+	"github.com/bclml/ownbook/src/store"
 )
 
 // settings is what the box remembers between runs, apart from its history.
@@ -52,9 +52,11 @@ type openInvite struct {
 	Switches share.Switches `json:"switches"`
 }
 
-func loadSettings(path string) (*settings, error) {
+const settingsLabel = "ownbook settings"
+
+func loadSettings(path string, lock store.Lock) (*settings, error) {
 	s := &settings{}
-	data, err := os.ReadFile(path)
+	data, err := lock.Read(path, settingsLabel)
 	if err == nil {
 		err = json.Unmarshal(data, s)
 	}
@@ -70,20 +72,10 @@ func loadSettings(path string) (*settings, error) {
 	return s, nil
 }
 
-// save replaces the settings file in one step, so a power cut leaves either
-// the old settings or the new ones.
-func (s *settings) save(path string) error {
-	data, err := json.MarshalIndent(s, "", "  ")
+func (s *settings) save(path string, lock store.Lock) error {
+	data, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	f, err := os.OpenFile(path+".new", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
-		return err
-	}
-	return os.Rename(path+".new", path)
+	return lock.Write(path, settingsLabel, data)
 }

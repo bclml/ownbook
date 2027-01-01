@@ -20,6 +20,7 @@ import (
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/identity"
 	"github.com/bclml/ownbook/src/invite"
 	"github.com/bclml/ownbook/src/mesh"
@@ -167,7 +168,7 @@ func TestOwnersPage(t *testing.T) {
 	dir := t.TempDir()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	check(t, err)
-	s, err := web.New(must(home.At(filepath.Join(dir, "home"))), l.Addr(), box.Options{Listen: freePort(t)})
+	s, err := web.New(must(house.Open(filepath.Join(dir, "home"), box.Options{Listen: freePort(t)})), l.Addr())
 	check(t, err)
 	defer s.Close()
 	server := httptest.NewUnstartedServer(s)
@@ -203,7 +204,7 @@ func TestOwnersPage(t *testing.T) {
 	}
 
 	var made struct{ Code, Warning string }
-	check(t, b.do("setup", map[string]string{"name": "Alice", "store": filepath.Join(dir, "store")}, &made))
+	check(t, b.do("setup", map[string]string{"name": "Alice", "store": filepath.Join(dir, "store"), "password": "correct horse"}, &made))
 	if len(made.Code) != 44 || made.Warning != "" {
 		t.Fatalf("%+v", made)
 	}
