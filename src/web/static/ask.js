@@ -14,6 +14,7 @@ async function askBox(body) {
   out.replaceChildren(el("p", { className: "lead", textContent: a.say }));
   if (a.do?.length) out.append(yes("Yes, do it", () => call("smart-do", { do: a.do })));
   if (a.call) out.append(yes("Call", async () => { $("#ask").close(); await callFriend(a.call); }));
+  if (a.dial) out.append(yes("Call", async () => { $("#ask").close(); await dialNumber(a.dial); }));
   if (a.write) {
     const text = el("textarea", { value: a.text ?? "", rows: 3, maxLength: 4000, ariaLabel: "Message" });
     out.append(text, yes("Send", async () => { if (!text.value.trim()) throw new Error("Write something first."); await call("send", { kind: "chat", to: [a.write], subject: "", body: text.value }); await refresh(); }));
@@ -46,29 +47,34 @@ async function addToShopping(text) {
 // The microphone is on between two taps. What was said becomes a WAV file here,
 // and text on the person's own box.
 let hearing = null;
-$("#ask-say").onclick = (event) => attempt(null, async () => {
-  if (hearing) { hearing.stop(); return; }
+async function recordShort(button, during, after, use) {
   const kind = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((k) => window.MediaRecorder?.isTypeSupported(k));
   if (!kind) throw new Error("This browser can't record sound.");
   let mic;
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: { noiseSuppression: true, echoCancellation: true } }); } catch { throw new Error("Ownbook needs your permission to use the microphone."); }
-  const parts = [], button = event.target.closest("button");
+  const parts = [];
   hearing = new MediaRecorder(mic, { mimeType: kind });
   hearing.ondataavailable = (e) => parts.push(e.data);
   const ended = new Promise((resolve) => { hearing.onstop = resolve; }), limit = setTimeout(() => hearing?.stop(), mostSound * 1000);
   hearing.start();
-  button.textContent = "Done talking";
+  button.textContent = during;
   await ended;
   clearTimeout(limit);
   for (const t of mic.getTracks()) t.stop();
   hearing = null;
-  button.textContent = "Talk";
-  $("#ask-answer").replaceChildren(el("p", { textContent: "Listening to it…" }));
-  try {
-    await askBox({ words: "", sound: await asWAV(new Blob(parts)), model: "" });
-  } catch (error) {
-    $("#ask-answer").replaceChildren(el("p", { className: "bad", textContent: error.message }));
-  }
+  button.textContent = after;
+  await use(await asWAV(new Blob(parts)));
+}
+$("#ask-say").onclick = (event) => attempt(null, async () => {
+  if (hearing) { hearing.stop(); return; }
+  await recordShort(event.target, "Done talking", "Talk", async (sound) => {
+    $("#ask-answer").replaceChildren(el("p", { textContent: "Listening to it…" }));
+    try {
+      await askBox({ words: "", sound, model: "" });
+    } catch (error) {
+      $("#ask-answer").replaceChildren(el("p", { className: "bad", textContent: error.message }));
+    }
+  });
 });
 
 async function asWAV(blob) {

@@ -23,6 +23,7 @@
 <script src="gear.js" defer></script>
 <script src="find.js" defer></script>
 <script src="ask.js" defer></script>
+<script src="phone.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
 <script src="machine.js" defer></script>
@@ -400,6 +401,20 @@
       <form id="say"><button type="button" id="say-add" aria-label="Add photos or videos">+</button><button type="button" id="say-record" aria-label="Record a voice message"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-voice"/></svg></button><textarea id="say-body" placeholder="Message" name="body" rows="1" maxlength="4000" required aria-label="Your message"></textarea><button class="go">Send</button></form>
     </div>
     <p class="waiting small"></p>
+    <details id="phone"><summary>Ordinary phone numbers</summary>
+      <p id="phone-state" role="status"></p>
+      <form id="phone-dial" class="row" hidden><input name="number" type="tel" required maxlength="40" autocomplete="off" placeholder="Phone number" aria-label="Phone number"><button class="go">Call</button></form>
+      <ul id="phone-past" class="plain orders"></ul>
+      <details><summary>Your account at the phone company</summary><form id="phone-form">
+        <label class="tick"><input type="checkbox" name="on"> Use this line</label>
+        <label>Server<input name="server" maxlength="260" spellcheck="false" placeholder="vancouver.voip.ms"></label><label>User name<input name="user" maxlength="80" spellcheck="false" autocomplete="off"></label>
+        <label>Password<input name="password" type="password" maxlength="200" autocomplete="off"></label><label>Name for signing in, if it differs<input name="login" maxlength="80" spellcheck="false"></label>
+        <label>Connection<select name="way"><option value="udp">Normal</option><option value="tcp">TCP</option><option value="tls">Encrypted (TLS)</option></select></label>
+        <label>Your phone number there<input name="number" type="tel" maxlength="40"></label>
+        <label>Voicemail answers<select name="seconds"><option value="15">after 15 seconds</option><option value="25">after 25 seconds</option><option value="40">after 40 seconds</option><option value="0">never</option></select></label><button>Save</button></form>
+        <p id="phone-greet-state"></p><button type="button" id="phone-greet">Record a greeting</button><button type="button" id="phone-greet-drop" class="quiet">Only a beep</button>
+        <p class="small">Your number stays hidden from friends until you switch it on for each of them, under Friends. Phone companies can hear ordinary calls; calls between Ownbooks can't be heard by anyone else. Emergency calls always go through your own phone.</p></details>
+    </details>
   </section>
 
   <section id="groups">
@@ -779,6 +794,8 @@
   <div id="picker-items" class="tiles"></div>
   <button type="button" id="picker-done" class="go">Done</button>
 </dialog>
+<div id="line-bar" role="status" hidden><b id="line-who"></b><button type="button" class="go" id="line-answer">Answer</button><button type="button" id="line-mute">Mute</button><div id="line-keys"></div><button type="button" class="danger" id="line-end">Hang up</button></div>
+<dialog id="emergency" class="dialog"><h2>Use a real phone for this</h2><p>Ownbook can't tell emergency services where you are, so it never calls them. Your phone can.</p><a id="emergency-call" class="go"></a><button type="button" id="emergency-close" class="quiet">Close</button></dialog>
 <div id="ringing" role="alert" hidden><b id="ringing-name"></b><button type="button" class="go" id="ringing-answer">Answer</button><button type="button" class="quiet danger" id="ringing-decline">Decline</button></div>
 <div id="voice-bar" hidden><b id="voice-title"></b><ul id="voice-people" class="plain"></ul><div id="voice-pictures"></div><div class="row"><button type="button" id="voice-mute">Mute</button><button type="button" id="voice-deaf">Deafen</button><button type="button" id="voice-camera">Camera</button><button type="button" id="voice-screen">Share screen</button></div>
   <details><summary>Push to talk</summary><label for="talk-key">Only send my voice while I hold</label><select id="talk-key"></select><p class="small" id="talk-key-note"></p></details><button type="button" class="danger" id="voice-leave">Leave</button></div>

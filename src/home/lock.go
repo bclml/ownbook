@@ -165,6 +165,8 @@ const (
 	DeskFile     = "desk.log"
 	ShopFile     = "shop.log"
 	MusicFile    = "music.log"
+	PhoneFile    = "phone.json"
+	PhoneDir     = "voicemail"
 	PagesFile    = "pages.log"
 	PagesDir     = "pages" // copies of web pages
 )

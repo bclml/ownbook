@@ -40,6 +40,9 @@ func (s *Server) news(mux *http.ServeMux) {
 		for _, c := range p.Calls {
 			out.Calls = append(out.Calls, caller{c.Room, cmp.Or(names[string(c.From)], "A friend")})
 		}
+		if l := p.Line; l != nil && l.In && l.State == "ringing" {
+			out.Calls = append(out.Calls, caller{l.ID, cmp.Or(l.Name, l.Number)})
+		}
 		for _, list := range [][]talk.Message{p.Chat, p.Mail} {
 			for _, m := range list {
 				at := m.Sent.UnixMilli()

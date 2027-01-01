@@ -24,6 +24,7 @@ type Answer struct {
 	Find  string     `json:"find,omitempty"`  // words to search for
 	Room  string     `json:"room,omitempty"`  // of the page
 	Call  string     `json:"call,omitempty"`  // a friend, after a tap
+	Dial  string     `json:"dial,omitempty"`  // a phone number, after a tap
 	Write string     `json:"write,omitempty"` // a friend, after a tap
 	Text  string     `json:"text,omitempty"`  // what to write
 	Add   string     `json:"add,omitempty"`   // to the shopping list, after a tap
@@ -53,6 +54,7 @@ var (
 	add    = regexp.MustCompile(`^(?:please )?(?:add|put|ajoute[rz]?)\s+(.+?)\s+(?:to|on|a)\s+(?:the |my |la )?(?:shopping |grocery )?(?:list|liste(?: d'epicerie)?)$`)
 	health = regexp.MustCompile(`\b(backups?|drives?|disks?|hard drive|sauvegardes?|disques?)\b.*\b(ok|okay|fine|good|working|healthy|safe|status|doing|bon|correct)\b|\b(is|are|how).*\b(backups?|drives?|disks?)\b|\bis everything (ok|okay|fine|alright)\b|\btout va bien\b`)
 	open   = regexp.MustCompile(`^(?:open|go to|show|ouvre[rz]?|montre[rz]?)\s+(?:the |my |me |les |la |le )*(.+)$`)
+	number = regexp.MustCompile(`^\+?\d{3,20}$`)
 	little = regexp.MustCompile(`\b(the|my|a|an|some|please|in|of|for|to|le|la|les|mon|ma|mes|un|une|des|du|de|dans|s'il (vous|te) plait)\b`)
 )
 
@@ -185,6 +187,9 @@ func Understand(heard string, w World) Answer {
 			a.Call, a.Say = f.ID, "Call "+f.Name+"?"
 		} else {
 			a.Say = "No friend, or more than one, has that name."
+			if digits := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(m[1]); number.MatchString(digits) {
+				a.Dial, a.Say = digits, "Call "+m[1]+"?"
+			}
 		}
 		return a
 	}

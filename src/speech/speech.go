@@ -25,7 +25,7 @@ import (
 const (
 	program   = "whisper-cli"
 	from      = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
-	maxSound  = 2 << 20
+	maxSound  = 5 << 20
 	maxModel  = 1 << 30
 	patience  = 90 * time.Second
 	modelHead = "lmgg"

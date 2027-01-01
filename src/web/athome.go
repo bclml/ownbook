@@ -32,6 +32,7 @@ func init() {
 		find pages-find pages-seen pages-copy pages-save pages-set pages-forget pages-rules pages-rules-set pages-read
 		maps maps-find maps-count maps-fetch maps-stop maps-drop maps-tile books books-find
 		ask smart smart-do smart-find smart-bridge smart-change smart-scene speech-get
+		phone phone-set phone-dial phone-answer phone-end phone-press phone-forget phone-greeting phone-text phone-of phone-voice phone-say phone-hear
 		gear/find gear/judge`) {
 		fromHome["/api/"+name] = true
 	}

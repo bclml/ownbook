@@ -214,9 +214,10 @@ public class MainActivity extends Activity {
             if (ours(u)) {
                 return false;
             }
-            if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
+            boolean number = "tel".equals(u.getScheme()); // such as an emergency number
+            if (number || "https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    startActivity(new Intent(number ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u));
                 } catch (ActivityNotFoundException e) {
                     say("There is no app to open that.");
                 }

@@ -61,6 +61,7 @@ async function refresh() {
   drawChats();
   drawGroups();
   drawCalls();
+  drawPhoneBar();
   drawLetters();
   drawFriends();
   drawHouse();

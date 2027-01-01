@@ -45,7 +45,7 @@ type smartRequest struct {
 
 // asking adds requests in plain words, and the lights and plugs at home.
 func (s *Server) asking(mux *http.ServeMux) {
-	things, ear := smart.Open(filepath.Join(s.house.Root(), "smart.json")), speech.New(filepath.Join(s.house.Root(), "speech"))
+	things, ear := smart.Open(filepath.Join(s.house.Root(), "smart.json")), s.ear
 	act(s, mux, "ask", func(ctx context.Context, b *box.Box, in askRequest) (out asked, err error) {
 		if len(in.Sound) > 0 {
 			if in.Words, err = ear.Hear(ctx, in.Sound); err != nil {

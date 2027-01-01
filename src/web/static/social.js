@@ -1,6 +1,6 @@
 "use strict";
 // News, chat, letters and friends.
-const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share", papers: "Work on documents with me", shop: "See my shop, and order from it", music: "Listen to playlists I share", search: "Find web pages I offer" };
+const featureNames = { feed: "See my posts", photos: "See photos and videos in my posts", messages: "Message me", groups: "Take part in groups with me", calls: "Call me", watch: "Watch my channel, and videos I share", papers: "Work on documents with me", shop: "See my shop, and order from it", music: "Listen to playlists I share", search: "Find web pages I offer", "phone-id": "See my real phone number" };
 let openChat = null; // participants of the chat on screen
 
 const nameOf = (id) => id === page.me ? "You" : page.friends.find((f) => f.id === id)?.name ?? "Former friend";
@@ -8,7 +8,8 @@ const faceOf = (id) => face(id, id === page.me ? page.status.name : nameOf(id));
 const others = (people) => people.filter((id) => id !== page.me);
 const titleOf = (people) => others(people).map(nameOf).join(", ");
 const participants = (m) => [...m.to, m.from].sort();
-const everything = () => Object.fromEntries(page.features.map((f) => [f, true]));
+// A new friend gets everything but the phone number, which is always a choice.
+const everything = () => Object.fromEntries(page.features.map((f) => [f, f !== "phone-id"]));
 
 // Posts stay in place when something else changes, so that a friend's photo is
 // not fetched again and a video keeps playing.
@@ -241,7 +242,9 @@ function drawFriends() {
         attempt(remove, async () => { await call("remove", { id: f.id }); await refresh(); });
       }
     };
-    const more = el("details", { open: open.has(f.id) }, el("summary", { textContent: "Permissions and safety number" }), switches,
+    const dial = el("button", { type: "button", className: "quiet", textContent: "Phone number" });
+    dial.onclick = () => attempt(dial, async () => { const n = await numberOf(f.id); if (confirm(`Their number is ${n}. Call it with your phone line? Your phone company charges you.`)) await dialNumber(n); });
+    const more = el("details", { open: open.has(f.id) }, el("summary", { textContent: "Permissions and safety number" }), switches, dial,
       el("h2", { textContent: "Safety number" }),
       el("p", { textContent: `Read this number to ${f.name} in person or on a call. It should match on both screens.` }),
       el("p", { className: "number", textContent: f.safetyNumber }), remove);

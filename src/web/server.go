@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"path/filepath"
 	"sync"
 
 	"github.com/bclml/ownbook/src/books"
@@ -24,6 +25,7 @@ import (
 	"github.com/bclml/ownbook/src/maps"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/places"
+	"github.com/bclml/ownbook/src/speech"
 )
 
 //go:embed static
@@ -55,6 +57,7 @@ type Server struct {
 	tools       Tools
 	window      window
 	maps        *maps.Shelf
+	ear         *speech.Ear
 	books       *books.Shelf
 }
 
@@ -76,6 +79,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
 	}
 	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine, tools: o.Tools}
+	s.ear = speech.New(filepath.Join(h.Root(), "speech"))
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	files, err := fs.Sub(static, "static")
 	if err != nil {
@@ -98,6 +102,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.pages(mux)
 	s.shelf(mux)
 	s.asking(mux)
+	s.phone(mux)
 	s.browsing(mux, s.readerHere)
 	s.watching(mux)
 	// On the computer a box runs on, only the person who runs it; from another

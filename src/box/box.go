@@ -23,6 +23,7 @@ import (
 	"github.com/bclml/ownbook/src/older"
 	"github.com/bclml/ownbook/src/online"
 	"github.com/bclml/ownbook/src/pages"
+	"github.com/bclml/ownbook/src/phone"
 	"github.com/bclml/ownbook/src/shop"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/talk"
@@ -66,6 +67,7 @@ type Box struct {
 	desk   *desk.Service
 	shop   *shop.Service
 	music  *music.Service
+	phone  *phone.Service
 	pages  *pages.Service
 	voice  *voice.Service
 	hello  *http.Server
@@ -195,6 +197,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	if b.music, err = music.Open(b.node, h.Path(home.MusicFile), lock, b.track); err != nil {
 		return nil, err
 	}
+	if b.phone, err = phone.Open(b.node, h.Path(home.PhoneFile), h.Path(home.PhoneDir), lock); err != nil {
+		return nil, err
+	}
 	if b.pages, err = pages.Open(b.node, h.Path(home.PagesFile), h.Path(home.PagesDir), lock); err != nil {
 		return nil, err
 	}
@@ -257,6 +262,9 @@ func (b *Box) Close() error {
 		errs = append(errs, c.Close())
 	}
 	b.hangUp()
+	if b.phone != nil {
+		errs = append(errs, b.phone.Close())
+	}
 	if b.voice != nil {
 		errs = append(errs, b.voice.Close())
 	}
@@ -285,6 +293,9 @@ func (b *Box) Close() error {
 
 // Talk is the box's feed, messages and mail.
 func (b *Box) Talk() *talk.Service { return b.talk }
+
+// Phone is this person's line for ordinary phone numbers.
+func (b *Box) Phone() *phone.Service { return b.phone }
 
 // Desk is this person's documents.
 func (b *Box) Desk() *desk.Service { return b.desk }
