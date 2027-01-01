@@ -18,6 +18,7 @@ type section = map[string]any
 type friend struct {
 	contact  identity.Contact
 	switches share.Switches
+	reach    Reach
 }
 
 // peerRule matches one person: the address must be in their range AND the
@@ -54,8 +55,8 @@ func (n *Node) render() (string, error) {
 			return "", err
 		}
 		outbound = append(outbound, out)
-		for _, feature := range share.All() {
-			if !f.switches[feature] {
+		for _, feature := range append(share.All(), share.Hello) {
+			if !f.switches.Allows(feature) {
 				continue
 			}
 			port, err := feature.Port()
@@ -73,23 +74,40 @@ func (n *Node) render() (string, error) {
 	lighthouse := section{"interval": 10}
 	relay := section{"use_relays": true}
 	hosts := section{}
-	if n.opts.Rendezvous {
-		lighthouse["am_lighthouse"] = true
-		relay["am_relay"] = true
-	} else if r := n.opts.Via; r != nil {
+	helpers := []string{}
+	if r := n.opts.Via; r != nil {
 		if err := trust(r.Contact); err != nil {
 			return "", err
 		}
 		address := r.Contact.DeviceAddress(1).String()
-		lighthouse["hosts"] = []string{address}
-		relay["relays"] = []string{address}
+		helpers = append(helpers, address)
 		hosts[address] = []string{r.Endpoint}
+	}
+	for _, key := range slices.Sorted(maps.Keys(n.friends)) {
+		f := n.friends[key]
+		if len(f.reach.Endpoints) == 0 {
+			continue
+		}
+		address := f.contact.DeviceAddress(1).String()
+		hosts[address] = f.reach.Endpoints
+		if f.reach.Helper {
+			helpers = append(helpers, address)
+		}
+	}
+	// A helper introduces others, so it does not use helpers itself.
+	if n.opts.Helper {
+		lighthouse["am_lighthouse"] = true
+		relay["am_relay"] = true
+	} else {
+		lighthouse["hosts"] = helpers
+		relay["relays"] = helpers
 		if n.opts.RelayOnly {
 			allow := func(ok bool) section { return section{"0.0.0.0/0": ok, "::/0": ok} }
-			lighthouse["remote_allow_ranges"] = section{
-				identity.Overlay.String(): allow(false),
-				address + "/128":          allow(true),
+			ranges := section{identity.Overlay.String(): allow(false)}
+			for _, address := range helpers {
+				ranges[address+"/128"] = allow(true)
 			}
+			lighthouse["remote_allow_ranges"] = ranges
 		}
 	}
 	if len(n.opts.Advertise) > 0 {

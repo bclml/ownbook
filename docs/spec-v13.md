@@ -14,7 +14,7 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 
 **Included**
 - A box program for Windows and Linux
-- Invites by single-use QR code
+- Invites by swapping two single-use codes, with no server involved, and by QR code in the Android app
 - Feed, photos and direct messages, each with its own switch per friend
 - An Android app with automatic photo backup
 - Backup of chosen folders on computers, with earlier versions kept
@@ -34,12 +34,17 @@ Group chats and voice calls (section 7) and creator channels (section 6) come af
 - **Switches are enforced twice:** by the network layer, per port, and by the app.
 - **Changes apply to open connections,** not just new ones. Nothing is reissued to the friend.
 - **Addresses come from public keys.** Every rule checks both the address range and who signed the certificate. Without this, one friend could claim another friend's address.
-- **Connections:** direct where possible, otherwise through a relay that carries only encrypted traffic.
-- **The rendezvous server must know each user's public authority** to introduce them. It learns which boxes exist, their internet addresses, and who looks up whom. It cannot read content. Users should be told this plainly.
+- **Nobody has to pay for a server, and no central server is required.** Boxes connect in this order:
+  1. On the same home network
+  2. Directly over the internet, using IPv6, an open port, or the address a free public service reports
+  3. Through a friend's box, when that friend has chosen to help and can be reached from the internet
+  4. Later, and only if the trial shows a need: a free relay allowance or a pool of volunteers, for messages and calls only. It must stop before it costs anyone money.
+- **Two people who both have strictly restricted internet, and no friend who can help, may not be able to connect.** The app must say so rather than fail silently.
+- **A helper cannot read what it passes on,** but it learns which of its friends exist, their internet addresses, and who looks up whom. Helping is off unless switched on, and the app explains this.
 
 ## 4. Offline messages
 
-If a friend's box is off, the message waits on a mailbox server.
+If a friend's box is off, the message waits on the sender's box. It can also wait on a mailbox: a mutual friend's box that has offered to help, or an optional server.
 - It is encrypted to the recipient before it leaves the sender, and signed by the sender.
 - The mailbox sees recipient, size and time, never the content.
 - Messages are deleted once collected, or after 30 days. Mailboxes have size limits.
@@ -105,6 +110,16 @@ The private network is not used for public channels. It keeps rules for every pe
 - Each code has its own statistics, showing which poster or video brought in subscribers.
 - Subscribers never become friends, and never gain access to private photos, messages or the home box.
 
+### Creator networks
+Several creators can share one platform, similar to the streaming site Nebula. For example, five creators can combine their videos in one place.
+
+- **For viewers:** one site and app with a joint home page, search, playlists and recommendations by the creators, and a single subscription for everything.
+- **For creators:** each keeps their own channel, identity, prices, statistics and original files. A video can be on the network, on their own channel, or both.
+- **Hosting:** everything on one large server, or each creator on their own server with the network linking them together.
+- **Shared income:** members agree on the split before launch, such as equal shares, by watch time, or a mix. Each creator can see the figures behind their share. The payment provider pays each creator directly, so neither Ownbook nor another member holds their money.
+- **Running it:** members choose who can invite or remove creators, set prices, and handle reports and takedowns. Changing the income split needs every member's agreement.
+- **Leaving:** a creator can leave at any time with their videos, statistics and own subscribers. Viewers who paid the network keep what they paid for until their period ends.
+
 ### Limits to be honest about
 - A paying viewer can still record their screen. Passes stop casual sharing, not determined copying.
 - At 5 Mbps per viewer, a full 100-gigabit link carries about 20,000 simultaneous viewers at best. Larger audiences need several servers.
@@ -141,10 +156,10 @@ The private network is not used for public channels. It keeps rules for every pe
 2. **Identity and printed-code recovery** (core done)
 3. **Feed, messages and mail between boxes** (core done)
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
-5. **The box program:** setup, a local web page, and single-use QR invites
-6. **Rendezvous and mailbox server,** then a test between two real homes
+5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
+6. **Opening a router port automatically,** then a test between two real homes
 7. **Photos and the Android app**
 8. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 9. **Two-family trial**
 10. **Voice calls and group chats**
-11. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, and public servers with reusable QR codes
+11. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, public servers with reusable QR codes, and creator networks

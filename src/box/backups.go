@@ -1,0 +1,248 @@
+package box
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"github.com/bclml/ownbook/src/backup"
+)
+
+const (
+	maxHours    = 24 * 7
+	maxProblems = 100
+)
+
+// Status is everything the owner's page shows about the box itself.
+type Status struct {
+	Name          string       `json:"name"`
+	Plan          BackupPlan   `json:"plan"`
+	Last          BackupResult `json:"last"`
+	Busy          bool         `json:"busy"`
+	Helper        bool         `json:"helper"`
+	HelperPending bool         `json:"helperPending"` // takes effect after a restart
+	Endpoints     []string     `json:"endpoints"`
+}
+
+// Status describes the box now.
+func (b *Box) Status() Status {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	plan, last := b.settings.Backup, b.settings.Last
+	plan.Folders, last.Problems = slices.Clone(plan.Folders), slices.Clone(last.Problems)
+	return Status{
+		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
+		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
+		Endpoints: slices.Clone(b.endpoints),
+	}
+}
+
+// SetHelper offers this box to help friends connect to each other.
+func (b *Box) SetHelper(on bool) error {
+	return b.change(func(s *settings) error { s.Helper = on; return nil })
+}
+
+// SetPlan checks and saves what to back up.
+func (b *Box) SetPlan(p BackupPlan) error {
+	if p.Hours < 0 || p.Hours > maxHours {
+		return fmt.Errorf("the schedule must be 0 to %d hours", maxHours)
+	}
+	clean := []string{}
+	for _, folder := range p.Folders {
+		if !filepath.IsAbs(folder) {
+			return fmt.Errorf("%q must be a full path", folder)
+		}
+		if info, err := os.Stat(folder); err != nil || !info.IsDir() {
+			return fmt.Errorf("%q is not a folder on this computer", folder)
+		}
+		if folder = filepath.Clean(folder); !slices.Contains(clean, folder) {
+			clean = append(clean, folder)
+		}
+	}
+	p.Folders = clean
+	if !filepath.IsAbs(p.Store) {
+		return errors.New("the backup drive folder must be a full path")
+	}
+	if _, err := b.home.OpenOrCreate(p.Store); err != nil {
+		return err
+	}
+	if p.Second != "" {
+		if !filepath.IsAbs(p.Second) {
+			return errors.New("the second copy folder must be a full path")
+		}
+		if filepath.Clean(p.Second) == filepath.Clean(p.Store) {
+			return errors.New("the second copy must be somewhere else")
+		}
+		if _, err := b.home.OpenOrCreate(p.Second); err != nil {
+			return err
+		}
+	}
+	return b.change(func(s *settings) error {
+		if s.Backup.Second != p.Second {
+			s.Last.SecondCopy = time.Time{}
+		}
+		s.Backup = p
+		return nil
+	})
+}
+
+func (b *Box) backupLoop(ctx context.Context) {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		b.mu.Lock()
+		plan, started := b.settings.Backup, b.settings.Last.Started
+		b.mu.Unlock()
+		if plan.Hours > 0 && len(plan.Folders) > 0 && time.Since(started) >= time.Duration(plan.Hours)*time.Hour {
+			if err := b.BackUp(ctx); err != nil && ctx.Err() == nil {
+				b.log.Warn("backup", "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+// exclusive runs one backup or restore at a time.
+func (b *Box) exclusive(do func() error) error {
+	if !b.backupLock.TryLock() {
+		return errors.New("a backup or restore is already running")
+	}
+	defer b.backupLock.Unlock()
+	set := func(busy bool) { b.mu.Lock(); b.busy = busy; b.mu.Unlock() }
+	set(true)
+	defer set(false)
+	return do()
+}
+
+// BackUp backs up every chosen folder, then updates the second copy. Anything
+// that goes wrong is recorded for the owner to see.
+func (b *Box) BackUp(ctx context.Context) error {
+	return b.exclusive(func() error {
+		b.mu.Lock()
+		plan, result := b.settings.Backup, BackupResult{SecondCopy: b.settings.Last.SecondCopy}
+		b.mu.Unlock()
+		if len(plan.Folders) == 0 {
+			return errors.New("choose at least one folder first")
+		}
+		result.Started, result.Problems = time.Now().UTC(), []string{}
+		note := func(format string, args ...any) {
+			if len(result.Problems) < maxProblems {
+				result.Problems = append(result.Problems, fmt.Sprintf(format, args...))
+			}
+		}
+		if store, err := b.home.Open(plan.Store); err != nil {
+			note("Backup drive: %v", err)
+		} else {
+			for _, folder := range plan.Folders {
+				snap, err := store.Backup(ctx, folder)
+				if err != nil {
+					note("%s: %v", folder, err)
+					continue
+				}
+				result.Files += len(snap.Files)
+				for _, p := range snap.Problems {
+					note("%s: %s", filepath.Join(folder, filepath.FromSlash(p.Path)), p.Reason)
+				}
+			}
+			if plan.Second != "" {
+				b.updateSecond(ctx, store, plan.Second, &result, note)
+			}
+		}
+		if ctx.Err() != nil {
+			return ctx.Err() // closing down: try again next time
+		}
+		result.Finished = time.Now().UTC()
+		return b.change(func(s *settings) error { s.Last = result; return nil })
+	})
+}
+
+func (b *Box) updateSecond(ctx context.Context, from *backup.Store, dir string, result *BackupResult, note func(string, ...any)) {
+	to, err := b.home.Open(dir)
+	if err != nil {
+		note("Second copy was not updated: %v", err)
+		return
+	}
+	problems, err := from.CopyTo(ctx, to)
+	if err != nil {
+		note("Second copy was not finished: %v", err)
+		return
+	}
+	for _, p := range problems {
+		note("Second copy: %s: %s", p.Path, p.Reason)
+	}
+	if len(problems) == 0 {
+		result.SecondCopy = time.Now().UTC()
+	}
+}
+
+// Version is one restorable backup of a folder.
+type Version struct {
+	ID     string    `json:"id"`
+	Source string    `json:"source"`
+	Time   time.Time `json:"time"`
+	Files  int       `json:"files"`
+}
+
+// Versions lists what can be restored, newest first.
+func (b *Box) Versions() ([]Version, error) {
+	store, err := b.mainStore()
+	if err != nil {
+		return nil, err
+	}
+	snaps, problems, err := store.Snapshots()
+	if err != nil {
+		return nil, err
+	}
+	out := []Version{}
+	for _, s := range slices.Backward(snaps) {
+		out = append(out, Version{s.ID, s.Source, s.Time, len(s.Files)})
+	}
+	if len(problems) > 0 {
+		return out, fmt.Errorf("%d backup(s) could not be read; run a check", len(problems))
+	}
+	return out, nil
+}
+
+func (b *Box) mainStore() (*backup.Store, error) {
+	b.mu.Lock()
+	dir := b.settings.Backup.Store
+	b.mu.Unlock()
+	if dir == "" {
+		return nil, errors.New("no backup drive chosen")
+	}
+	return b.home.Open(dir)
+}
+
+// Restore brings a version back into a folder without replacing anything.
+func (b *Box) Restore(ctx context.Context, id, path, into string) (int, []string, error) {
+	if !filepath.IsAbs(into) {
+		return 0, nil, errors.New("choose a full path to restore into")
+	}
+	var count int
+	notes := []string{}
+	err := b.exclusive(func() error {
+		store, err := b.mainStore()
+		if err != nil {
+			return err
+		}
+		snap, err := store.Snapshot(id)
+		if err != nil {
+			return err
+		}
+		n, problems, err := store.Restore(ctx, snap, path, into)
+		count = n
+		for _, p := range problems[:min(len(problems), maxProblems)] {
+			notes = append(notes, p.Path+": "+p.Reason)
+		}
+		return err
+	})
+	return count, notes, err
+}

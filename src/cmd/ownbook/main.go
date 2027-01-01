@@ -1,4 +1,4 @@
-// Command ownbook backs up folders to encrypted stores and restores them.
+// Command ownbook runs a box, or backs up and restores folders by hand.
 package main
 
 import (
@@ -10,16 +10,16 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"path/filepath"
-	"strings"
 
 	"github.com/bclml/ownbook/src/backup"
-	"github.com/bclml/ownbook/src/identity"
-	"github.com/bclml/ownbook/src/recovery"
+	"github.com/bclml/ownbook/src/home"
 )
 
-const usage = `Ownbook backup (early version: do not trust it with your only copy)
+const usage = `Ownbook (early version: do not trust it with your only copy)
 
+  ownbook run                                  start your box and open its page
+
+Or use the backup by itself:
   ownbook setup    -name NAME -store DIR       create your identity and a backup store
   ownbook backup   -store DIR FOLDER...        back up one or more folders
   ownbook list     -store DIR                  list snapshots
@@ -33,10 +33,13 @@ Every command also accepts -home DIR, the folder that holds your identity.
 `
 
 type options struct {
-	home, name, store, to, from, snapshot, path string
-	args                                        []string
-	in                                          io.Reader
-	out                                         io.Writer
+	home                                  home.Home
+	name, store, to, from, snapshot, path string
+	listen, web                           string
+	noBrowser                             bool
+	args                                  []string
+	in                                    io.Reader
+	out                                   io.Writer
 }
 
 func main() {
@@ -55,7 +58,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	}
 	commands := map[string]func(context.Context, options) error{
 		"setup": setup, "backup": doBackup, "list": list, "copy": doCopy,
-		"check": check, "repair": repair, "restore": restore, "recover": recoverIdentity,
+		"run": runBox, "check": check, "repair": repair, "restore": restore, "recover": recoverIdentity,
 	}
 	command, ok := commands[args[0]]
 	if !ok {
@@ -63,104 +66,39 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	}
 	o := options{in: in, out: out}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	flags.StringVar(&o.home, "home", "", "folder that holds your identity")
+	var dir string
+	flags.StringVar(&dir, "home", "", "folder that holds your identity")
 	flags.StringVar(&o.name, "name", "", "your name")
 	flags.StringVar(&o.store, "store", "", "backup store folder")
 	flags.StringVar(&o.to, "to", "", "destination folder")
 	flags.StringVar(&o.from, "from", "", "other copy of the store")
 	flags.StringVar(&o.snapshot, "snapshot", "", "snapshot ID")
 	flags.StringVar(&o.path, "path", "", "file or folder inside the snapshot")
+	flags.StringVar(&o.listen, "listen", "[::]:4747", "address for friends' boxes (run only)")
+	flags.StringVar(&o.web, "web", "127.0.0.1:4750", "address of your page (run only)")
+	flags.BoolVar(&o.noBrowser, "no-browser", false, "do not open your page (run only)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
 	o.args = flags.Args()
-	if o.store == "" {
+	if o.store == "" && args[0] != "run" {
 		return errors.New("-store is required")
 	}
 	if len(o.args) > 0 && args[0] != "backup" {
 		return fmt.Errorf("unexpected %q", o.args[0])
 	}
-	if o.home == "" {
-		config, err := os.UserConfigDir()
-		if err != nil {
-			return err
-		}
-		o.home = filepath.Join(config, "ownbook")
+	var err error
+	if o.home, err = home.At(dir); err != nil {
+		return err
 	}
 	return command(ctx, o)
 }
 
-func (o options) identityFile() string { return filepath.Join(o.home, "identity.key") }
-
-// saveIdentity never replaces an identity that is already there.
-func (o options) saveIdentity(id *identity.Identity) error {
-	data, err := id.ExportPrivate()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(o.home, 0o700); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(o.identityFile(), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return fmt.Errorf("save identity: %w", err)
-	}
-	_, err = f.Write(data)
-	return errors.Join(err, f.Sync(), f.Close())
-}
-
-func (o options) key() ([]byte, error) {
-	data, err := os.ReadFile(o.identityFile())
-	if err != nil {
-		return nil, fmt.Errorf("no identity found; run setup or recover first: %w", err)
-	}
-	id, err := identity.ImportPrivate(data)
-	if err != nil {
-		return nil, err
-	}
-	return id.BackupKey()
-}
-
-func (o options) open(dir string) (*backup.Store, error) {
-	key, err := o.key()
-	if err != nil {
-		return nil, err
-	}
-	return backup.Open(dir, key)
-}
+func (o options) open(dir string) (*backup.Store, error) { return o.home.Open(dir) }
 
 func setup(_ context.Context, o options) error {
-	if _, err := os.Stat(o.identityFile()); err == nil {
-		return fmt.Errorf("an identity already exists in %s", o.home)
-	}
-	id, err := identity.New(o.name)
+	code, err := o.home.Setup(o.name, o.store)
 	if err != nil {
-		return err
-	}
-	key, err := id.BackupKey()
-	if err != nil {
-		return err
-	}
-	store, err := backup.Create(o.store, key)
-	if err != nil {
-		return err
-	}
-	secret, err := id.ExportPrivate()
-	if err != nil {
-		return err
-	}
-	code, err := recovery.NewCode()
-	if err != nil {
-		return err
-	}
-	sealed, err := code.Seal(secret)
-	if err != nil {
-		return err
-	}
-	if err := store.SaveRecovery(sealed); err != nil {
-		return err
-	}
-	if err := o.saveIdentity(id); err != nil {
 		return err
 	}
 	fmt.Fprintf(o.out, "Write this recovery code on paper. It is shown only once:\n\n    %s\n\n", code)
@@ -225,15 +163,7 @@ func doCopy(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	key, err := o.key()
-	if err != nil {
-		return err
-	}
-	open := backup.Create
-	if backup.Exists(o.to) {
-		open = backup.Open
-	}
-	to, err := open(o.to, key)
+	to, err := o.home.OpenOrCreate(o.to)
 	if err != nil {
 		return err
 	}
@@ -332,28 +262,13 @@ func onlySource(store *backup.Store) (backup.Snapshot, error) {
 }
 
 func recoverIdentity(_ context.Context, o options) error {
-	sealed, err := backup.LoadRecovery(o.store)
-	if err != nil {
-		return err
-	}
 	fmt.Fprint(o.out, "Recovery code: ")
 	typed, err := bufio.NewReader(o.in).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}
-	code, err := recovery.ParseCode(strings.TrimSpace(typed))
+	id, err := o.home.Recover(o.store, typed)
 	if err != nil {
-		return err
-	}
-	secret, err := code.Open(sealed)
-	if err != nil {
-		return err
-	}
-	id, err := identity.ImportPrivate(secret)
-	if err != nil {
-		return err
-	}
-	if err := o.saveIdentity(id); err != nil {
 		return err
 	}
 	fmt.Fprintf(o.out, "\nWelcome back, %s. You can restore your files now.\n", id.Contact().Name())

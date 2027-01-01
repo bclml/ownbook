@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"slices"
 	"sync"
 
 	"github.com/bclml/ownbook/src/identity"
@@ -26,6 +27,12 @@ type Rendezvous struct {
 	Endpoint string // public host:port
 }
 
+// Reach is how to find a friend's box.
+type Reach struct {
+	Endpoints []string // host:port, as last reported by the friend
+	Helper    bool     // the friend offers to help others connect
+}
+
 // Options configures a node.
 type Options struct {
 	Identity     *identity.Identity
@@ -33,7 +40,7 @@ type Options struct {
 	Device       *identity.Device // optional; issued from Identity when nil
 	Listen       string           // UDP host:port
 	Via          *Rendezvous
-	Rendezvous   bool // run as the rendezvous server itself
+	Helper       bool // introduce friends to each other and relay for them
 	Logger       *slog.Logger
 
 	Advertise          []string // extra host:port endpoints to publish
@@ -100,7 +107,19 @@ func (n *Node) Address() netip.Addr { return n.device.Address }
 // replaces the switches, and takes effect on connections already open.
 func (n *Node) SetFriend(c identity.Contact, s share.Switches) error {
 	return n.change(c, func(key string) {
-		n.friends[key] = friend{contact: c, switches: s.Clone()}
+		n.friends[key] = friend{contact: c, switches: s.Clone(), reach: n.friends[key].reach}
+	})
+}
+
+// SetReach updates where a friend's box can be found. It does nothing for
+// someone who is not a friend.
+func (n *Node) SetReach(c identity.Contact, r Reach) error {
+	r.Endpoints = slices.Clone(r.Endpoints)
+	return n.change(c, func(key string) {
+		if f, ok := n.friends[key]; ok {
+			f.reach = r
+			n.friends[key] = f
+		}
 	})
 }
 
@@ -117,7 +136,7 @@ func (n *Node) FriendAt(address netip.Addr, f share.Feature) (identity.Contact, 
 	defer n.mu.Unlock()
 	for _, friend := range n.friends {
 		if friend.contact.Range().Contains(address) {
-			return friend.contact, friend.switches[f]
+			return friend.contact, friend.switches.Allows(f)
 		}
 	}
 	return identity.Contact{}, false

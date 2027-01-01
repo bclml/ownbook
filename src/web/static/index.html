@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ownbook</title>
+<link rel="stylesheet" href="style.css">
+<script src="ui.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<p id="notice" role="alert" hidden></p>
+
+<main id="welcome" hidden>
+  <h1>Ownbook</h1>
+  <p class="lead">Your backups, photos and conversations, on a computer you own.</p>
+  <form id="setup">
+    <h2>Set up your box</h2>
+    <label for="setup-name">Your name</label>
+    <input id="setup-name" name="name" required maxlength="60" autocomplete="name">
+    <label for="setup-store">Backup folder</label>
+    <input id="setup-store" name="store" required placeholder="D:\ownbook-backup" spellcheck="false">
+    <p class="hint">A new or empty folder, ideally on a different drive from your files.</p>
+    <button>Set up</button>
+  </form>
+  <details>
+    <summary>I lost my computer and have a recovery code</summary>
+    <form id="recover">
+      <label for="recover-store">Folder with your backup</label>
+      <input id="recover-store" name="store" required placeholder="E:\ownbook-backup" spellcheck="false">
+      <label for="recover-code">Recovery code</label>
+      <input id="recover-code" name="code" required spellcheck="false" autocomplete="off">
+      <button>Recover</button>
+    </form>
+  </details>
+</main>
+
+<main id="code-page" hidden>
+  <h1>Write this on paper</h1>
+  <p class="lead">This code is shown only once. With it and any copy of your backup, you can get everything back. Without it, losing this computer means losing your backups.</p>
+  <output id="code"></output>
+  <label class="check"><input type="checkbox" id="code-done"> I have written it down and put it somewhere safe</label>
+  <button id="code-next" disabled>Continue</button>
+</main>
+
+<div id="app" hidden>
+  <nav aria-label="Main">
+    <strong>Ownbook</strong>
+    <a href="#backup">Backup</a>
+    <a href="#feed">Feed</a>
+    <a href="#messages">Messages</a>
+    <a href="#mail">Mail</a>
+    <a href="#friends">Friends</a>
+  </nav>
+  <main>
+    <section id="backup">
+      <h1 id="backup-title"></h1>
+      <p id="backup-detail" class="lead"></p>
+      <ul id="backup-problems" class="problems"></ul>
+      <button id="backup-now">Back up now</button>
+      <form id="plan">
+        <h2>What to back up</h2>
+        <label for="plan-folders">Folders, one on each line</label>
+        <textarea id="plan-folders" name="folders" rows="4" spellcheck="false" placeholder="C:\Users\you\Pictures"></textarea>
+        <label for="plan-store">Backup folder</label>
+        <input id="plan-store" name="store" required spellcheck="false">
+        <label for="plan-second">Second copy, on another drive</label>
+        <input id="plan-second" name="second" spellcheck="false" placeholder="E:\ownbook-backup">
+        <label for="plan-hours">How often</label>
+        <select id="plan-hours" name="hours">
+          <option value="0">Only when I ask</option>
+          <option value="1">Every hour</option>
+          <option value="6">Every 6 hours</option>
+          <option value="24">Every day</option>
+          <option value="168">Every week</option>
+        </select>
+        <p class="hint">Scheduled backups run while Ownbook is running.</p>
+        <button>Save</button>
+      </form>
+      <form id="restore">
+        <h2>Get files back</h2>
+        <label for="restore-id">Version</label>
+        <select id="restore-id" name="id" required></select>
+        <label for="restore-path">One file or folder (leave empty for everything)</label>
+        <input id="restore-path" name="path" spellcheck="false" placeholder="2026/beach.jpg">
+        <label for="restore-into">Put them in</label>
+        <input id="restore-into" name="into" required spellcheck="false" placeholder="C:\restored">
+        <p class="hint">Files that are already there are never replaced.</p>
+        <button>Restore</button>
+      </form>
+    </section>
+
+    <section id="feed">
+      <h1>Feed</h1>
+      <form id="post">
+        <label for="post-body">Share something with friends who can see your feed</label>
+        <textarea id="post-body" name="body" rows="3" maxlength="500" required></textarea>
+        <button>Post</button>
+      </form>
+      <ol id="posts" class="plain"></ol>
+    </section>
+
+    <section id="messages">
+      <h1>Messages</h1>
+      <div class="split">
+        <div>
+          <ul id="chats" class="plain"></ul>
+          <details id="new-chat">
+            <summary>New chat</summary>
+            <form id="start-chat">
+              <fieldset><legend>Who is in it?</legend><div class="people"></div></fieldset>
+              <button>Start</button>
+            </form>
+          </details>
+        </div>
+        <div id="chat">
+          <h2 id="chat-title"></h2>
+          <ol id="chat-lines" class="plain"></ol>
+          <form id="chat-send" hidden>
+            <label for="chat-body">Message</label>
+            <textarea id="chat-body" name="body" rows="2" maxlength="4000" required></textarea>
+            <button>Send</button>
+          </form>
+        </div>
+      </div>
+      <p class="waiting hint"></p>
+    </section>
+
+    <section id="mail">
+      <h1>Mail</h1>
+      <details id="new-mail">
+        <summary>Write a letter</summary>
+        <form id="write-mail">
+          <fieldset><legend>To</legend><div class="people"></div></fieldset>
+          <label for="mail-subject">Subject</label>
+          <input id="mail-subject" name="subject" required maxlength="200">
+          <label for="mail-body">Letter</label>
+          <textarea id="mail-body" name="body" rows="10" required></textarea>
+          <button>Send</button>
+        </form>
+      </details>
+      <div id="letters"></div>
+      <p class="waiting hint"></p>
+    </section>
+
+    <section id="friends">
+      <h1>Friends</h1>
+      <div id="people"></div>
+      <div class="split">
+        <form id="invite">
+          <h2>Invite a friend</h2>
+          <p>1. Choose what they can do, then send them the code privately.</p>
+          <div class="features"></div>
+          <button>Make invite code</button>
+          <label for="invite-code">Invite code</label>
+          <textarea id="invite-code" rows="4" readonly></textarea>
+          <p>2. Paste the reply code they send back.</p>
+          <label for="invite-reply">Reply code</label>
+          <textarea id="invite-reply" rows="4" spellcheck="false"></textarea>
+          <button type="button" id="accept">Add friend</button>
+        </form>
+        <form id="join">
+          <h2>Answer an invite</h2>
+          <p>1. Paste the code you were sent, and choose what they can do.</p>
+          <label for="join-code">Invite code</label>
+          <textarea id="join-code" name="code" rows="4" required spellcheck="false"></textarea>
+          <div class="features"></div>
+          <button>Add friend</button>
+          <p>2. Send this reply code back to them.</p>
+          <label for="join-reply">Reply code</label>
+          <textarea id="join-reply" rows="4" readonly></textarea>
+        </form>
+      </div>
+      <h2>Help friends connect</h2>
+      <label class="check"><input type="checkbox" id="helper"> Let my box introduce my friends to each other and pass on their encrypted traffic</label>
+      <p class="hint" id="helper-note"></p>
+      <p class="hint">This only helps if your box can be reached from the internet. It uses some of your upload, and your box will know your friends' internet addresses, but it can't read their messages.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

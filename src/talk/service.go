@@ -161,7 +161,7 @@ func (s *Service) Messages(kind Kind) []Message {
 func (s *Service) Feed() []Post {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return newestFirst(slices.Collect(maps.Values(s.posts)))
+	return newestFirst(slices.AppendSeq([]Post{}, maps.Values(s.posts)))
 }
 
 func newestFirst(posts []Post) []Post {

@@ -8,19 +8,20 @@
 
 ## What works today
 
-**You can use this now,** from the command line on Windows and Linux:
-- Encrypted backups of any folder, with every earlier version kept
-- A second copy on another drive, damage checks, and repair from the good copy
-- Full recovery from any one copy plus a code printed on paper
+Ownbook runs on Windows and Linux, with a private page in your browser.
 
-**Built and tested, but with no app to use it yet:**
-- Encrypted connections between friends' boxes, directly or through a relay
-- A separate switch per friend for feed, photos and messages, which takes effect immediately
-- A feed, private and group messages, and mail between Ownbook users
+- **Backup:** encrypted, scheduled, with every earlier version kept and a second copy on another drive
+- **Recovery:** any one copy of your backup plus a code on paper brings everything back
+- **Friends:** add each other by swapping two codes, with no account and no central server
+- **Feed, messages, group chats and mail** between friends' boxes
+- **A separate switch per friend** for your feed and messages, which takes effect immediately
+- **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other
 
-**Planned:** web page and QR invites, Android app with photo backup, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Not solved yet:** connecting two homes may fail if neither can be reached from the internet. It has been tested on single computers, not yet between real homes.
 
-## Try the backup
+**Planned:** automatic router setup, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+
+## Try it
 
 You need [Git](https://git-scm.com) and [Go](https://go.dev/dl/) (the version in `go.mod` or newer).
 
@@ -33,12 +34,13 @@ go build -o ownbook.exe ./src/cmd/ownbook
 On Linux, use `-o ownbook` and run `./ownbook`. Then, in PowerShell:
 
 ```
-.\ownbook.exe setup -name "Your name" -store D:\ownbook-backup
-.\ownbook.exe backup -store D:\ownbook-backup C:\Users\you\Pictures
-.\ownbook.exe copy -store D:\ownbook-backup -to E:\ownbook-backup
+.\ownbook.exe run
 ```
 
-`setup` shows your recovery code once. **Write it on paper.** The [backup guide](https://github.com/bclml/ownbook/wiki/Backup-guide) covers checking, restoring and recovery.
+Your page opens in the browser. Setup shows your recovery code once. **Write it on paper.** Windows may ask whether to let Ownbook through the firewall; friends can only connect if you allow it.
+
+- [Getting started](https://github.com/bclml/ownbook/wiki/Getting-started): setup, friends and messages
+- [Backup guide](https://github.com/bclml/ownbook/wiki/Backup-guide): using the backup from the command line
 
 ## Learn more
 

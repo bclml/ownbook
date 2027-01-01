@@ -1,0 +1,153 @@
+// Package home manages the folder on a computer that holds a person's identity.
+package home
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/identity"
+	"github.com/bclml/ownbook/src/recovery"
+)
+
+// Home is a folder that holds, or will hold, an identity.
+type Home struct{ dir string }
+
+// At uses a folder, or the usual place when dir is empty.
+func At(dir string) (Home, error) {
+	if dir == "" {
+		config, err := os.UserConfigDir()
+		if err != nil {
+			return Home{}, err
+		}
+		dir = filepath.Join(config, "ownbook")
+	}
+	dir, err := filepath.Abs(dir)
+	return Home{dir}, err
+}
+
+// Path is the location of a file in the folder.
+func (h Home) Path(name string) string { return filepath.Join(h.dir, name) }
+
+func (h Home) keyFile() string { return h.Path("identity.key") }
+
+// Ready reports whether an identity is here.
+func (h Home) Ready() bool {
+	_, err := os.Stat(h.keyFile())
+	return err == nil
+}
+
+// Identity loads the identity.
+func (h Home) Identity() (*identity.Identity, error) {
+	data, err := os.ReadFile(h.keyFile())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("no identity in %s; run setup or recover first", h.dir)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return identity.ImportPrivate(data)
+}
+
+// save never replaces an identity that is already there.
+func (h Home) save(id *identity.Identity) error {
+	data, err := id.ExportPrivate()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(h.dir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(h.keyFile(), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("save identity: %w", err)
+	}
+	_, err = f.Write(data)
+	return errors.Join(err, f.Sync(), f.Close())
+}
+
+// Setup creates an identity and a backup store, and returns the code to print.
+func (h Home) Setup(name, storeDir string) (recovery.Code, error) {
+	fail := func(err error) (recovery.Code, error) { return recovery.Code{}, err }
+	if h.Ready() {
+		return fail(fmt.Errorf("an identity already exists in %s", h.dir))
+	}
+	id, err := identity.New(name)
+	if err != nil {
+		return fail(err)
+	}
+	key, err := id.BackupKey()
+	if err != nil {
+		return fail(err)
+	}
+	store, err := backup.Create(storeDir, key)
+	if err != nil {
+		return fail(err)
+	}
+	secret, err := id.ExportPrivate()
+	if err != nil {
+		return fail(err)
+	}
+	code, err := recovery.NewCode()
+	if err != nil {
+		return fail(err)
+	}
+	sealed, err := code.Seal(secret)
+	if err != nil {
+		return fail(err)
+	}
+	if err := store.SaveRecovery(sealed); err != nil {
+		return fail(err)
+	}
+	return code, h.save(id)
+}
+
+// Recover brings an identity back using a store and the printed code.
+func (h Home) Recover(storeDir, typed string) (*identity.Identity, error) {
+	sealed, err := backup.LoadRecovery(storeDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s is not an Ownbook backup store", storeDir)
+	}
+	if err != nil {
+		return nil, err
+	}
+	code, err := recovery.ParseCode(typed)
+	if err != nil {
+		return nil, err
+	}
+	secret, err := code.Open(sealed)
+	if err != nil {
+		return nil, err
+	}
+	id, err := identity.ImportPrivate(secret)
+	if err != nil {
+		return nil, err
+	}
+	return id, h.save(id)
+}
+
+// Open opens one of this person's stores.
+func (h Home) Open(storeDir string) (*backup.Store, error) { return h.withKey(storeDir, backup.Open) }
+
+// OpenOrCreate opens a store, or starts one in an empty folder.
+func (h Home) OpenOrCreate(storeDir string) (*backup.Store, error) {
+	if backup.Exists(storeDir) {
+		return h.Open(storeDir)
+	}
+	return h.withKey(storeDir, backup.Create)
+}
+
+func (h Home) withKey(dir string, open func(string, []byte) (*backup.Store, error)) (*backup.Store, error) {
+	id, err := h.Identity()
+	if err != nil {
+		return nil, err
+	}
+	key, err := id.BackupKey()
+	if err != nil {
+		return nil, err
+	}
+	return open(dir, key)
+}

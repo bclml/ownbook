@@ -66,7 +66,7 @@ func newWorld(t *testing.T, direct bool) *world {
 	w := &world{t: t, direct: direct}
 	endpoint := freePort(t)
 	id := must(identity.New("rendezvous"))
-	node, err := mesh.Start(mesh.Options{Identity: id, DeviceNumber: 1, Listen: endpoint, Rendezvous: true})
+	node, err := mesh.Start(mesh.Options{Identity: id, DeviceNumber: 1, Listen: endpoint, Helper: true})
 	check(t, err)
 	t.Cleanup(func() { node.Close() })
 	w.server = person{id, node}
