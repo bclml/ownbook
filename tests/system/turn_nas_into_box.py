@@ -4,8 +4,9 @@ the files back. Needs root and QEMU.
 
     turn_nas_into_box.py OWNBOOK STICK.img DISKS-FOLDER CODE
 """
-import base64, hashlib, http.cookiejar, json, os, re, subprocess, sys, tempfile, time
-import urllib.error, urllib.request
+import hashlib, json, os, subprocess, sys, tempfile
+
+from helper import Computer, check
 
 ownbook, stick, disks, code = sys.argv[1:]
 old = [f"{disks}/old-a.img", f"{disks}/old-b.img"]
@@ -30,53 +31,11 @@ if os.environ.get("UEFI"):
     command += ["-bios", "/usr/share/ovmf/OVMF.fd"]
 nas = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 
-pc = subprocess.Popen([ownbook, "run", "-no-tor", "-no-browser", "-home", tempfile.mkdtemp(), "-web", "127.0.0.1:14750",
-                       "-home-listen", "127.0.0.1:14752"], stdout=subprocess.PIPE, text=True)
-for line in pc.stdout:
-    if found := re.search(r"http://\S+", line):
-        address = found[0]
-        break
-web = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-web.open(address)
-
-
-def call(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    try:
-        with web.open(urllib.request.Request("http://127.0.0.1:14750/api/" + path, data), timeout=60) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"{path}: {e.read().decode()}") from None
-
-
-def until(what, done, seconds=150):
-    end, last = time.time() + seconds, None
-    while time.time() < end:
-        if nas.poll() is not None:
-            raise SystemExit(f"the machine stopped while waiting for {what}")
-        try:
-            if result := done():
-                print("ok:", what, flush=True)
-                return result
-        except (RuntimeError, OSError) as e:
-            last = e
-        time.sleep(1)
-    for path in ("library", "page"):  # says what the box sees
-        print(path, json.dumps(call(path))[:3000], flush=True)
-    raise SystemExit(f"waited too long for {what}: {last}")
-
-
-def check(what, true):
-    if not true:
-        raise SystemExit("FAILED: " + what)
-    print("ok:", what, flush=True)
-
+pc = Computer(ownbook, nas)
+call, until = pc.call, pc.until
 
 try:
-    parts = json.loads(base64.urlsafe_b64decode(code.split(":")[1] + "=="))
-    parts["addresses"] = ["127.0.0.1:14751"]  # at home it is found by asking the network
-    code = "ownbook-home:" + base64.urlsafe_b64encode(json.dumps(parts).encode()).decode().rstrip("=")
-    until("the stick to start, and take the first code", lambda: call("link", {"code": code}) == {})
+    pc.link(code)
     call("setup", {"name": "Ana", "password": "ana's password"})
     me = call("page")["person"]
 
@@ -115,7 +74,7 @@ try:
     call("machine-copy", {"name": "volume1"})
     until("the old files in the box", lambda: [v for v in call("versions")["versions"] if v["files"] >= 3])
 finally:
-    for program in (pc, nas):
+    for program in (pc.program, nas):
         program.terminate()
         program.wait(30)
 
