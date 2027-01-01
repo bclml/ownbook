@@ -1,0 +1,66 @@
+/* The friendly look. It comes last, over style.css and desk.css: soft ground,
+   white cards, round shapes, and one colour for each room, so that people find
+   their way by colour too. Colours only help; every one also has a word. */
+:root{--bg:#f4f5fb;--side:#fff;--card:#fff;--line:#e2e5ef;--ink:#1b1d2a;--soft:#5b6075;--tone:#d93a1c;--lift:0 1px 2px rgba(30,34,60,.05),0 6px 20px rgba(30,34,60,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#14151c;--side:#1b1d26;--card:#20232e;--line:#323645;--ink:#f0f1f7;--soft:#a5aabd;--tone:#ff6a4d;--lift:none}}
+.t-news{--tone:#d93a1c}.t-library{--tone:#7a4be0}.t-chat{--tone:#0b7fc4}.t-safe{--tone:#15834a}.t-groups{--tone:#5660d6}.t-letters{--tone:#a86400}.t-friends{--tone:#d0346f}.t-find{--tone:#5b6075}.t-maps{--tone:#0f8478}.t-watch{--tone:#c62f3b}.t-music{--tone:#a33cc0}.t-desk{--tone:#2b6cd4}.t-shop{--tone:#b04f12}.t-gear{--tone:#56637a}.t-house{--tone:#56637a}
+@media(prefers-color-scheme:dark){.t-news{--tone:#ff8166}.t-library{--tone:#b294ff}.t-chat{--tone:#5cbcf5}.t-safe{--tone:#4fd18b}.t-groups{--tone:#9aa2ff}.t-letters{--tone:#f0b04a}.t-friends{--tone:#ff86b0}.t-find,.t-gear,.t-house{--tone:#aab4c8}.t-maps{--tone:#4fd0c1}.t-watch{--tone:#ff8a92}.t-music{--tone:#db93f0}.t-desk{--tone:#82b1ff}.t-shop{--tone:#f59f66}}
+
+h1{font-size:30px;font-weight:750}
+h2{font-size:18px;font-weight:700}
+input:not([type=checkbox],[type=radio]),textarea,select{background:var(--card);border-radius:14px;min-height:48px}
+button{border-radius:14px;min-height:46px;background:var(--card)}
+button.go{border-radius:16px;min-height:50px;padding-inline:24px}
+.cards{gap:12px}
+.cards label,.cards button{border-radius:18px;min-height:64px;padding:14px 16px;box-shadow:var(--lift);border-color:transparent;transition:transform .12s}
+.cards label:active,button:active{transform:scale(.98)}
+.cards svg{color:var(--tone);width:24px;height:24px}
+.cards label:has(:checked){background:color-mix(in srgb,var(--tone) 9%,var(--card));border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)}
+.cards label:has(:checked) svg{color:var(--tone)}
+.choices label:has(:checked){background:var(--tone);border-color:var(--tone);color:var(--card);box-shadow:none}
+.dialog,dialog{border-radius:22px}
+
+/* The menu: every room has its own small coloured tile. */
+#menu .tile,#title .tile{display:grid;place-items:center;flex:none;border-radius:11px;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}
+#menu a .tile svg,#menu-more .tile svg,#title .tile svg{color:inherit}
+#menu .tile{width:36px;height:36px}#menu .tile svg{width:21px;height:21px}
+#menu a{min-height:50px;border-radius:14px;padding:0 10px;gap:12px}
+#menu a[aria-current]{background:color-mix(in srgb,var(--tone) 12%,transparent)}
+#menu a[aria-current] .tile{background:var(--tone);color:var(--card)}
+#menu a[aria-current] svg{color:inherit}
+#title{display:flex;align-items:center;gap:14px}
+#title .tile{width:46px;height:46px;border-radius:15px}#title .tile svg{width:27px;height:27px}
+
+/* How the backup is, at a glance. */
+#safe-state{display:flex;gap:18px;align-items:center;background:var(--card);border-radius:22px;padding:20px;box-shadow:var(--lift);margin-bottom:16px;max-width:640px}
+#safe-state>svg{flex:none;width:64px;height:64px;padding:13px;border-radius:50%;color:var(--warn);background:color-mix(in srgb,currentColor 14%,transparent)}
+#safe-state.good>svg{color:var(--good)}#safe-state.busy>svg{color:var(--tone)}
+#safe-state .lead{margin:0}#safe-state .grow{flex:1}
+#safe-progress{margin:10px 0 0}#safe-progress progress{appearance:none;border:0;border-radius:8px;overflow:hidden;background:var(--line);height:14px}
+#safe-progress progress::-webkit-progress-bar{background:var(--line)}#safe-progress progress::-webkit-progress-value{background:var(--tone);border-radius:8px;transition:width .6s}#safe-progress progress::-moz-progress-bar{background:var(--tone)}
+
+#post,#posts>li{background:var(--card);border:0;border-radius:20px;box-shadow:var(--lift);padding:18px;margin-bottom:14px}
+#post textarea{background:var(--bg)}#post-more{flex:1 0 100%}#post-more[open]>summary{margin-bottom:8px}
+.blank{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:36px 20px;color:var(--soft)}
+.blank svg{width:150px;height:110px;color:var(--tone);stroke-width:2.2}
+.blank b{color:var(--ink);font-size:18px}.blank p{margin:0}
+
+/* Before signing in. */
+#start{max-width:520px;padding:24px 20px 40px}
+#start>section,#start>form{background:var(--card);border-radius:28px;padding:32px;box-shadow:var(--lift)}
+#start .brand{margin:0 0 18px;font-size:26px;text-align:center}
+#start input:not([type=checkbox],[type=radio]),#start .faces button,#start textarea{background:var(--bg)}
+#start .cards label{background:var(--bg);box-shadow:none}
+.scene{display:block;width:100%;max-width:330px;height:auto;margin:0 auto 20px;stroke:var(--ink);stroke-width:3}
+.scene .a{fill:color-mix(in srgb,var(--accent) 20%,var(--card))}.scene .b{fill:color-mix(in srgb,#7a4be0 22%,var(--card))}.scene .c{fill:color-mix(in srgb,#15834a 24%,var(--card))}.scene .d{fill:color-mix(in srgb,#f0b04a 45%,var(--card))}.scene .p{fill:var(--card)}
+.scene .way{stroke:var(--accent);stroke-dasharray:2 10;animation:along 1.2s linear infinite}
+@keyframes along{to{stroke-dashoffset:-12}}
+#steps{display:flex;gap:8px;justify-content:center;margin:0 0 22px}#steps i{width:28px;height:6px;border-radius:3px;background:var(--line)}#steps i.done{background:var(--accent)}
+
+@media(max-width:760px){
+#menu .tile{width:40px;height:30px;border-radius:15px}#menu a[aria-current]{background:none}
+#menu a{padding:0;gap:3px}#title .tile{width:40px;height:40px}
+#start>section,#start>form{padding:24px 20px}
+#safe-state{padding:16px;gap:14px}#safe-state>svg{width:54px;height:54px;padding:11px}
+}
+@media(prefers-reduced-motion:reduce){.scene .way,.cards label,button{animation:none;transition:none}}

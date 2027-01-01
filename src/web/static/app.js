@@ -107,13 +107,15 @@ function show(moved = true) {
   for (const section of document.querySelectorAll("#rooms > section")) section.hidden = section.id !== room;
   const { mood, text } = safety();
   mode("inside");
-  $("#title").textContent = rooms[room];
+  const hello = room === "news" && page.status?.name; // a greeting, where people arrive
+  $("#title").replaceChildren(el("span", { className: "tile" }, icon(room)), hello ? `Hi, ${hello.split(" ")[0]}!` : rooms[room]);
+  $("#rooms").className = "t-" + room;
   document.title = rooms[room] + " - Ownbook";
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
   $("#menu").replaceChildren(el("span", { className: "brand", textContent: "Ownbook" }), ...Object.entries(rooms).map(([name, title], n) => {
-    const link = el("a", { href: "#" + name, className: (n < roomsOnPhone ? "" : "behind") + (name === "house" ? " always" : "") }, icon(name), el("span", { textContent: title }));
+    const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}${name === "house" ? " always" : ""}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
     const fresh = name === "shop" ? page.orders : countNew(name);
@@ -122,7 +124,7 @@ function show(moved = true) {
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
     return link;
   }));
-  const more = el("button", { type: "button", id: "menu-more" }, icon("more"), el("span", { textContent: "More" }));
+  const more = el("button", { type: "button", id: "menu-more", className: "t-house" }, el("span", { className: "tile" }, icon("more")), el("span", { textContent: "More" }));
   more.setAttribute("aria-expanded", $("#menu").classList.contains("open"));
   if (Object.keys(rooms).indexOf(room) >= roomsOnPhone) more.classList.add("here");
   if (behind) more.append(el("span", { className: "count", textContent: behind, title: `${behind} new` }));
@@ -212,6 +214,7 @@ function drawSafe() {
   if (page.status) drawPlace(page.status);
   drawPhotos(plan, busy);
   drawProgress(busy, backupState().done);
+  $("#safe-state").className = safety().mood;
 
   const chosenFolders = plan.folders ?? [];
   const known = [...places.folders, ...(places.cloud ?? [])].map((f) => f.path);

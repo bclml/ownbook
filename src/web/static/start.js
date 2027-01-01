@@ -48,6 +48,7 @@ const setupSteps = () => [...document.querySelectorAll("#setup > [data-step]")].
 function showStep(n) {
   step = n;
   const steps = setupSteps();
+  $("#steps").replaceChildren(...steps.map((_, i) => el("i", { className: i <= n ? "done" : "" })));
   document.querySelectorAll("#setup > [data-step]").forEach((part, i) => { part.hidden = i !== n; });
   $("#setup .go").textContent = n === steps.length - 1 ? "Finish" : "Next";
   $("#have-code").hidden = n > 0;

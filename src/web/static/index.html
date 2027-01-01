@@ -6,6 +6,7 @@
 <title>Ownbook</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="look.css">
 <script src="ui.js" defer></script>
 <script src="where.js" defer></script>
 <script src="start.js" defer></script>
@@ -125,14 +126,18 @@
     <button type="button" class="quiet back">Go back</button>
   </form>
   <section id="welcome" hidden>
+    <svg class="scene" viewBox="0 0 330 170" aria-hidden="true"><path class="d" d="M165 22c9-15 33-12 33 7 0 17-33 32-33 32s-33-15-33-32c0-19 24-22 33-7z"/><rect class="b" x="14" y="62" width="62" height="98" rx="12"/><rect class="p" x="22" y="74" width="46" height="66" rx="4"/><path class="c" d="M22 132l15-20 11 12 8-9 12 17v4a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><circle class="d" cx="55" cy="90" r="6"/><path class="way" d="M90 112h92"/><rect class="a" x="196" y="70" width="112" height="72" rx="9"/><rect class="p" x="206" y="80" width="92" height="52" rx="4"/><path class="c" d="M206 126l24-26 17 17 13-12 38 25a4 4 0 0 1-4 2h-84a4 4 0 0 1-4-4z"/><path class="p" d="M182 146h140l-8 14H190z"/></svg>
     <h1>Is Ownbook on your computer?</h1>
     <p>Link this phone to it, and your photos and videos are backed up there by themselves.</p>
     <button type="button" class="go link-phone">Yes, link to my computer</button>
     <button type="button" class="quiet" id="phone-alone">No, only use this phone</button>
   </section>
   <form id="setup" hidden>
+    <div id="steps" aria-hidden="true"></div>
     <div data-step>
-      <h1>What's your name?</h1>
+      <svg class="scene" viewBox="0 0 330 170" aria-hidden="true"><path class="d" d="M165 22c9-15 33-12 33 7 0 17-33 32-33 32s-33-15-33-32c0-19 24-22 33-7z"/><rect class="b" x="14" y="62" width="62" height="98" rx="12"/><rect class="p" x="22" y="74" width="46" height="66" rx="4"/><path class="c" d="M22 132l15-20 11 12 8-9 12 17v4a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4z"/><circle class="d" cx="55" cy="90" r="6"/><path class="way" d="M90 112h92"/><rect class="a" x="196" y="70" width="112" height="72" rx="9"/><rect class="p" x="206" y="80" width="92" height="52" rx="4"/><path class="c" d="M206 126l24-26 17 17 13-12 38 25a4 4 0 0 1-4 2h-84a4 4 0 0 1-4-4z"/><path class="p" d="M182 146h140l-8 14H190z"/></svg>
+      <h1>Hi! What's your name?</h1>
+      <p>Ownbook keeps your photos, files and chats safe at home, on your own computer. No company gets to see them.</p>
       <input id="setup-name" name="name" required maxlength="60" autocomplete="name" aria-label="Your name">
       <div id="join-box" hidden>
         <label for="setup-join">Join code, from the person who runs this box</label>
@@ -239,8 +244,8 @@
   <p id="drives-bad" class="warning" hidden><span></span><a href="#gear">See Hardware</a></p>
   <h1 id="title"></h1>
   <section id="safe">
-    <p id="safe-detail" class="lead"></p>
-    <div id="safe-progress" hidden><div class="ends"><b id="safe-percent"></b><span id="safe-left"></span></div><progress id="safe-bar" max="100" aria-label="Backup"></progress><p id="safe-count" class="small"></p></div>
+    <div id="safe-state"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-safe"/></svg><div class="grow"><p id="safe-detail" class="lead"></p>
+    <div id="safe-progress" hidden><div class="ends"><b id="safe-percent"></b><span id="safe-left"></span></div><progress id="safe-bar" max="100" aria-label="Backup"></progress><p id="safe-count" class="small"></p></div></div></div>
     <div id="photos-hidden" class="warning" hidden><p id="photos-why"></p><button type="button" id="photos-allow" class="go">Let Ownbook see my photos</button></div>
     <div class="app-only box-only"><p>This phone isn't linked to a computer, so its backup stays on this phone.</p><button type="button" class="go link-phone">Link to my computer</button></div>
     <button type="button" id="photos-start" class="go" hidden>Back up my photos</button>
@@ -422,11 +427,12 @@
       <button type="button" id="post-add">Add photos or videos</button><button class="go">Post</button>
       <div id="post-media" class="tiles"></div>
       <div id="post-also"></div>
+      <details id="post-more"><summary>More</summary>
       <details id="post-poll-box"><summary>Ask a question with choices</summary><div id="post-poll"></div></details>
       <label class="check"><input type="checkbox" id="post-story">As a story: it disappears after a day</label>
       <details><summary>Share on another site or app</summary>
         <p class="small">This opens the site with your text in it. You use your own account there, and press Post yourself. It costs nothing, also on X.</p>
-        <div id="share-sites"></div><button type="button" id="share-app">Another app</button></details>
+        <div id="share-sites"></div><button type="button" id="share-app">Another app</button></details></details>
       <label id="post-allow-box" hidden>Your friends can <select id="post-allow"><option value="">only look at these</option><option value="save">look, and save a copy</option><option value="share">look, save, and share with their own friends</option></select></label>
       <p id="post-note" class="small" hidden>The place where they were taken is left out. Someone could still take a screenshot.</p>
     </form>

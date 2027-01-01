@@ -39,7 +39,9 @@ function drawShelfChoices(found) {
   $("#shelf-find").hidden = $("#shelf-kinds").hidden = empty;
   const none = $("#shelf-empty");
   none.hidden = found.total > 0;
-  none.textContent = empty ? "Nothing here yet. Back up a folder, or bring in an archive below." : "Nothing matches.";
+  none.className = empty ? "blank" : "";
+  none.replaceChildren(...(empty ? [icon("library"), el("b", { textContent: "Your photos will show up here" }),
+    el("span", { textContent: inApp ? "They appear while your phone is backing up." : "Link your phone in Settings, or choose folders in Backup." })] : ["Nothing matches."]));
 }
 
 const monthOf = (item) => new Date(item.date).toLocaleDateString([], { month: "long", year: "numeric" });

@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         boolean dark = (now.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : both, both);
-        int page = Color.parseColor(dark ? "#111315" : "#ffffff"); // --bg in style.css
+        int page = Color.parseColor(dark ? "#14151c" : "#f4f5fb"); // --bg in look.css
         root.setBackgroundColor(page);
         getWindow().setStatusBarColor(page);
         getWindow().setNavigationBarColor(page);
