@@ -1,0 +1,103 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"path/filepath"
+
+	"github.com/bclml/ownbook/src/ask"
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/hardware"
+	"github.com/bclml/ownbook/src/smart"
+	"github.com/bclml/ownbook/src/speech"
+)
+
+type askRequest struct {
+	Words string `json:"words"`
+	Sound []byte `json:"sound"` // instead of words
+	Model string `json:"model"`
+}
+
+type asked struct {
+	ask.Answer
+	Hits  []box.Hit       `json:"hits,omitempty"`
+	Disks []hardware.Disk `json:"disks,omitempty"`
+}
+
+type smartState struct {
+	Things []smart.Thing `json:"things"`
+	Scenes []smart.Scene `json:"scenes"`
+	Speech speech.Status `json:"speech"`
+	May    bool          `json:"may"`
+}
+
+type smartRequest struct {
+	Do      []smart.Do  `json:"do"`
+	ID      string      `json:"id"`
+	Name    string      `json:"name"`
+	Hidden  bool        `json:"hidden"`
+	Kind    string      `json:"kind"`
+	Address string      `json:"address"`
+	Key     string      `json:"key"`
+	Scene   smart.Scene `json:"scene"`
+}
+
+// asking adds requests in plain words, and the lights and plugs at home.
+func (s *Server) asking(mux *http.ServeMux) {
+	things, ear := smart.Open(filepath.Join(s.house.Root(), "smart.json")), speech.New(filepath.Join(s.house.Root(), "speech"))
+	act(s, mux, "ask", func(ctx context.Context, b *box.Box, in askRequest) (out asked, err error) {
+		if len(in.Sound) > 0 {
+			if in.Words, err = ear.Hear(ctx, in.Sound); err != nil {
+				return out, err
+			}
+			if in.Words == "" {
+				return out, errors.New("nothing was heard. Try again, closer to the microphone")
+			}
+		}
+		w := ask.World{}
+		w.Things, w.Scenes = things.List()
+		friends, err := b.Friends()
+		if err != nil {
+			return out, err
+		}
+		for _, f := range friends {
+			w.Friends = append(w.Friends, ask.Friend{ID: f.ID, Name: f.Name})
+		}
+		out.Answer = ask.Understand(in.Words, w)
+		if out.Find != "" {
+			out.Hits = b.Find(out.Find)
+			out.Hits = out.Hits[:min(len(out.Hits), 8)]
+		}
+		if out.State && s.tools.Watch != nil {
+			out.Disks = s.tools.Watch.Disks()
+		}
+		return out, nil
+	})
+	act(s, mux, "smart", func(ctx context.Context, _ *box.Box, _ none) (out smartState, _ error) {
+		out.Things, out.Scenes = things.List()
+		out.Speech, out.May = ear.Status(), s.runner(ctx)
+		return out, nil
+	})
+	act(s, mux, "smart-do", func(ctx context.Context, _ *box.Box, in smartRequest) (none, error) {
+		return none{}, things.Switch(ctx, in.Do)
+	})
+	// Setting up is for whoever runs the box.
+	for path, do := range map[string]func(context.Context, smartRequest) error{
+		"smart-find": func(ctx context.Context, _ smartRequest) error { _, err := things.Find(ctx); return err },
+		"smart-bridge": func(ctx context.Context, in smartRequest) error {
+			_, err := things.Bridge(ctx, in.Kind, in.Address, in.Key)
+			return err
+		},
+		"smart-change": func(_ context.Context, in smartRequest) error { return things.Change(in.ID, in.Name, in.Hidden) },
+		"smart-scene":  func(_ context.Context, in smartRequest) error { return things.SetScene(in.Scene) },
+		"speech-get":   func(_ context.Context, in smartRequest) error { return ear.Fetch(s.ctx, in.Name) },
+	} {
+		act(s, mux, path, func(ctx context.Context, _ *box.Box, in smartRequest) (none, error) {
+			if !s.runner(ctx) {
+				return none{}, errors.New("only the person who runs this box can do that")
+			}
+			return none{}, do(ctx, in)
+		})
+	}
+}

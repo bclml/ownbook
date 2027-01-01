@@ -31,6 +31,7 @@ func init() {
 		music music-put music-drop music-friends music-play
 		find pages-find pages-seen pages-copy pages-save pages-set pages-forget pages-rules pages-rules-set pages-read
 		maps maps-find maps-count maps-fetch maps-stop maps-drop maps-tile books books-find
+		ask smart smart-do smart-find smart-bridge smart-change smart-scene speech-get
 		gear/find gear/judge`) {
 		fromHome["/api/"+name] = true
 	}

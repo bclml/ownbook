@@ -111,7 +111,7 @@ function show(moved = true) {
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
-  if (moved && room === "gear") attempt(null, loadGear);
+  if (moved && room === "gear") { attempt(null, loadGear); attempt(null, loadSmart); }
   if (moved && room === "music") attempt(null, loadMusic);
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") attempt(null, loadAlbums);

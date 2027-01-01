@@ -171,10 +171,10 @@ const narrow = (change) => { Object.assign(shelf, change); attempt(null, () => l
 $("#shelf-kinds").onchange = (event) => narrow({ kind: event.target.value });
 $("#shelf-album").onchange = (event) => narrow({ album: event.target.value });
 $("#shelf-from").onchange = (event) => narrow({ from: event.target.value });
-let typing;
+let shelfTyping;
 $("#shelf-words").oninput = (event) => {
-  clearTimeout(typing);
-  typing = setTimeout(() => narrow({ words: event.target.value.trim() }), 250);
+  clearTimeout(shelfTyping);
+  shelfTyping = setTimeout(() => narrow({ words: event.target.value.trim() }), 250);
 };
 $("#shelf-more").onclick = (event) => attempt(event.target, () => loadShelf(true));
 

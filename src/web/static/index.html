@@ -22,6 +22,7 @@
 <script src="stories.js" defer></script>
 <script src="gear.js" defer></script>
 <script src="find.js" defer></script>
+<script src="ask.js" defer></script>
 <script src="map.js" defer></script>
 <script src="mapui.js" defer></script>
 <script src="machine.js" defer></script>
@@ -214,6 +215,7 @@
 <div id="app" hidden>
   <nav id="menu" aria-label="Main"></nav>
   <div id="rooms">
+  <button type="button" id="ask-open">Ask</button>
   <h1 id="title"></h1>
   <section id="safe">
     <p id="safe-detail" class="lead"></p>
@@ -613,6 +615,17 @@
   </section>
   <section id="gear">
     <div id="gear-now"></div>
+    <h2>Lights and plugs at home</h2>
+    <p id="smart-none">None yet. Ownbook switches them directly, without the maker's cloud.</p>
+    <div id="smart-scenes"></div><ul id="smart-list" class="plain orders"></ul>
+    <p id="speech-state" class="small"></p><div id="speech-get"></div>
+    <div id="smart-setup">
+      <button type="button" id="smart-find">Look for Shelly, Tasmota and WLED</button>
+      <details><summary>Connect a Hue bridge or Home Assistant</summary><form id="smart-bridge"><label>Kind<select name="kind"><option value="hue">Philips Hue. Press the button on the bridge first</option><option value="homeassistant">Home Assistant</option></select></label>
+        <label>Its address at home<input name="address" required maxlength="260" spellcheck="false" placeholder="192.168.1.20"></label><label id="smart-key" hidden>Long-lived access token, from your profile in Home Assistant<input name="key" type="password" autocomplete="off" maxlength="1000"></label><button>Connect</button></form>
+        <p class="small">Locks, doors and alarms are left out on purpose.</p></details>
+      <details><summary>Make a scene</summary><form id="scene-form"><label>Name<input name="name" required maxlength="80" placeholder="Movie time"></label><div id="scene-things" class="fields"></div><button>Save the scene</button></form></details>
+    </div>
     <h2>What can another computer do?</h2>
     <p>Type the name of a computer, NAS, processor, drive, microphone or smart plug. Nobody learns what you look for.</p>
     <form id="checker" class="row"><input name="words" required maxlength="200" placeholder="DXP2800, Pi 5, i5-8500" aria-label="Name of the computer or part"><button class="go">Check</button></form>
@@ -793,6 +806,10 @@
   <label class="check"><input type="checkbox" name="hidden">Hide it for now</label><button class="go">Save</button></form><button type="button" id="listing-drop" class="quiet danger">Take it out</button> <button type="button" id="listing-close" class="quiet">Close</button></dialog>
 <dialog id="story" aria-label="Story"><p id="story-who" class="name"></p><div id="story-stage"></div><form id="story-say"><input required maxlength="1000" placeholder="Answer privately" aria-label="Answer privately"><button>Send</button></form><div><button type="button" id="story-back">Back</button> <button type="button" id="story-next">Next</button> <button type="button" id="story-delete">Delete</button> <button type="button" id="story-close">Close</button></div></dialog>
 <dialog id="stage" aria-label="Slides" tabindex="-1"></dialog>
+<dialog id="ask" class="dialog" aria-labelledby="ask-title"><h2 id="ask-title">Ask Ownbook</h2>
+  <form id="ask-form" class="row"><input id="ask-words" name="words" required maxlength="500" autocomplete="off" placeholder="Turn off the kitchen light" aria-label="What do you want?"><button class="go">Ask</button></form>
+  <button type="button" id="ask-say">Talk</button>
+  <div id="ask-answer" aria-live="polite"></div><button type="button" id="ask-close" class="quiet">Close</button></dialog>
 <dialog id="recorder" class="ask" aria-labelledby="recorder-title"><h2 id="recorder-title"></h2><p><span class="live" aria-hidden="true"></span> <span id="recorder-time" class="number">0:00</span> of 2:00</p>
   <button type="button" id="recorder-send" class="go">Send</button> <button type="button" id="recorder-cancel">Cancel</button></dialog>
 <dialog id="voicemail" class="ask" aria-labelledby="voicemail-title"><h2 id="voicemail-title"></h2><p>You can leave a voice message. They hear it when they're back.</p>

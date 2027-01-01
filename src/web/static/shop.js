@@ -2,7 +2,7 @@
 // The Shop room: what friends sell, what I bought, and my own shop. The money
 // goes straight from buyer to seller. Ownbook only keeps the orders.
 
-const price = (cents, currency) => { try { return (cents / 100).toLocaleString([], { style: "currency", currency }); } catch { return `${money(cents / 100)} ${currency}`; } };
+const goodsPrice = (cents, currency) => { try { return (cents / 100).toLocaleString([], { style: "currency", currency }); } catch { return `${money(cents / 100)} ${currency}`; } };
 const orderStates = { asked: "Waiting for the seller", accepted: "Accepted. Time to pay", paid: "Paid", ready: "Sent, or ready to pick up", done: "Finished", cancelled: "Cancelled" };
 let myShop = null, windows = [];
 
@@ -29,7 +29,7 @@ function drawWindows() {
 function goods(w, l) {
   const none = l.left === 0;
   const button = el("button", { type: "button", className: "film" }, l.items?.length ? el("img", { src: `/api/shop-photo?${new URLSearchParams({ seller: w.seller, listing: l.id, n: 0 })}`, alt: "", loading: "lazy" }) : el("span", { className: "blank" }, icon(l.file ? "document" : "tag")),
-    el("b", { textContent: l.title }), el("span", { textContent: none ? "Sold out" : l.cents ? price(l.cents, l.currency) : "Free" }));
+    el("b", { textContent: l.title }), el("span", { textContent: none ? "Sold out" : l.cents ? goodsPrice(l.cents, l.currency) : "Free" }));
   button.onclick = () => openGoods(w, l);
   return el("li", {}, button);
 }
@@ -38,7 +38,7 @@ function openGoods(w, l) {
   $("#goods-title").textContent = l.title;
   $("#goods-photos").replaceChildren(...(l.items ?? []).map((_, n) => el("img", { src: `/api/shop-photo?${new URLSearchParams({ seller: w.seller, listing: l.id, n })}`, alt: "", loading: "lazy" })));
   $("#goods-text").textContent = l.text;
-  $("#goods-price").textContent = `${l.cents ? price(l.cents, l.currency) : "Free"}${l.left > 0 ? `, ${l.left} left` : ""}${l.file ? `. You get a file to download: ${l.fileName}` : ""}`;
+  $("#goods-price").textContent = `${l.cents ? goodsPrice(l.cents, l.currency) : "Free"}${l.left > 0 ? `, ${l.left} left` : ""}${l.file ? `. You get a file to download: ${l.fileName}` : ""}`;
   $("#goods-how").textContent = [w.front.pay && `How to pay: ${w.front.pay}`, !l.file && w.front.pickup && `How you get it: ${w.front.pickup}`].filter(Boolean).join("\n");
   const form = $("#goods-order");
   form.hidden = l.left === 0;
@@ -58,7 +58,7 @@ onSubmit("#goods-order", async (form, { count, note }) => {
 $("#goods-close").onclick = () => $("#goods").close();
 
 function orderLine(o, other, ...more) {
-  return el("li", {}, el("div", { className: "grow" }, el("b", { textContent: `${o.count > 1 ? o.count + " × " : ""}${o.title}` }), ` ${o.cents ? price(o.cents, o.currency) : "Free"}`, el("br"),
+  return el("li", {}, el("div", { className: "grow" }, el("b", { textContent: `${o.count > 1 ? o.count + " × " : ""}${o.title}` }), ` ${o.cents ? goodsPrice(o.cents, o.currency) : "Free"}`, el("br"),
     el("span", { className: "small" }, `${other}, `, when(o.made), `. ${orderStates[o.state]}.`), ...(o.note ? [el("p", { className: "text", textContent: `Buyer: ${o.note}` })] : []), ...(o.words ? [el("p", { className: "text", textContent: `Seller: ${o.words}` })] : []),
     el("div", { className: "row" }, ...more)));
 }
@@ -96,7 +96,7 @@ function drawMyShop() {
   $("#shop-mine").replaceChildren(...listings.map((l) => {
     const edit = el("button", { type: "button", textContent: "Change" });
     edit.onclick = () => editListing(l);
-    return el("li", {}, el("span", { className: "grow" }, el("b", { textContent: l.title }), ` ${l.cents ? price(l.cents, l.currency) : "Free"}${l.left >= 0 ? `, ${l.left} left` : ""}${l.hidden ? ", hidden" : ""}`), edit);
+    return el("li", {}, el("span", { className: "grow" }, el("b", { textContent: l.title }), ` ${l.cents ? goodsPrice(l.cents, l.currency) : "Free"}${l.left >= 0 ? `, ${l.left} left` : ""}${l.hidden ? ", hidden" : ""}`), edit);
   }));
 }
 onSubmit("#shop-front", async (form, v) => {

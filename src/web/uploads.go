@@ -24,6 +24,8 @@ func limitFor(path string) int64 {
 	switch path {
 	case "/api/upload/piece":
 		return backup.PieceSize
+	case "/api/ask":
+		return 2 << 20
 	case "/api/pages-copy":
 		return maxCopy
 	case "/api/upload/finish":

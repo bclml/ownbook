@@ -1,36 +1,36 @@
 "use strict";
 // Recovery with friends, replacing a stolen identity, and helping other boxes.
-let safety = null;
+let safeNow = null;
 
 async function loadSafety() {
-  safety = await call("safety", {});
+  safeNow = await call("safety", {});
   drawSafety();
   if (!page.remote) $("#startup").checked = (await call("startup")).on;
 }
 function drawSafety() {
-  const chosen = new Map(safety.trusted.map((t) => [t.id, t.ready]));
+  const chosen = new Map(safeNow.trusted.map((t) => [t.id, t.ready]));
   $("#trusted-now").textContent = !chosen.size ? "You haven't chosen anyone yet."
-    : safety.trusted.map((t) => `${nameOf(t.id)}${t.ready ? "" : " (waiting until their box is on)"}`).join(", ");
+    : safeNow.trusted.map((t) => `${nameOf(t.id)}${t.ready ? "" : " (waiting until their box is on)"}`).join(", ");
   $("#trusted-people").replaceChildren(...page.friends.map((f) =>
     el("label", {}, el("input", { type: "checkbox", name: "friend", value: f.id, checked: chosen.has(f.id) }), faceOf(f.id), f.name)));
-  $("#help-friend").hidden = !safety.keeping.length;
-  $("#help-who").replaceChildren(...safety.keeping.map((id) => el("option", { value: id, textContent: nameOf(id) })));
-  const r = safety.replacing;
-  $("#needs-new").hidden = !safety.needsNew || Boolean(r);
+  $("#help-friend").hidden = !safeNow.keeping.length;
+  $("#help-who").replaceChildren(...safeNow.keeping.map((id) => el("option", { value: id, textContent: nameOf(id) })));
+  const r = safeNow.replacing;
+  $("#needs-new").hidden = !safeNow.needsNew || Boolean(r);
   $("#replace-begin").hidden = Boolean(r);
-  $("#replace-code-box").hidden = safety.needsNew;
-  $("#replace-code").required = !safety.needsNew;
+  $("#replace-code-box").hidden = safeNow.needsNew;
+  $("#replace-code").required = !safeNow.needsNew;
   $("#replace-finish").hidden = !r;
-  $("#code-unsaved").hidden = !safety.unsaved;
+  $("#code-unsaved").hidden = !safeNow.unsaved;
   if (r) $("#replace-progress").textContent = `${r.told} of ${r.told + r.still.length} friends know.` + (r.still.length ? ` Not reached yet: ${r.still.map(nameOf).join(", ")}.` : " You can finish now.");
   const form = $("#carrying");
   if (!form.contains(document.activeElement)) {
-    form.elements.strangers.checked = safety.carrying.strangers;
-    form.elements.mbps.value = safety.carrying.mbps;
-    form.elements.gb.value = safety.carrying.gb;
+    form.elements.strangers.checked = safeNow.carrying.strangers;
+    form.elements.mbps.value = safeNow.carrying.mbps;
+    form.elements.gb.value = safeNow.carrying.gb;
   }
-  $("#carried").textContent = safety.carried ? `Passed on this month: ${sizeText(safety.carried)}.` : "";
-  $("#holding").checked = safety.holding;
+  $("#carried").textContent = safeNow.carried ? `Passed on this month: ${sizeText(safeNow.carried)}.` : "";
+  $("#holding").checked = safeNow.holding;
 }
 
 onSubmit("#trusted", async (form, { code }) => {
@@ -58,7 +58,7 @@ onSubmit("#replace-begin", async (form, { code }) => {
 $("#new-code-done").onclick = () => { $("#new-code").textContent = ""; $("#new-code-box").hidden = true; };
 onSubmit("#replace-finish", async (form, { password }) => {
   if (!$("#new-code-box").hidden) throw new Error("Write down your new recovery code first.");
-  if (safety.replacing.still.length && !confirm("Friends who haven't been reached will need a new invite from you. Finish anyway?")) return;
+  if (safeNow.replacing.still.length && !confirm("Friends who haven't been reached will need a new invite from you. Finish anyway?")) return;
   await call("replace-finish", { password });
   form.reset();
   await refresh();
