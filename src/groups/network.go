@@ -133,15 +133,13 @@ func (s *Service) heardLeave(from talk.PersonID, in struct {
 // Deliver tries once to send everything that waits, side by side per person
 // and in order for each.
 func (s *Service) Deliver(ctx context.Context) error {
-	s.sending.Lock()
-	defer s.sending.Unlock()
-	queues := map[talk.PersonID][]parcel{}
 	s.mu.Lock()
+	to := map[talk.PersonID]bool{}
 	for _, p := range s.waiting {
-		queues[p.To] = append(queues[p.To], p)
+		to[p.To] = true
 	}
 	s.mu.Unlock()
-	if len(queues) == 0 {
+	if len(to) == 0 {
 		return nil
 	}
 	friends := map[talk.PersonID]identity.Contact{}
@@ -151,25 +149,15 @@ func (s *Service) Deliver(ctx context.Context) error {
 		}
 	}
 	var wg sync.WaitGroup
-	errs := make(chan error, len(queues))
-	for to, queue := range queues {
-		c, ok := friends[to]
+	errs := make(chan error, len(to))
+	for id := range to {
+		c, ok := friends[id]
 		if !ok {
 			continue // waits in case they become friends again
 		}
 		wg.Go(func() {
-			for _, p := range queue {
-				if err := s.post(ctx, c, p); err != nil {
-					errs <- err
-					return
-				}
-				s.mu.Lock()
-				err := s.record(event{Sent: p.ID})
-				s.mu.Unlock()
-				if err != nil {
-					errs <- err
-					return
-				}
+			if err := s.sending.Take(id, func() error { return s.deliverTo(ctx, id, c) }); err != nil {
+				errs <- err
 			}
 		})
 	}
@@ -180,6 +168,29 @@ func (s *Service) Deliver(ctx context.Context) error {
 		all = append(all, err)
 	}
 	return errors.Join(all...)
+}
+
+func (s *Service) deliverTo(ctx context.Context, id talk.PersonID, c identity.Contact) error {
+	var queue []parcel
+	s.mu.Lock()
+	for _, p := range s.waiting {
+		if p.To == id {
+			queue = append(queue, p)
+		}
+	}
+	s.mu.Unlock()
+	for _, p := range queue {
+		if err := s.post(ctx, c, p); err != nil {
+			return err
+		}
+		s.mu.Lock()
+		err := s.record(event{Sent: p.ID})
+		s.mu.Unlock()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) post(ctx context.Context, c identity.Contact, p parcel) error {

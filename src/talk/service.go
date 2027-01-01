@@ -51,7 +51,8 @@ type Service struct {
 	me      PersonID
 	log     *store.Log
 	servers []*http.Server
-	sending sync.Mutex // one delivery round at a time
+	sending Turns
+	getting Turns // their feeds
 
 	library  Library
 	original Original

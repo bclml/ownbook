@@ -96,7 +96,7 @@ type Service struct {
 	name    string
 	log     *store.Log
 	server  *http.Server
-	sending sync.Mutex
+	sending talk.Turns
 	wake    func()
 
 	mu      sync.Mutex

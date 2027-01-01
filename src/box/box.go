@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bclml/ownbook/src/channel"
@@ -373,14 +374,27 @@ func (b *Box) change(edit func(*settings) error) error {
 func (b *Box) talkLoop(ctx context.Context) {
 	tick := time.NewTicker(b.opts.Every)
 	defer tick.Stop()
+	var running sync.WaitGroup
+	defer running.Wait()
+	var leaving atomic.Bool // the other steps see to it themselves
+	leave := func(ctx context.Context) error {
+		if !leaving.CompareAndSwap(false, true) {
+			return nil
+		}
+		defer leaving.Store(false)
+		return b.leaveWithFriends(ctx)
+	}
 	for {
-		// Each step is independent: a friend may share messages but no feed.
+		// Each step is independent: a friend may share messages but no feed. And
+		// nothing waits for a friend whose box is off.
 		for name, step := range map[string]func(context.Context) error{
-			"deliver": b.talk.Deliver, "groups": b.groups.Deliver, "feed": b.talk.Refresh, "leave": b.leaveWithFriends,
+			"deliver": b.talk.Deliver, "groups": b.groups.Deliver, "feed": b.talk.Refresh, "leave": leave,
 		} {
-			if err := step(ctx); err != nil && ctx.Err() == nil {
-				b.log.Debug("could not reach every friend", "step", name, "error", err)
-			}
+			running.Go(func() {
+				if err := step(ctx); err != nil && ctx.Err() == nil {
+					b.log.Debug("could not reach every friend", "step", name, "error", err)
+				}
+			})
 		}
 		select {
 		case <-ctx.Done():

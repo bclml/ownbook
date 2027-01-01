@@ -4,6 +4,7 @@ package tests
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -114,6 +115,30 @@ func TestStolenIdentityIsReplaced(t *testing.T) {
 	bob = startBox(t, bobHome, freePort(t))
 	if !slices.ContainsFunc(bob.Talk().Messages(talk.Chat), func(m talk.Message) bool { return m.Body == "before the theft" && m.From == boxID(ann) }) {
 		t.Error("the earlier messages are no longer theirs")
+	}
+}
+
+// A friend whose box is off must not hold up what goes to the others.
+func TestAnAbsentFriendHoldsUpNobody(t *testing.T) {
+	t.Parallel()
+	ann, _ := newBox(t, "Ann")
+	defer ann.Close()
+	bob, _ := newBox(t, "Bob")
+	cat, _ := newBox(t, "Cat")
+	defer cat.Close()
+	makeFriends(t, ann, bob)
+	makeFriends(t, ann, cat)
+	chat(t, ann, bob, "hello Bob")
+	chat(t, ann, cat, "hello Cat")
+	check(t, bob.Close())
+	must(ann.Talk().Send(talk.Chat, []talk.PersonID{boxID(bob)}, "", "are you there?"))
+	time.Sleep(time.Second) // now it is waiting for Bob
+	for i := range 4 {
+		start := time.Now()
+		chat(t, ann, cat, fmt.Sprint("quick ", i))
+		if took := time.Since(start); took > 4*time.Second {
+			t.Error("a message took", took)
+		}
 	}
 }
 

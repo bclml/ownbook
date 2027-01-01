@@ -214,40 +214,40 @@ func (s *Service) call(ctx context.Context, c identity.Contact, f share.Feature,
 // Deliver tries once to send everything waiting. Friends are tried side by
 // side, so one box that is off does not hold up the rest.
 func (s *Service) Deliver(ctx context.Context) error {
-	s.sending.Lock()
-	defer s.sending.Unlock()
 	friends, err := s.friends()
 	if err != nil {
 		return err
 	}
-	queues := map[PersonID][]Message{}
+	return eachFriend(friends, func(id PersonID, c identity.Contact) error {
+		return s.sending.Take(id, func() error { return s.deliverTo(ctx, id, c) })
+	})
+}
+
+func (s *Service) deliverTo(ctx context.Context, id PersonID, c identity.Contact) error {
+	var queue []Message
 	s.mu.Lock()
 	for _, m := range s.messages {
-		for _, to := range m.To {
-			if s.waiting[delivery{m.ID, to}] && m.From == s.me {
-				queues[to] = append(queues[to], m)
-			}
+		if m.From == s.me && slices.Contains(m.To, id) && s.waiting[delivery{m.ID, id}] {
+			queue = append(queue, m)
 		}
 	}
 	s.mu.Unlock()
-	return eachFriend(friends, func(id PersonID, c identity.Contact) error {
-		for _, m := range queues[id] {
-			body, err := json.Marshal(m.travelling())
-			if err != nil {
-				return err
-			}
-			if _, err := s.call(ctx, c, share.Messages, http.MethodPost, "/message", body); err != nil {
-				return err // keep the order: try the rest next time
-			}
-			s.mu.Lock()
-			err = s.record(event{Delivered: &delivery{m.ID, id}})
-			s.mu.Unlock()
-			if err != nil {
-				return err
-			}
+	for _, m := range queue {
+		body, err := json.Marshal(m.travelling())
+		if err != nil {
+			return err
 		}
-		return s.sendReactions(ctx, id, c)
-	})
+		if _, err := s.call(ctx, c, share.Messages, http.MethodPost, "/message", body); err != nil {
+			return err // keep the order: try the rest next time
+		}
+		s.mu.Lock()
+		err = s.record(event{Delivered: &delivery{m.ID, id}})
+		s.mu.Unlock()
+		if err != nil {
+			return err
+		}
+	}
+	return s.sendReactions(ctx, id, c)
 }
 
 // Refresh fetches new posts from every friend.
@@ -257,19 +257,23 @@ func (s *Service) Refresh(ctx context.Context) error {
 		return err
 	}
 	return eachFriend(friends, func(id PersonID, c identity.Contact) error {
-		body, err := s.call(ctx, c, share.Feed, http.MethodGet, "/feed", nil)
-		if err != nil {
-			return err
-		}
-		var posts []Post
-		if err := json.Unmarshal(body, &posts); err != nil {
-			return errors.New("friend's feed is unreadable")
-		}
-		if err := s.keepPosts(id, posts); err != nil {
-			return err
-		}
-		return s.fetchReactions(ctx, id, c)
+		return s.getting.Take(id, func() error { return s.refreshFrom(ctx, id, c) })
 	})
+}
+
+func (s *Service) refreshFrom(ctx context.Context, id PersonID, c identity.Contact) error {
+	body, err := s.call(ctx, c, share.Feed, http.MethodGet, "/feed", nil)
+	if err != nil {
+		return err
+	}
+	var posts []Post
+	if err := json.Unmarshal(body, &posts); err != nil {
+		return errors.New("friend's feed is unreadable")
+	}
+	if err := s.keepPosts(id, posts); err != nil {
+		return err
+	}
+	return s.fetchReactions(ctx, id, c)
 }
 
 // keepPosts saves what is new in a friend's feed.

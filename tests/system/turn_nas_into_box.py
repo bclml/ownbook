@@ -120,7 +120,7 @@ finally:
 # The disks really changed, and can still be made again from the copy.
 check("the old disks became storage", all(fingerprint(p) != b for p, b in zip(old, before)))
 at = tempfile.mkdtemp()
-subprocess.run(["mount", "-o", "ro,loop", f"{disks}/big-drive.img", at], check=True)
+subprocess.run(["mount", "-o", "ro,loop,offset=1048576", f"{disks}/big-drive.img", at], check=True)  # its only part
 try:
     kept = json.load(open(f"{at}/ownbook-old-disks/old-disks.json"))
     for n, k in enumerate(kept, 1):
