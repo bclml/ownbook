@@ -147,7 +147,7 @@ func (b *Box) keeperBox(friend string, mbps int) (keep.Friend, identity.Contact,
 		return keep.Friend{}, identity.Contact{}, errors.New("you are not friends")
 	}
 	c, err := identity.ParseContact(f.Card.Contact)
-	return keep.Friend{Mbps: mbps, Dial: func(ctx context.Context) (net.Conn, error) {
+	return keep.Friend{Mbps: mbps, Pause: b.onCall, Dial: func(ctx context.Context) (net.Conn, error) {
 		return b.node.Dial(ctx, c.DeviceAddress(boxNumber), share.Keep)
 	}}, c, err
 }

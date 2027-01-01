@@ -3,6 +3,7 @@
 package tests
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
@@ -33,13 +34,15 @@ type ether struct {
 }
 
 type fakeRadio struct {
-	air   *ether
-	at    string
-	modem bool
-	old   atomic.Bool // firmware that can't send what others made
-	mu    sync.Mutex
-	conn  net.Conn
-	set   []byte
+	air          *ether
+	at           string
+	modem        bool
+	lines        atomic.Bool // a HopCell radio, which speaks in lines of text
+	telling, far atomic.Bool // it tells of packets; no tower is in range
+	old          atomic.Bool // firmware that can't send what others made
+	mu           sync.Mutex
+	conn         net.Conn
+	set          []byte
 }
 
 func (e *ether) radio(t *testing.T, modem bool) *fakeRadio {
@@ -89,6 +92,10 @@ func (r *fakeRadio) serve(c net.Conn) {
 		r.serveModem(c)
 		return
 	}
+	if r.lines.Load() {
+		r.serveLines(c)
+		return
+	}
 	for {
 		head := make([]byte, 1)
 		if _, err := io.ReadFull(c, head); err != nil {
@@ -125,6 +132,29 @@ func (r *fakeRadio) serve(c net.Conn) {
 			r.air.fly(r, body[2:])
 		default:
 			r.write(up(1, 1))
+		}
+	}
+}
+
+// serveLines answers as HopCell's core/src/handset.cpp does.
+func (r *fakeRadio) serveLines(c net.Conn) {
+	r.telling.Store(false)
+	for in := bufio.NewScanner(c); in.Scan(); {
+		text, isPacket := strings.CutPrefix(in.Text(), "packet ")
+		raw, err := hex.DecodeString(text)
+		switch {
+		case in.Text() == "packets on":
+			r.telling.Store(true)
+			r.write([]byte("Packets are on.\n"))
+		case !isPacket:
+			r.write([]byte("Unknown command. Type help.\n"))
+		case err != nil || len(raw) == 0 || len(raw) > 255:
+			r.write([]byte("Not a packet.\n"))
+		case r.far.Load():
+			r.write([]byte("Packet not sent.\n"))
+		default:
+			r.write([]byte("Packet sent.\n"))
+			r.air.fly(r, raw)
 		}
 	}
 }
@@ -179,7 +209,11 @@ func (e *ether) fly(from *fakeRadio, raw []byte) {
 		if r == from || lost {
 			continue
 		}
-		if r.modem {
+		if r.lines.Load() {
+			if r.telling.Load() {
+				r.write([]byte("packet " + hex.EncodeToString(raw) + "\n"))
+			}
+		} else if r.modem {
 			r.write(kissed(append([]byte{0}, raw...)...))
 			r.write(kissed(6, 0xF9, 40, 0xB0))
 		} else {

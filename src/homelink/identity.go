@@ -24,6 +24,8 @@ import (
 
 	"github.com/bclml/yourbook/src/codes"
 	"github.com/bclml/yourbook/src/store"
+
+	"github.com/bclml/yourbook/src/netinfo"
 )
 
 const (
@@ -130,6 +132,5 @@ func validAddresses(list []string) bool {
 
 // atHome reports whether an address belongs to a home network.
 func atHome(a netip.Addr) bool {
-	a = a.Unmap()
-	return a.Is4() && (a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast())
+	return netinfo.Private(a)
 }

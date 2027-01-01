@@ -101,12 +101,15 @@ func meet(ctx context.Context, device io.ReadWriteCloser, region, key string) (r
 	k := &kiss{device: device, sent: make(chan bool, 4), gone: make(chan struct{})}
 	var ours companionFrames
 	var theirs kissFrames
+	var text textLines // of a HopCell radio
 	ask := time.NewTicker(1500 * time.Millisecond)
 	defer ask.Stop()
 	hello := func() error {
 		_, err := device.Write(slices.Concat(
 			frame(cmdQuery, protocolIs), frame(append([]byte{cmdStart, 0, 0, 0, 0, 0, 0, 0}, "YourBook"...)...),
 			kissFrame(kissHardware, hwName), kissFrame(kissHardware, hwVersion),
+			// Others skip this as a modem's frame. mcIRC's add-on would hang up on plain text.
+			kissFrame([]byte("\n"+hopcellOn+"\n")...),
 		))
 		return err
 	}
@@ -149,6 +152,18 @@ func meet(ctx context.Context, device io.ReadWriteCloser, region, key string) (r
 				if c.learn(body) {
 					c.frames = spread(data, ours.add)
 					return c, nil
+				}
+			}
+			for _, line := range text.add(some) {
+				if strings.TrimSpace(string(line)) == hopcellIsOn {
+					r := &hopcell{device: device, answer: make(chan error, 4), gone: make(chan struct{})}
+					// The end of the frame around the question is still waiting
+					// there, and would spoil the first packet.
+					if _, err := io.WriteString(device, "\n"); err != nil {
+						return nil, errGone
+					}
+					r.frames = spread(data, text.add)
+					return r, nil
 				}
 			}
 			for _, body := range theirs.add(some) {

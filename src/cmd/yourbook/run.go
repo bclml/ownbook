@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"github.com/bclml/yourbook/src/homelink"
 	"github.com/bclml/yourbook/src/house"
 	"github.com/bclml/yourbook/src/machine"
+	"github.com/bclml/yourbook/src/near"
 	"github.com/bclml/yourbook/src/netinfo"
 	"github.com/bclml/yourbook/src/slots"
 	"github.com/bclml/yourbook/src/sponsor"
@@ -82,6 +84,13 @@ func runBox(ctx context.Context, o options) error {
 	options.Wait = about.Watch.Wait
 	defer about.Awake.Close()
 	options.Ready = about.Watch.Ready
+	if host, _, err := net.SplitHostPort(o.listen); err == nil && (host == "" || host == "0.0.0.0" || host == "::") {
+		if options.Near, err = near.Open(netip.AddrPortFrom(netip.IPv4Unspecified(), near.Port), options.Logger); err != nil {
+			fmt.Fprintf(o.out, "Can't look for friends nearby: %v\n", err) // everything else still works
+		} else {
+			defer options.Near.Close()
+		}
+	}
 	people, err := house.Open(o.home.Path(""), options)
 	if err != nil {
 		return errors.Join(err, listener.Close())

@@ -63,3 +63,12 @@ func (b *Box) hangUp() {
 		visit.Leave()
 	}
 }
+
+// onCall reports that this person is talking, so a big copy should wait. On a
+// slow link, such as radios between neighbours, there isn't room for both.
+func (b *Box) onCall() bool {
+	b.mu.Lock()
+	visiting := b.visit != nil
+	b.mu.Unlock()
+	return visiting || b.phone.Now().Call != nil
+}

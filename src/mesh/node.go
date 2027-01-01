@@ -215,6 +215,26 @@ func (n *Node) SetReach(c identity.Contact, r Reach) error {
 	})
 }
 
+// SetNear adds where a friend's box answered on this network. It is tried
+// first, and what the friend says later doesn't replace it.
+func (n *Node) SetNear(c identity.Contact, endpoints []string) error {
+	endpoints = slices.Clone(endpoints)
+	return n.change(c, func(key string) {
+		if f, ok := n.friends[key]; ok {
+			f.near = endpoints
+			n.friends[key] = f
+		}
+	})
+}
+
+// At is where a friend's box is connected from now, if it is without a relay.
+func (n *Node) At(c identity.Contact) netip.AddrPort {
+	if info := n.control.GetHostInfoByVpnAddr(c.DeviceAddress(1), false); info != nil {
+		return info.CurrentRemote
+	}
+	return netip.AddrPort{}
+}
+
 // RemoveFriend stops trusting a friend entirely.
 func (n *Node) RemoveFriend(c identity.Contact) error {
 	return n.change(c, func(key string) { delete(n.friends, key) })

@@ -25,6 +25,7 @@ import (
 	"github.com/bclml/yourbook/src/mesh"
 	"github.com/bclml/yourbook/src/meshcore"
 	"github.com/bclml/yourbook/src/music"
+	"github.com/bclml/yourbook/src/near"
 	"github.com/bclml/yourbook/src/older"
 	"github.com/bclml/yourbook/src/online"
 	"github.com/bclml/yourbook/src/pages"
@@ -62,6 +63,8 @@ type Options struct {
 	Wait, Ready func() bool
 	// Air is the MeshCore radio that everyone on the box shares, or nil.
 	Air *meshcore.Hub
+	// Near finds friends on the same network without the internet, or is nil.
+	Near *near.Hub
 	// Desk connects the phone lines of everyone on the box, and Person is who
 	// this is there.
 	Desk   *phone.Desk
@@ -125,14 +128,16 @@ type Box struct {
 	heldTried     map[string]time.Time // by held message
 	gaveAt        map[string]time.Time // last time a trusted friend's copy was brought up to date
 
-	online  *online.Service
-	watch   *watch.Service
-	channel *channel.Channel // this person's own, if any
-	space   usage
-	visit   *voice.Visit // the room this person is in
-	shelf   shelf
-	servers map[string]*serverState // by folder
-	lookNow chan struct{}
+	online    *online.Service
+	watch     *watch.Service
+	channel   *channel.Channel // this person's own, if any
+	space     usage
+	visit     *voice.Visit // the room this person is in
+	shelf     shelf
+	servers   map[string]*serverState // by folder
+	near      map[string][]nearby     // by friend
+	leaveNear func()
+	lookNow   chan struct{}
 
 	router RouterStatus
 	opened netip.AddrPort // at the router
@@ -187,7 +192,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, collectedFor: map[string]int{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
 		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
 		moveNow: make(chan struct{}, 1), team: newTeam(),
-		pleas: map[string]*plea{}, pleaWith: map[string]bool{},
+		near: map[string][]nearby{}, pleas: map[string]*plea{}, pleaWith: map[string]bool{},
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	if err := b.afterReplacing(); err != nil {
@@ -289,6 +294,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		return nil, err
 	}
 	b.findEndpoints(ctx)
+	b.openNear()
 	b.loops.Go(func() {
 		// The password may have changed while this section was locked.
 		if err := b.SavePassword(); err != nil {
@@ -314,6 +320,9 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 // Close stops everything and waits for it to finish.
 func (b *Box) Close() error {
 	b.stop()
+	if b.leaveNear != nil {
+		b.leaveNear()
+	}
 	var errs []error
 	if b.hello != nil {
 		errs = append(errs, b.hello.Close())

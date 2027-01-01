@@ -19,7 +19,8 @@ type friend struct {
 	contact  identity.Contact
 	switches share.Switches
 	reach    Reach
-	asker    bool // see SetAsker
+	near     []string // see SetNear
+	asker    bool     // see SetAsker
 }
 
 // peerRule matches one person: the address must be in their range AND the
@@ -105,11 +106,17 @@ func (n *Node) render() (string, error) {
 	}
 	for _, key := range slices.Sorted(maps.Keys(n.friends)) {
 		f := n.friends[key]
-		if len(f.reach.Endpoints) == 0 {
+		ways := slices.Clone(f.near)
+		for _, e := range f.reach.Endpoints {
+			if !slices.Contains(ways, e) {
+				ways = append(ways, e)
+			}
+		}
+		if len(ways) == 0 {
 			continue
 		}
 		address := f.contact.DeviceAddress(1).String()
-		hosts[address] = f.reach.Endpoints
+		hosts[address] = ways
 		if f.reach.Helper {
 			helpers = append(helpers, address)
 		}

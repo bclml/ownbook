@@ -40,7 +40,7 @@ type Friend struct {
 	Helper       bool           `json:"helper"`
 	SafetyNumber string         `json:"safetyNumber"`
 	Untold       bool           `json:"untold,omitempty"` // needs a new invite
-	Connection   string         `json:"connection"`       // "direct", "helped" or empty
+	Connection   string         `json:"connection"`       // "near", "direct", "helped" or empty
 }
 
 func (b *Box) card() (invite.Card, error) {
@@ -57,6 +57,9 @@ func (b *Box) card() (invite.Card, error) {
 func (b *Box) connect(c identity.Contact, f *friend) error {
 	if err := b.node.SetFriend(c, f.Switches); err != nil {
 		return err
+	}
+	if b.opts.Near != nil {
+		b.opts.Near.Call() // perhaps they are next door
 	}
 	return b.node.SetReach(c, mesh.Reach{
 		Endpoints: netinfo.Clean(f.Card.Endpoints, identity.Overlay), Helper: f.Card.Helper,
@@ -237,6 +240,9 @@ func (b *Box) connection(c identity.Contact) string {
 		return ""
 	case b.node.Relayed(c.DeviceAddress(boxNumber)):
 		return "helped"
+	}
+	if id, err := c.Fingerprint(); err == nil && b.isNear(id, b.node.At(c)) {
+		return "near"
 	}
 	return "direct"
 }

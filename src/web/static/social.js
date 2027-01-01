@@ -269,6 +269,7 @@ function drawFriends() {
       el("p", { className: "number", textContent: f.safetyNumber }), remove);
     more.dataset.key = f.id;
     const state = f.untold ? el("span", { className: "small", textContent: "Doesn't know your new identity yet. If this stays, remove them and send a new invite." })
+      : f.connection === "near" ? el("span", { className: "linked", textContent: "Online, on your network. Works without internet" })
       : f.connection === "direct" ? el("span", { className: "linked", textContent: "Online, connected directly" })
       : f.connection === "helped" ? el("span", { className: "linked", textContent: "Online, through a friend's box" })
       : neverHappened(f.seen) ? el("span", { className: "small", textContent: "Not connected yet" })

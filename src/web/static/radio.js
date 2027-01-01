@@ -87,7 +87,7 @@ async function loadRadioSetup() {
   where.onchange = () => { if (r.port) attempt(where, () => use(r.port)); };
   const needs = r.modem || /where you live/.test(r.problem ?? "");
   $("#radio-region-box").hidden = !needs;
-  $("#radio-now").textContent = !r.port ? "Plug a MeshCore radio into the box, and everyone here can text with radios nearby, without internet." : r.on ? `${r.name || "Your radio"} works${r.mhz ? `, on ${r.mhz} MHz` : ""}. ${r.heard ? `Last heard something ${new Date(r.heard).toLocaleTimeString([], { timeStyle: "short" })}.` : "Nothing heard yet."}` : r.problem ? `${r.problem[0].toUpperCase()}${r.problem.slice(1)}.` : "Connecting…";
+  $("#radio-now").textContent = !r.port ? "Plug a MeshCore or HopCell radio into the box, and everyone here can text with radios nearby, without internet." : r.on ? `${r.name || "Your radio"} works${r.mhz ? `, on ${r.mhz} MHz` : ""}. ${r.heard ? `Last heard something ${new Date(r.heard).toLocaleTimeString([], { timeStyle: "short" })}.` : "Nothing heard yet."}` : r.problem ? `${r.problem[0].toUpperCase()}${r.problem.slice(1)}.` : "Connecting…";
   $("#radio-ports").replaceChildren(...(r.port ? [] : s.ports).map((p) => {
     const go = el("button", { type: "button", textContent: "This is my radio" });
     go.onclick = () => attempt(go, () => use(p.id));

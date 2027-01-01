@@ -296,6 +296,8 @@ func names(dir string, do func(string) error) error {
 type Friend struct {
 	Dial func(ctx context.Context) (net.Conn, error)
 	Mbps int // most to send, 0 for no limit
+	// Pause reports that something more urgent needs the connection, or is nil.
+	Pause func() bool
 	// Token is only for a box at home that hands over a whole section.
 	Token string
 }
@@ -412,7 +414,7 @@ func (f Friend) put(ctx context.Context, dir, name string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	res, err := f.ask(ctx, http.MethodPut, "/file", url.Values{"name": {name}}, &slow{in: in, mbps: f.Mbps, ctx: ctx}, info.Size())
+	res, err := f.ask(ctx, http.MethodPut, "/file", url.Values{"name": {name}}, &slow{in: in, mbps: f.Mbps, pause: f.Pause, ctx: ctx}, info.Size())
 	if err != nil {
 		return err
 	}
@@ -421,12 +423,20 @@ func (f Friend) put(ctx context.Context, dir, name string) error {
 
 // slow leaves room on the line for calls and everything else.
 type slow struct {
-	in   io.Reader
-	mbps int
-	ctx  context.Context
+	in    io.Reader
+	mbps  int
+	pause func() bool
+	ctx   context.Context
 }
 
 func (s *slow) Read(p []byte) (int, error) {
+	for s.pause != nil && s.pause() {
+		select {
+		case <-time.After(time.Second):
+		case <-s.ctx.Done():
+			return 0, s.ctx.Err()
+		}
+	}
 	if s.mbps <= 0 {
 		return s.in.Read(p)
 	}
