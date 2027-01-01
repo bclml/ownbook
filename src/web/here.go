@@ -75,6 +75,8 @@ func (s *Server) here(u *using) {
 		answer(w, http.StatusOK, hereStatus{u.agent.Status(id), u.away.Status(id)})
 	})
 	u.local.HandleFunc("GET /api/places", s.places)
+	// Whoever is signed in to this computer may look after it.
+	s.hardware(u.local, "gear-here", func(r *http.Request) bool { _, _, err := who(r); return err == nil })
 	u.local.HandleFunc("GET /api/talk-key", s.talkKey)
 	handle(u.local, "qr-read", readCode)
 	u.local.HandleFunc("GET /api/startup", func(w http.ResponseWriter, _ *http.Request) {

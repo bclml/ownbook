@@ -1,4 +1,3 @@
-linux-image-amd64
 firmware-linux-free
 firmware-realtek
 firmware-misc-nonfree
@@ -18,3 +17,7 @@ dosfstools
 exfatprogs
 util-linux
 fdisk
+smartmontools
+wpasupplicant
+wireless-regdb
+kbd

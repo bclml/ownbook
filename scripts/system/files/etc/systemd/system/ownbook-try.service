@@ -1,0 +1,10 @@
+[Unit]
+Description=Go back to the old system if the new one doesn't work
+ConditionKernelCommandLine=ownbook.try
+
+[Service]
+Type=exec
+ExecStart=/usr/local/lib/ownbook/try
+
+[Install]
+WantedBy=multi-user.target

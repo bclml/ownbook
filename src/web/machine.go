@@ -20,6 +20,8 @@ var fromHomeOnMachine = map[string]bool{
 	"/api/machine": true, "/api/machine-keep": true, "/api/machine-show": true, "/api/machine-copy": true,
 	"/api/machine-replace": true, "/api/home-code": true, "/api/home-remove": true,
 	"/api/backups-here": true, "/api/recover": true, "/api/ask-friends": true, "/api/recover-friends": true,
+	"/api/gear": true, "/api/gear/find": true, "/api/gear/judge": true, "/api/gear/pace": true, "/api/gear/disks": true,
+	"/api/gear/update": true, "/api/gear/update-look": true, "/api/gear/update-set": true, "/api/gear/restart": true,
 	"/api/bring": true, "/api/keep-for": true, "/api/keep-back": true,
 }
 

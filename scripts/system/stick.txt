@@ -1,10 +1,9 @@
 This stick starts a NAS or PC as an Ownbook box.
 
-1. On your own computer, run:   ownbook prepare -to X:
-   (X: is this stick). Keep the code it shows.
-2. Put the stick in the NAS and start the NAS from it.
-3. On your own computer, open Ownbook, choose "Use my household's box", and
-   enter the code.
+1. Put the stick in the NAS or PC, and start it from the stick.
+2. If Ownbook made this stick for you, open Ownbook on your own computer, choose
+   "Use my household's box", and enter the code you were given.
+   Otherwise connect a screen: the code is shown on it.
 
-Starting from this stick changes nothing on the disks in the NAS: they are
+Starting from this stick changes nothing on the disks inside: they are
 write-protected. Take the stick out, and the old system starts again.

@@ -1,0 +1,10 @@
+# Only on 64-bit machines: converting videos, reading scanned papers, and Wi-Fi.
+firmware-iwlwifi
+firmware-atheros
+firmware-intel-graphics
+ffmpeg
+intel-media-va-driver
+mesa-va-drivers
+tesseract-ocr
+tesseract-ocr-fra
+poppler-utils

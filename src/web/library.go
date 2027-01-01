@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/convert"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
 	"github.com/bclml/ownbook/src/servers"
@@ -83,6 +84,33 @@ func (s *Server) library(mux *http.ServeMux) {
 			return b.Talk().ServeMessageMedia(w, r, talk.PersonID(q.Get("author")), id, n)
 		}
 		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
+	})
+	// A video in a form every browser can play, if the box made one.
+	read("library/play", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		in, err := b.PlayVideo(r.URL.Query().Get("id"))
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		w.Header().Set("Content-Type", "video/mp4")
+		http.ServeContent(w, r, "", time.Time{}, in)
+		return nil
+	})
+	read("library/change", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		q := r.URL.Query()
+		name, out, clean, err := b.Change(r.Context(), q.Get("id"), q.Get("to"))
+		if err != nil {
+			return err
+		}
+		defer clean()
+		w.Header().Set("Content-Type", convert.Kinds[q.Get("to")])
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+		http.ServeContent(w, r, "", time.Time{}, out)
+		return nil
+	})
+	act(s, mux, "library-text", func(ctx context.Context, b *box.Box, in named) (map[string]string, error) {
+		text, err := b.TextIn(ctx, in.ID)
+		return map[string]string{"text": text}, err
 	})
 	read("mail-file", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
 		q := r.URL.Query()

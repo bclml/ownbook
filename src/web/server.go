@@ -49,6 +49,7 @@ type Server struct {
 	homeListen  string
 	brought     brought
 	machine     *machine.Machine // nil except on the Ownbook system
+	tools       Tools
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -59,6 +60,7 @@ type Options struct {
 	StoreFor func(person string) string
 	// Machine is set on the Ownbook system, which is run from another computer.
 	Machine *machine.Machine
+	Tools   Tools
 }
 
 // New prepares the page for the people who share a box.
@@ -67,7 +69,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if !ok || !tcp.IP.IsLoopback() {
 		return nil, errors.New("your page must stay on this computer: use a 127.0.0.1 address")
 	}
-	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine}
+	s := &Server{house: h, address: tcp.String(), sessions: map[string]string{}, key: rand.Text(), cookie: fmt.Sprintf("ownbook-%d", tcp.Port), machine: o.Machine, tools: o.Tools}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	files, err := fs.Sub(static, "static")
 	if err != nil {
@@ -88,6 +90,11 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.shop(mux)
 	s.music(mux)
 	s.watching(mux)
+	// On the computer a box runs on, only the person who runs it; from another
+	// computer, the same, and only if the box has no screen of its own.
+	running := func(r *http.Request) bool { return s.runner(r.Context()) && !s.elsewhere(r.Context()) }
+	s.hardware(mux, "gear", running)
+	s.hardware(mux, "gear-here", running)
 	s.recovery(mux)
 	s.online(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)

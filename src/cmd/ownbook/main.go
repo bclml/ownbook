@@ -81,6 +81,9 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	if args[0] == "channel" {
 		return runChannel(ctx, args[1:], out)
 	}
+	if own, ok := ownCommands[args[0]]; ok {
+		return own(ctx, args[1:], in, out)
+	}
 	commands := map[string]func(context.Context, options) error{
 		"setup": setup, "backup": doBackup, "list": list, "copy": doCopy,
 		"run": runBox, "prepare": prepare, "check": check, "repair": repair, "restore": restore, "recover": recoverIdentity,

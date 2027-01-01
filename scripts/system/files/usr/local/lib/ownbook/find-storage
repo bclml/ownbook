@@ -7,25 +7,30 @@ home=/srv/ownbook
 mkdir -p "$stick" "$home"
 system=$(findmnt --noheadings --output SOURCE /)
 parent=/dev/$(lsblk --noheadings --output PKNAME "$system" | head -1)
-part=${system%2}3 # the third part of the stick
-if [ ! -e /etc/ownbook-grown ]; then
+part=${system%[23]}4 # the fourth part of the stick
+grown=/boot/stick/grown
+if [ ! -e "$grown" ]; then
   # Use the whole stick. Only its last part grows.
-  echo ', +' | sfdisk --quiet --no-reread --force -N 3 "$parent" || true
+  echo ', +' | sfdisk --quiet --no-reread --force -N 4 "$parent" || true
   partx --update "$parent" || true
-  touch /etc/ownbook-grown
+  touch "$grown" || true
 fi
 e2fsck -p "$part" || [ $? -le 1 ]
 resize2fs "$part" >/dev/null 2>&1 || true
 mount -o noatime "$part" "$stick"
 mkdir -p "$stick/home"
 
-# What "ownbook prepare" left for the first start. It is taken only once.
-first=/boot/stick/ownbook-first-start
-if [ -d "$first" ] && [ ! -e "$stick/home/computer.key" ] && [ ! -e "$stick/moved-to" ]; then
-  cp "$first/computer.key" "$first/computers.json" "$stick/home/"
-  sync
-  rm /boot/stick/ownbook-first-start/computer.key /boot/stick/ownbook-first-start/computers.json
-  sync
+# What was prepared for the first start is taken only once. Without it, the
+# machine makes its own code and shows it on the screen.
+if [ ! -e "$stick/home/computer.key" ] && [ ! -e "$stick/moved-to" ]; then
+  /usr/local/bin/ownbook first-start -from /boot/stick/ownbook-seed -to "$stick/home" -wifi "$stick/wifi.conf"
+fi
+if [ -s "$stick/wifi.conf" ]; then
+  for w in /sys/class/net/*/wireless; do
+    [ -e "$w" ] || continue
+    w=$(basename "$(dirname "$w")")
+    wpa_supplicant -B -i "$w" -c "$stick/wifi.conf" || echo "The Wi-Fi could not be started."
+  done
 fi
 
 if [ ! -e "$stick/moved-to" ]; then

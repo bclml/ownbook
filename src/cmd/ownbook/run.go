@@ -9,18 +9,21 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/bclml/ownbook/src/box"
-	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/flash"
+	"github.com/bclml/ownbook/src/hardware"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/machine"
 	"github.com/bclml/ownbook/src/netinfo"
+	"github.com/bclml/ownbook/src/slots"
 	"github.com/bclml/ownbook/src/store"
 	"github.com/bclml/ownbook/src/tor"
+	"github.com/bclml/ownbook/src/update"
 	"github.com/bclml/ownbook/src/web"
 )
 
@@ -53,11 +56,18 @@ func runBox(ctx context.Context, o options) error {
 			options.Onions = t
 		}
 	}
+	ctx, leave := context.WithCancel(ctx)
+	defer leave()
+	about := tools(o, leave)
+	go about.Watch.Run(ctx)
+	go about.Update.Run(ctx)
+	options.Wait = about.Watch.Wait
+	options.Ready = func() bool { return about.Watch.Now().Pace == hardware.Full && !about.Watch.Wait() }
 	people, err := house.Open(o.home.Path(""), options)
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
-	pageOptions := web.Options{HomeListen: o.homeListen}
+	pageOptions := web.Options{HomeListen: o.homeListen, Tools: about}
 	if o.system {
 		if pageOptions.Machine, err = startMachine(o); err != nil {
 			return errors.Join(err, people.Close(), listener.Close())
@@ -90,11 +100,52 @@ func runBox(ctx context.Context, o options) error {
 	if !o.noBrowser {
 		openBrowser(page.URL())
 	}
+	if o.system {
+		go works(ctx, page.URL(), o.out)
+	}
 	err = server.Serve(listener)
 	if errors.Is(err, http.ErrServerClosed) {
 		err = nil
 	}
-	return errors.Join(err, page.Close())
+	err = errors.Join(err, page.Close())
+	if again.Load() {
+		err = errors.Join(err, startAgain())
+	}
+	return err
+}
+
+// again is set when Ownbook stops only to start again, as a new version.
+var again atomic.Bool
+
+func startAgain() error {
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	return exec.Command(self, os.Args[1:]...).Start()
+}
+
+// tools are about this computer. Stop ends the program.
+func tools(o options, stop func()) web.Tools {
+	dir := o.home.Path("")
+	t := web.Tools{Watch: hardware.New(dir), Maker: flash.NewMaker(dir)}
+	if o.system {
+		t.Slot = slots.Running()
+		t.Update = update.New(dir, "system/"+runtime.GOARCH, slots.Install)
+		t.Restart = func() error { return exec.Command("systemctl", "reboot").Run() }
+		return t
+	}
+	t.Update = update.New(dir, update.Program(), update.ReplaceProgram)
+	if runtime.GOOS == "android" {
+		t.Update = update.New(dir, update.Program(), nil) // Android installs apps itself
+		return t
+	}
+	t.Restart = func() error {
+		again.Store(true)
+		time.AfterFunc(time.Second, stop) // the page gets its answer first
+		return nil
+	}
+	return t
 }
 
 const addressFile = "page-address"
@@ -139,21 +190,4 @@ func startMachine(o options) (*machine.Machine, error) {
 		return nil, err
 	}
 	return machine.Start(o.home.Path(""), computer)
-}
-
-// preparedFolder is where the Ownbook system looks for it on the stick.
-const preparedFolder = "ownbook-first-start"
-
-func prepare(_ context.Context, o options) error {
-	if o.to == "" {
-		return errors.New("-to is required: the drive letter or folder of the USB stick")
-	}
-	code, err := homelink.Prepare(filepath.Join(o.to, preparedFolder))
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(o.out, "The stick is ready. Keep this code, and don't share it:\n\n%s\n\n", code)
-	fmt.Fprintln(o.out, "Start the NAS from the stick. Then open Ownbook on this computer, choose")
-	fmt.Fprintln(o.out, "\"Use my household's box\", and enter the code.")
-	return nil
 }

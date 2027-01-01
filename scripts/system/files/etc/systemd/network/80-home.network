@@ -1,5 +1,10 @@
 [Match]
-Type=ether
+Type=ether wlan
 
 [Network]
 DHCP=yes
+
+# The system makes a new ID for itself at every start. The address of its
+# network connector stays, so the router keeps giving it the same place.
+[DHCPv4]
+ClientIdentifier=mac

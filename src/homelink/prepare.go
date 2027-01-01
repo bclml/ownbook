@@ -38,3 +38,30 @@ func hashToken(t string) string {
 	sum := sha256.Sum256([]byte(t))
 	return hex.EncodeToString(sum[:])
 }
+
+// Unclaimed reports that nobody has used the code from Prepare yet.
+func Unclaimed(dir string) bool {
+	data, err := os.ReadFile(filepath.Join(dir, doorFile))
+	var s doorState
+	return err == nil && json.Unmarshal(data, &s) == nil && s.First != ""
+}
+
+// PrepareFiles is Prepare for a box that isn't here: the files go into what is
+// written on its stick.
+func PrepareFiles() (code string, files map[string][]byte, err error) {
+	dir, err := os.MkdirTemp("", "ownbook")
+	if err != nil {
+		return "", nil, err
+	}
+	defer os.RemoveAll(dir)
+	if code, err = Prepare(dir); err != nil {
+		return "", nil, err
+	}
+	files = map[string][]byte{}
+	for _, name := range []string{doorFile, keyFile} {
+		if files[name], err = os.ReadFile(filepath.Join(dir, name)); err != nil {
+			return "", nil, err
+		}
+	}
+	return code, files, nil
+}

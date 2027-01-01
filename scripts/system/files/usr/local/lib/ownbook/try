@@ -1,0 +1,8 @@
+#!/bin/sh
+# A new system has three minutes to show that it works: Ownbook writes this file
+# once its page answers. Otherwise the machine restarts with the old one, which
+# the start menu already chose again.
+sleep 180
+[ -e /run/ownbook/good ] && exit 0
+echo "The new system doesn't work here. Going back to the old one."
+systemctl reboot --force

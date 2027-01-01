@@ -1,0 +1,15 @@
+[Unit]
+Description=Show on the screen how to reach Ownbook
+After=ownbook.service
+
+[Service]
+ExecStart=/usr/local/bin/ownbook screen
+Restart=always
+RestartSec=10
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+
+[Install]
+WantedBy=multi-user.target
