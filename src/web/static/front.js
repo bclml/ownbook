@@ -33,7 +33,7 @@ function drawExtensions(n) {
 // drawMenu shows the keys. What a key does decides what else is asked for.
 function drawMenu() {
   const way = $("#phone-menu").elements.way.value;
-  $("#menu-more").hidden = !way;
+  $("#callers-more").hidden = !way;
   $("#menu-keys-box").hidden = way !== "menu";
   $("#menu-hours").hidden = !$("#phone-menu").elements.hours.checked;
   $("#menu-note").textContent = way === "assistant" ? "It asks who is calling and why. Then it rings the right person, who sees the answer before picking up, or it takes a message. What callers say is turned into text on your own box." : "Callers can also enter an extension at any time.";
