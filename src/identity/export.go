@@ -3,6 +3,8 @@ package identity
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/hkdf"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 
@@ -43,4 +45,10 @@ func ImportPrivate(data []byte) (*Identity, error) {
 		return nil, errors.New("identity key does not match its certificate")
 	}
 	return &Identity{authority: contact.authority, key: key}, nil
+}
+
+// BackupKey derives the key that encrypts this person's backups. Recovering the
+// identity therefore also recovers the ability to read them.
+func (id *Identity) BackupKey() ([]byte, error) {
+	return hkdf.Key(sha256.New, id.key.Seed(), nil, "ownbook backup key v1", 32)
 }

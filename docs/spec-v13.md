@@ -140,7 +140,7 @@ The private network is not used for public channels. It keeps rules for every pe
 1. **Networking test** (done): separate authorities, live switches, direct and relayed, and the impersonation attack
 2. **Identity and printed-code recovery** (core done)
 3. **Feed, messages and mail between boxes** (core done)
-4. **Backup engine:** folders, versions, damage checks, second copy and restore
+4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program:** setup, a local web page, and single-use QR invites
 6. **Rendezvous and mailbox server,** then a test between two real homes
 7. **Photos and the Android app**
