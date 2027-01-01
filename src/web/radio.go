@@ -7,6 +7,7 @@ import (
 
 	"github.com/bclml/yourbook/src/box"
 	"github.com/bclml/yourbook/src/meshcore"
+	"github.com/bclml/yourbook/src/neighbour"
 )
 
 // radioState is everything in the Radio room.
@@ -20,6 +21,7 @@ type radioSetup struct {
 	Radio   meshcore.State    `json:"radio"`
 	Ports   []meshcore.Port   `json:"ports"`
 	Regions []meshcore.Region `json:"regions"`
+	Link    neighbour.State   `json:"link"`
 }
 
 type radioRequest struct {
@@ -30,6 +32,7 @@ type radioRequest struct {
 	On     bool   `json:"on"`
 	Port   string `json:"port"`
 	Region string `json:"region"`
+	Code   string `json:"code"`
 }
 
 // radio adds messages over a MeshCore radio that is connected to the box.
@@ -54,13 +57,20 @@ func (s *Server) radio(mux *http.ServeMux) {
 		if !s.runner(ctx) {
 			return radioSetup{}, errNotRunner
 		}
-		return radioSetup{s.house.Air().State(), append(meshcore.Near(ctx), meshcore.Ports()...), meshcore.Regions}, nil
+		return radioSetup{s.house.Air().State(), append(meshcore.Near(ctx), meshcore.Ports()...), meshcore.Regions, s.house.Neighbours().State()}, nil
 	})
 	act(s, mux, "radio-use", func(ctx context.Context, _ *box.Box, in radioRequest) (none, error) {
 		if !s.runner(ctx) {
 			return none{}, errNotRunner
 		}
 		return none{}, s.house.Air().Use(in.Port, in.Region)
+	})
+	// HopCell's neighbour link. Without a code it lets go of the radio.
+	act(s, mux, "radio-link", func(ctx context.Context, _ *box.Box, in radioRequest) (none, error) {
+		if !s.runner(ctx) {
+			return none{}, errNotRunner
+		}
+		return none{}, s.house.Neighbours().Use(in.Code, in.Port)
 	})
 }
 

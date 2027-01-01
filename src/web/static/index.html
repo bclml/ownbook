@@ -754,6 +754,14 @@
       <button type="button" id="radio-stop" class="quiet" hidden>Stop using this radio</button>
       <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for YourBook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
     </div>
+    <div id="link-setup" hidden><h2>Neighbours over HopCell</h2>
+      <p id="link-now"></p>
+      <ul id="link-people" class="plain"></ul>
+      <form id="link-form"><label>Code of your radio<input name="code" required maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="7K2M-4QXD-9F3H-T6WB"></label>
+        <p class="small">It is in HopCell's app, under Home Wi-Fi, Neighbours.</p>
+        <label id="link-where" hidden>The radio's address at home<input name="port" maxlength="60" autocomplete="off" spellcheck="false" placeholder="192.168.1.50"></label><button>Connect</button></form>
+      <button type="button" id="link-stop" class="quiet" hidden>Stop using it</button>
+    </div>
     <h2>Lights and plugs at home</h2>
     <p id="smart-none">None yet. YourBook switches them directly, without the maker's cloud.</p>
     <div id="smart-scenes"></div><ul id="smart-list" class="plain orders"></ul>

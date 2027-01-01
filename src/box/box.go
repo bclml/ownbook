@@ -136,6 +136,7 @@ type Box struct {
 	shelf     shelf
 	servers   map[string]*serverState // by folder
 	near      map[string][]nearby     // by friend
+	outsideAt time.Time               // when the internet last worked
 	leaveNear func()
 	lookNow   chan struct{}
 
@@ -303,6 +304,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	})
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.routerLoop(ctx) })
+	b.loops.Go(func() { b.fasterLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
 	b.loops.Go(func() { b.helperLoop(ctx) })
 	b.loops.Go(func() { b.carryLoop(ctx) })

@@ -86,7 +86,7 @@ func (b *Box) askOutside(ctx context.Context) netip.AddrPort {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if answer.IsValid() {
-		b.outside = answer
+		b.outside, b.outsideAt = answer, time.Now()
 	}
 	return b.outside
 }

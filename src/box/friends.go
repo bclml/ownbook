@@ -241,8 +241,10 @@ func (b *Box) connection(c identity.Contact) string {
 	case b.node.Relayed(c.DeviceAddress(boxNumber)):
 		return "helped"
 	}
-	if id, err := c.Fingerprint(); err == nil && b.isNear(id, b.node.At(c)) {
-		return "near"
+	if id, err := c.Fingerprint(); err == nil {
+		if way := b.nearAt(id, b.node.At(c)); way != "" {
+			return way
+		}
 	}
 	return "direct"
 }

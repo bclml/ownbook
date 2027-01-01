@@ -1,12 +1,14 @@
 package box
 
 import (
+	"context"
 	"net"
 	"net/netip"
 	"slices"
 	"strconv"
 	"time"
 
+	"github.com/bclml/yourbook/src/identity"
 	"github.com/bclml/yourbook/src/near"
 )
 
@@ -14,12 +16,16 @@ import (
 
 const (
 	nearLife = 5 * time.Minute // they call every minute
-	maxNear  = 3               // ways to one friend, such as a cable and a radio
+	// A connection over radios is slow. Once the internet or the Wi-Fi is back,
+	// it is made again now and then, and the fastest way answers first.
+	fasterEvery = 10 * time.Minute
+	maxNear     = 3 // ways to one friend, such as a cable and a radio
 )
 
 type nearby struct {
 	at    netip.AddrPort
 	heard time.Time
+	radio bool // through HopCell, see package neighbour
 }
 
 func (b *Box) openNear() {
@@ -32,7 +38,7 @@ func (b *Box) openNear() {
 	if err != nil || err2 != nil || port == 0 {
 		return
 	}
-	b.leaveNear = b.opts.Near.Join(near.Who{ID: me, Port: uint16(port), Friends: b.friendIDs, Found: b.foundNear})
+	b.leaveNear = b.opts.Near.Join(near.Who{ID: me, Port: uint16(port), Friends: b.friendIDs, Found: b.foundNear, OnCall: b.onCall, Helps: b.runningHelper})
 }
 
 func (b *Box) friendIDs() []string {
@@ -46,7 +52,7 @@ func (b *Box) friendIDs() []string {
 }
 
 // foundNear tries a friend's box there too, next to the addresses they gave.
-func (b *Box) foundNear(id string, at netip.AddrPort) {
+func (b *Box) foundNear(id string, at netip.AddrPort, radio bool) {
 	now := time.Now()
 	b.mu.Lock()
 	list, known := b.near[id], false
@@ -59,7 +65,7 @@ func (b *Box) foundNear(id string, at netip.AddrPort) {
 	list = slices.DeleteFunc(list, func(n nearby) bool { return now.Sub(n.heard) > nearLife })
 	changed := len(list) != old
 	if !known {
-		list, changed = append([]nearby{{at, now}}, list...), true
+		list, changed = append([]nearby{{at, now, radio}}, list...), true
 		list = list[:min(len(list), maxNear)]
 	}
 	b.near[id] = list
@@ -81,8 +87,67 @@ func (b *Box) foundNear(id string, at netip.AddrPort) {
 	b.Wake()
 }
 
-// isNear reports whether a friend's box is connected from where it answered on
-// this network. The caller holds the lock.
-func (b *Box) isNear(id string, at netip.AddrPort) bool {
-	return slices.ContainsFunc(b.near[id], func(n nearby) bool { return n.at == netip.AddrPortFrom(at.Addr().Unmap(), at.Port()) })
+// nearAt tells how a friend's box is connected, if it is from where it answered
+// without the internet: near, radio, or empty. The caller holds the lock.
+func (b *Box) nearAt(id string, at netip.AddrPort) string {
+	for _, n := range b.near[id] {
+		if n.at == netip.AddrPortFrom(at.Addr().Unmap(), at.Port()) {
+			if n.radio {
+				return "radio"
+			}
+			return "near"
+		}
+	}
+	return ""
+}
+
+// overRadio lists the friends who are connected over radios now.
+func (b *Box) overRadio() []identity.Contact {
+	out := []identity.Contact{}
+	for _, c := range b.node.Friends() {
+		id, err := c.Fingerprint()
+		b.mu.Lock()
+		if err == nil && len(b.near[id]) > 0 && b.nearAt(id, b.node.At(c)) == "radio" {
+			out = append(out, c)
+		}
+		b.mu.Unlock()
+	}
+	return out
+}
+
+// SlowLink reports that a friend is connected over radios, so a call should use
+// less sound data.
+func (b *Box) SlowLink() bool { return len(b.overRadio()) > 0 }
+
+// fasterLoop moves friends off the radios once there is a better way. It leaves
+// calls alone.
+func (b *Box) fasterLoop(ctx context.Context) {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	tried := map[string]time.Time{}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		if b.onCall() {
+			continue
+		}
+		for _, c := range b.overRadio() {
+			id, err := c.Fingerprint()
+			if err != nil || time.Since(tried[id]) < fasterEvery {
+				continue
+			}
+			b.mu.Lock()
+			better := time.Since(b.outsideAt) < 2*time.Minute ||
+				slices.ContainsFunc(b.near[id], func(n nearby) bool { return !n.radio && time.Since(n.heard) < 2*time.Minute })
+			b.mu.Unlock()
+			if better {
+				tried[id] = time.Now()
+				b.node.Again(c)
+				b.Wake()
+			}
+		}
+	}
 }

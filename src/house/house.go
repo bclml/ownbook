@@ -26,6 +26,7 @@ import (
 	"github.com/bclml/yourbook/src/home"
 	"github.com/bclml/yourbook/src/homelink"
 	"github.com/bclml/yourbook/src/meshcore"
+	"github.com/bclml/yourbook/src/neighbour"
 	"github.com/bclml/yourbook/src/store"
 	"github.com/bclml/yourbook/src/think"
 )
@@ -77,6 +78,7 @@ type House struct {
 	root string
 	opts box.Options
 	mind *think.Mind
+	link *neighbour.Link
 
 	albums   albums.Shelf
 	door     atomic.Pointer[func(net.Conn)]
@@ -122,8 +124,17 @@ func Open(root string, opts box.Options) (*House, error) {
 		return nil, err
 	}
 	h.opts.Air, err = meshcore.Open(filepath.Join(root, "meshcore.json"), opts.Logger)
-	return h, err
+	if err != nil {
+		return nil, err
+	}
+	if h.link, err = neighbour.Open(filepath.Join(root, "neighbours.json"), opts.Near, opts.Logger); err != nil {
+		return nil, errors.Join(err, h.opts.Air.Close())
+	}
+	return h, nil
 }
+
+// Neighbours is the box's link to neighbours over HopCell radios.
+func (h *House) Neighbours() *neighbour.Link { return h.link }
 
 // Air is the box's MeshCore radio.
 func (h *House) Air() *meshcore.Hub {
@@ -340,7 +351,7 @@ func (h *House) Close() error {
 	for _, b := range boxes {
 		errs = append(errs, b.Close())
 	}
-	errs = append(errs, h.albums.Close(), h.opts.Air.Close())
+	errs = append(errs, h.albums.Close(), h.opts.Air.Close(), h.link.Close())
 	return errors.Join(errs...)
 }
 

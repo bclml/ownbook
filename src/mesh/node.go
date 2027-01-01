@@ -235,6 +235,12 @@ func (n *Node) At(c identity.Contact) netip.AddrPort {
 	return netip.AddrPort{}
 }
 
+// Again lets go of the connection to a friend. The next thing that is sent
+// makes it again, over whichever way answers first.
+func (n *Node) Again(c identity.Contact) {
+	n.control.CloseTunnel(c.DeviceAddress(1), false)
+}
+
 // RemoveFriend stops trusting a friend entirely.
 func (n *Node) RemoveFriend(c identity.Contact) error {
 	return n.change(c, func(key string) { delete(n.friends, key) })

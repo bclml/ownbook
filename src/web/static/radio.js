@@ -78,7 +78,7 @@ $("#radio-hello").onclick = (event) => attempt(event.target, async () => { await
 // Connecting the radio, in the Hardware room, for whoever runs the box.
 async function loadRadioSetup() {
   const s = await call("radio-setup", {}).catch(() => null);
-  $("#radio-setup").hidden = !s;
+  $("#radio-setup").hidden = $("#link-setup").hidden = !s;
   if (!s) return;
   const r = s.radio, where = $("#radio-region");
   const use = async (port, region = where.value) => { await call("radio-use", { port, region }); setTimeout(() => loadRadioSetup().catch(() => {}), 2500); await refresh(); await loadRadioSetup(); };
@@ -97,6 +97,25 @@ async function loadRadioSetup() {
   stop.hidden = !r.port;
   stop.onclick = () => attempt(stop, () => use(""));
   $("#radio-wifi").hidden = Boolean(r.port);
-  if (roomNow() === "gear") setTimeout(() => { if (roomNow() === "gear") loadRadioSetup().catch(() => {}); }, r.port && !r.on ? 3000 : 15000);
+  drawLink(s.link);
+  clearTimeout(radioAgain); // or each look would start a round of its own
+  if (roomNow() === "gear") radioAgain = setTimeout(() => { if (roomNow() === "gear") loadRadioSetup().catch(() => {}); }, r.port && !r.on || s.link.set && !s.link.on ? 3000 : 15000);
 }
+let radioAgain;
+
+// Neighbours with a box and a HopCell radio, see src/neighbour.
+const linkWords = ["Waiting. They have to add you too, and their box has to be on", "Connected", "A tower between you doesn't carry this. Its owner can turn it on", "The tower is saving power, or there is an emergency", "Out of reach of your tower"];
+function drawLink(link) {
+  $("#link-now").textContent = !link.set ? "With a HopCell radio on your Wi-Fi, you and your neighbours can call, back up and share without internet."
+    : link.problem ? `${link.problem[0].toUpperCase()}${link.problem.slice(1)}.`
+    : !link.on ? "Connecting…"
+    : !link.tower ? "Your radio works, but it isn't on a tower now."
+    : link.people.length ? "Your radio works. Friends who live there show up by themselves." : "Your radio works. Now add your neighbours in HopCell's app.";
+  $("#link-people").replaceChildren(...link.people.map((p) => el("li", {}, el("span", { className: "name", textContent: p.name }), el("br"), el("span", { className: p.state === 1 ? "linked" : "small", textContent: linkWords[p.state] ?? "" }))));
+  $("#link-form").hidden = link.set && !link.problem;
+  $("#link-where").hidden = !link.problem;
+  $("#link-stop").hidden = !link.set;
+}
+onSubmit("#link-form", async (form, { code, port }) => { await call("radio-link", { code, port }); form.reset(); setTimeout(() => loadRadioSetup().catch(() => {}), 2500); await loadRadioSetup(); });
+$("#link-stop").onclick = (event) => attempt(event.target, async () => { await call("radio-link", {}); await loadRadioSetup(); });
 onSubmit("#radio-wifi form", async (form, { address }) => { await call("radio-use", { port: /:\d/.test(address) ? address.trim() : address.trim() + ":5000", region: $("#radio-region").value }); await loadRadioSetup(); await refresh(); });

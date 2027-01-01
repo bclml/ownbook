@@ -136,7 +136,9 @@ async function enterRoom(group, channel, title, who = "") {
       piece.close();
     };
     sound.createMediaStreamSource(mic).connect(worklet);
-    await call("voice-enter", { group, channel });
+    const { slow } = await call("voice-enter", { group, channel });
+    // Over radios there is a third of the room, and each piece costs extra.
+    if (slow) encoder.configure({ codec: "opus", sampleRate: rate, numberOfChannels: 1, bitrate: 16000, opus: { frameDuration: 60000 } });
     const response = await fetch("/api/voice-hear", { signal: stop.signal });
     if (!response.ok) throw new Error((await response.json()).error);
     inRoom = room;

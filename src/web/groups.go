@@ -12,6 +12,12 @@ import (
 	"github.com/bclml/yourbook/src/voice"
 )
 
+// roomLink tells the page whether to use less sound data, because a friend is
+// connected over radios.
+type roomLink struct {
+	Slow bool `json:"slow"`
+}
+
 type groupRequest struct {
 	Group   string          `json:"group"`
 	Channel string          `json:"channel"`
@@ -53,8 +59,8 @@ func (s *Server) groups(mux *http.ServeMux) {
 	act(s, mux, "call-decline", func(_ context.Context, b *box.Box, in roomName) (none, error) {
 		return none{}, b.Voice().Decline(in.Room)
 	})
-	act(s, mux, "voice-enter", func(_ context.Context, b *box.Box, in groupRequest) (none, error) {
-		return none{}, b.EnterRoom(in.Group, in.Channel)
+	act(s, mux, "voice-enter", func(_ context.Context, b *box.Box, in groupRequest) (roomLink, error) {
+		return roomLink{b.SlowLink()}, b.EnterRoom(in.Group, in.Channel)
 	})
 	act(s, mux, "voice-inside", func(_ context.Context, b *box.Box, in groupRequest) (map[string][]voice.Person, error) {
 		host, err := b.Groups().Host(in.Group)

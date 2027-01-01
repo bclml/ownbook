@@ -18,6 +18,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"log/slog"
+	"maps"
 	"net"
 	"net/netip"
 	"slices"
@@ -49,7 +50,13 @@ type Who struct {
 	ID      string // the fingerprint that only friends know
 	Port    uint16 // where their box listens
 	Friends func() []string
-	Found   func(friend string, at netip.AddrPort)
+	// Found says where a friend is, and whether that is over a radio.
+	Found func(friend string, at netip.AddrPort, radio bool)
+	// OnCall reports that they are talking, and may be nil.
+	OnCall func() bool
+	// Helps is set for someone who connects others over the internet. They stay
+	// off the radios, which must never become a way onto the internet.
+	Helps bool
 }
 
 // Hub calls and listens for everyone on this computer.
@@ -65,6 +72,8 @@ type Hub struct {
 
 	mu     sync.Mutex
 	people []*Who
+	over   map[int]func(Who, []byte) // see Over
+	next   int
 }
 
 // Open starts listening. It calls on every home network if it listens on all of
@@ -77,7 +86,7 @@ func Open(listen netip.AddrPort, log *slog.Logger, extra ...netip.AddrPort) (*Hu
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	h := &Hub{conn: conn, extra: extra, home: listen.Addr().IsUnspecified(), log: log, wake: make(chan struct{}, 1), stop: make(chan struct{})}
+	h := &Hub{conn: conn, extra: extra, home: listen.Addr().IsUnspecified(), log: log, over: map[int]func(Who, []byte){}, wake: make(chan struct{}, 1), stop: make(chan struct{})}
 	h.work.Go(h.listen)
 	h.work.Go(h.call)
 	return h, nil
@@ -115,6 +124,37 @@ func (h *Hub) Call() {
 	}
 }
 
+// People are everyone who joined.
+func (h *Hub) People() []Who {
+	out := []Who{}
+	for _, p := range h.everyone() {
+		out = append(out, *p)
+	}
+	return out
+}
+
+// Over adds another way to friends than a network, such as radios. Each call
+// for a person is given to it, until leave is called. What it hears goes to
+// Heard.
+func (h *Hub) Over(call func(w Who, packet []byte)) (leave func()) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.next++
+	n := h.next
+	h.over[n] = call
+	return func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		delete(h.over, n)
+	}
+}
+
+func (h *Hub) ways() []func(Who, []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return slices.Collect(maps.Values(h.over))
+}
+
 func (h *Hub) everyone() []*Who {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -135,6 +175,9 @@ func (h *Hub) call() {
 				for _, at := range to {
 					h.conn.WriteToUDPAddrPort(packet, at) // one that fails is tried again later
 				}
+				for _, call := range h.ways() {
+					call(*p, packet)
+				}
 			}
 		}
 		select {
@@ -153,20 +196,7 @@ func (h *Hub) networks() []netip.AddrPort {
 	if !h.home {
 		return out
 	}
-	for _, p := range netinfo.Addresses() {
-		a := p.Addr().Unmap()
-		if !a.Is4() || a.IsLoopback() || !netinfo.Private(a) {
-			continue
-		}
-		ip, mask := a.As4(), net.CIDRMask(p.Bits(), 32)
-		for i := range ip {
-			ip[i] |= ^mask[i]
-		}
-		if at := netip.AddrPortFrom(netip.AddrFrom4(ip), Port); !slices.Contains(out, at) {
-			out = append(out, at)
-		}
-	}
-	return out
+	return append(out, netinfo.Everyone(Port)...)
 }
 
 func (h *Hub) listen() {
@@ -190,25 +220,37 @@ func (h *Hub) listen() {
 		}
 		from = netip.AddrPortFrom(from.Addr().Unmap(), from.Port())
 		if netinfo.Private(from.Addr()) {
-			h.heard(buf[:n], from)
+			h.heard(buf[:n], false, func(answer []byte) { h.conn.WriteToUDPAddrPort(answer, from) },
+				func(port uint16) netip.AddrPort { return netip.AddrPortFrom(from.Addr(), port) })
 		}
 	}
 }
 
-func (h *Hub) heard(packet []byte, from netip.AddrPort) {
+// Heard takes a call that came over a radio. An answer goes back the same way,
+// and at gives the address that stands for a port of whoever called.
+func (h *Hub) Heard(packet []byte, answer func([]byte), at func(port uint16) netip.AddrPort) {
+	h.heard(packet, true, answer, at)
+}
+
+func (h *Hub) heard(packet []byte, radio bool, answer func([]byte), at func(port uint16) netip.AddrPort) {
 	kind, port, ok := read(packet)
 	if !ok {
 		return
 	}
 	for _, me := range h.everyone() {
+		if radio && me.Helps {
+			continue
+		}
 		for _, friend := range me.Friends() {
 			if friend == me.ID || !hmac.Equal(proof(friend, packet), packet[size-proofSize:]) {
 				continue
 			}
 			if kind == asking {
-				h.conn.WriteToUDPAddrPort(pack(me, answering), from)
+				answer(pack(me, answering))
 			}
-			me.Found(friend, netip.AddrPortFrom(from.Addr(), port))
+			if to := at(port); to.IsValid() {
+				me.Found(friend, to, radio)
+			}
 		}
 	}
 }

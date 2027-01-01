@@ -73,7 +73,7 @@ func TestCallsForNeighboursTellStrangersNothing(t *testing.T) {
 	defer hub.Close()
 	var found atomic.Int32
 	secret := "the fingerprint of Ana"
-	leave := hub.Join(near.Who{ID: secret, Port: 4747, Friends: func() []string { return []string{"Ben", secret} }, Found: func(string, netip.AddrPort) { found.Add(1) }})
+	leave := hub.Join(near.Who{ID: secret, Port: 4747, Friends: func() []string { return []string{"Ben", secret} }, Found: func(string, netip.AddrPort, bool) { found.Add(1) }})
 	hear := func() []byte {
 		buf := make([]byte, 500)
 		stranger.SetReadDeadline(time.Now().Add(3 * time.Second))
