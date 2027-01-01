@@ -108,6 +108,11 @@ func (b *Box) passOn(from string, g greeting) map[string][]byte {
 			delete(b.notes, label) // replaced below
 		}
 	}
+	for label, asked := range b.wanted {
+		if now.Sub(asked) > noteLife {
+			delete(b.wanted, label)
+		}
+	}
 	kept := 0
 	for label, sealed := range g.Notes {
 		_, taken := b.notes[label]
@@ -119,6 +124,9 @@ func (b *Box) passOn(from string, g greeting) map[string][]byte {
 	}
 	found := map[string][]byte{}
 	for _, label := range g.Wants[:min(len(g.Wants), maxNotes)] {
+		if len(label) == 2*noteLabelBytes {
+			b.wanted[label] = now
+		}
 		if n, ok := b.notes[label]; ok && n.from != from {
 			found[label] = n.sealed
 		}

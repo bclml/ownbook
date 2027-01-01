@@ -21,11 +21,11 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 - **Photos and videos in posts** that friends can look at, but not save or share from Ownbook. The place where they were taken is left out, and deleting a post cuts them off at once
 - **A separate switch per friend** for your feed, photos and messages, which takes effect immediately
 - **Finding friends again through Tor**, if a Tor program is installed
-- **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other
+- **Help from friends:** a box that can be reached from the internet can connect friends who can't reach each other. Invites list two such boxes, taking turns, so new friends can find each other again after their addresses change
 
 **Not proven yet:** connecting two real homes. Two homes that can't be reached from the internet, as on Starlink, connect directly in tests with imitation routers. Two real homes are the next test.
 
-**Planned:** using the box from phones, a Mac version, a relay mesh of friends' boxes, an Android app, accounts for young people, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Planned:** using the box from phones, a Mac version, carrying traffic for friends of friends, an Android app, accounts for young people, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
 
 ## Try it
 
@@ -71,7 +71,7 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `box` | One person's section: ties together friends, backups and the library |
 | `talk` | Posts, photos in posts, chat and mail between boxes |
 | `mesh`, `share` | The encrypted network between friends, and the switches that limit it |
-| `invite`, `netinfo`, `tor` | Becoming friends, and finding each other's address |
+| `invite`, `netinfo`, `board`, `tor` | Becoming friends, and finding each other's address |
 | `backup`, `places` | Encrypted backups, and the usual folders and drives |
 | `library`, `media`, `archive` | One place for all files, previews, and archives from other sites |
 | `homelink`, `linked` | Other computers in the home using the box |

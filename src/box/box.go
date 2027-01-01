@@ -57,7 +57,9 @@ type Box struct {
 	met       map[string]time.Time // last direct contact, by friend
 	searched  map[string]time.Time // last search through Tor, by friend
 	notes     map[string]note
-	busy      bool // a backup or restore is running
+	wanted    map[string]time.Time // labels friends asked for, and when
+	helpers   map[string]*helper   // by friend
+	busy      bool                 // a backup or restore is running
 	imported  *ImportResult
 
 	shelf shelf
@@ -85,11 +87,11 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}
 	b := &Box{
 		opts: opts, home: h, lock: lock, owner: id.Contact(), log: opts.Logger,
-		settings: s, notes: map[string]note{},
+		settings: s, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	b.node, err = mesh.Start(mesh.Options{
-		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger,
+		Identity: id, DeviceNumber: boxNumber, Listen: opts.Listen, Helper: s.Helper, Logger: opts.Logger, Board: b.answerBoard,
 	})
 	if err != nil {
 		return nil, err
@@ -122,6 +124,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	b.findEndpoints(ctx)
 	b.loops.Go(func() { b.addressLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
+	b.loops.Go(func() { b.helperLoop(ctx) })
 	b.loops.Go(func() { b.talkLoop(ctx) })
 	b.loops.Go(func() { b.backupLoop(ctx) })
 	return b, nil

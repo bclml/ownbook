@@ -47,7 +47,7 @@ func (b *Box) card() (invite.Card, error) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return invite.Card{Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper, Onion: b.onion}, nil
+	return invite.Card{Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper, Onion: b.onion, Helpers: b.helpersForFriends()}, nil
 }
 
 // connect applies a saved friend to the running network.
@@ -67,6 +67,7 @@ func (b *Box) Invite(s share.Switches) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	card.Helpers = b.helpersForInvite()
 	code := invite.New(card)
 	if err := b.change(func(st *settings) error {
 		for token, open := range st.Invites {
@@ -132,6 +133,7 @@ func (b *Box) add(c identity.Contact, code invite.Code, s share.Switches, also f
 	}
 	card := code.Card
 	card.Endpoints = netinfo.Clean(card.Endpoints, identity.Overlay)
+	card.Helpers = cleanHelpers(card.Helpers)
 	f := &friend{Card: card, Switches: s.Clone(), Secret: code.Token}
 	if err := b.change(func(st *settings) error {
 		if also != nil {
@@ -296,6 +298,7 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 		if tor.ValidAddress(card.Onion) {
 			f.Card.Onion = card.Onion
 		}
+		f.Card.Helpers = cleanHelpers(card.Helpers)
 		if len(endpoints) > 0 && !slices.Equal(endpoints, f.Card.Endpoints) {
 			f.Card.Endpoints, moved = endpoints, true
 		}
@@ -332,6 +335,7 @@ func (b *Box) nothingNew(id string, endpoints []string, card invite.Card) bool {
 	defer b.mu.Unlock()
 	f, ok := b.settings.Friends[id]
 	return ok && time.Since(f.Seen) < seenEvery && card.Helper == f.Card.Helper &&
+		slices.Equal(cleanHelpers(card.Helpers), f.Card.Helpers) &&
 		(card.Onion == "" || card.Onion == f.Card.Onion) &&
 		(len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints))
 }
@@ -354,6 +358,11 @@ func (b *Box) helloLoop(ctx context.Context) {
 				defer calling.Delete(address)
 				if err := b.greet(ctx, c); err != nil && ctx.Err() == nil {
 					b.log.Debug("could not greet a friend", "error", err)
+					if id, err := c.Fingerprint(); err == nil {
+						if err := b.askHelpers(ctx, id); err != nil && ctx.Err() == nil {
+							b.log.Debug("could not find a friend through helpers", "error", err)
+						}
+					}
 					b.lookFor(ctx, c)
 				}
 			})

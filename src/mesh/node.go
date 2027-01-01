@@ -42,6 +42,9 @@ type Options struct {
 	Via          *Rendezvous
 	Helper       bool // introduce friends to each other and relay for them
 	Logger       *slog.Logger
+	// Board answers requests to the notice board a helper keeps, which can come
+	// from strangers. See package board.
+	Board func(request []byte) []byte
 
 	Advertise          []string // extra host:port endpoints to publish
 	HideLocalAddresses bool     // do not publish this machine's own addresses
@@ -60,6 +63,8 @@ type Node struct {
 	control *nebula.Control
 	service *service.Service
 	conn    *sharedConn
+	stop    chan struct{}
+	closing sync.Once
 }
 
 // Start brings up a node that trusts nobody but its owner.
@@ -71,7 +76,7 @@ func Start(opts Options) (*Node, error) {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	n := &Node{opts: opts, log: log, friends: map[string]friend{}}
+	n := &Node{opts: opts, log: log, friends: map[string]friend{}, stop: make(chan struct{})}
 	if opts.Device != nil {
 		n.device = *opts.Device
 	} else {
@@ -98,6 +103,10 @@ func Start(opts Options) (*Node, error) {
 	if n.conn, err = shareConn(control, opts.Listen); err != nil {
 		control.Stop()
 		return nil, err
+	}
+	if opts.Helper && opts.Board != nil {
+		n.conn.asks = make(chan boardAsk, 64)
+		go n.conn.answerAsks(n.stop, opts.Board)
 	}
 	if n.service, err = service.New(control); err != nil {
 		return nil, fmt.Errorf("start overlay service: %w", err)
@@ -201,6 +210,7 @@ func (n *Node) Dial(ctx context.Context, to netip.Addr, f share.Feature) (net.Co
 
 // Close stops the node and waits for it to finish.
 func (n *Node) Close() error {
+	n.closing.Do(func() { close(n.stop) })
 	err := n.service.Close()
 	return errors.Join(err, n.service.Wait())
 }

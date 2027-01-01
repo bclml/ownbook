@@ -31,6 +31,8 @@ type Card struct {
 	Endpoints []string `json:"endpoints"`
 	Helper    bool     `json:"helper,omitempty"`
 	Onion     string   `json:"onion,omitempty"` // private Tor address, if the box has one
+	// Helpers are addresses of friends' boxes that keep a notice board.
+	Helpers []string `json:"helpers,omitempty"`
 }
 
 // Code is an invite, or the reply to one.

@@ -1,6 +1,7 @@
 package mesh
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/bclml/ownbook/src/board"
 	"github.com/bclml/ownbook/src/netinfo"
 	"github.com/slackhq/nebula"
 	"github.com/slackhq/nebula/udp"
@@ -23,10 +25,23 @@ type sharedConn struct {
 	udp.Conn
 	mu      sync.Mutex
 	waiting map[string]chan netip.AddrPort // by question
+	asks    chan boardAsk                  // nil unless this box keeps a notice board
+}
+
+type boardAsk struct {
+	from   netip.AddrPort
+	packet []byte
 }
 
 func (c *sharedConn) ListenOut(r udp.EncReader, flush func()) error {
 	return c.Conn.ListenOut(func(from netip.AddrPort, packet []byte) {
+		if board.IsPacket(packet) {
+			select {
+			case c.asks <- boardAsk{from, bytes.Clone(packet)}:
+			default: // too busy, or no board here: they will try again
+			}
+			return
+		}
 		// Overlay packets never look like these answers.
 		if !netinfo.IsAnswer(packet) {
 			r(from, packet)
@@ -44,6 +59,21 @@ func (c *sharedConn) ListenOut(r udp.EncReader, flush func()) error {
 			answer <- outside
 		}
 	}, flush)
+}
+
+// answerAsks runs apart from the overlay, so that a flood of requests can't slow
+// down friends.
+func (c *sharedConn) answerAsks(stop <-chan struct{}, answer func([]byte) []byte) {
+	for {
+		select {
+		case <-stop:
+			return
+		case a := <-c.asks:
+			if out := answer(a.packet); out != nil {
+				c.WriteTo(out, a.from)
+			}
+		}
+	}
 }
 
 // Outside asks a service which internet address and port friends see this node
