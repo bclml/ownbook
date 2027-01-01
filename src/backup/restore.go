@@ -13,6 +13,11 @@ import (
 // Restore writes a snapshot's files into a folder. Only names a file or folder
 // to bring back; empty means everything. Existing files are never replaced.
 func (s *Store) Restore(ctx context.Context, snap Snapshot, only, into string) (int, []Problem, error) {
+	return Restore(ctx, s.Get, snap, only, into)
+}
+
+// Restore is the same for pieces that come from anywhere.
+func Restore(ctx context.Context, get func(PieceID) ([]byte, error), snap Snapshot, only, into string) (int, []Problem, error) {
 	if err := os.MkdirAll(into, 0o755); err != nil {
 		return 0, nil, err
 	}
@@ -33,7 +38,7 @@ func (s *Store) Restore(ctx context.Context, snap Snapshot, only, into string) (
 			continue
 		}
 		matched = true
-		if err := s.restoreFile(root, f); err != nil {
+		if err := restoreFile(root, get, f); err != nil {
 			problems = append(problems, Problem{f.Path, err.Error()})
 			continue
 		}
@@ -45,7 +50,7 @@ func (s *Store) Restore(ctx context.Context, snap Snapshot, only, into string) (
 	return restored, problems, nil
 }
 
-func (s *Store) restoreFile(root *os.Root, f File) error {
+func restoreFile(root *os.Root, get func(PieceID) ([]byte, error), f File) error {
 	path, err := filepath.Localize(f.Path)
 	if err != nil {
 		return err
@@ -62,7 +67,7 @@ func (s *Store) restoreFile(root *os.Root, f File) error {
 	if err != nil {
 		return err
 	}
-	err = s.writeContent(out, f)
+	err = writeContent(out, get, f)
 	err = errors.Join(err, out.Close())
 	if err != nil {
 		return errors.Join(err, root.Remove(path)) // never leave half a file
@@ -70,10 +75,10 @@ func (s *Store) restoreFile(root *os.Root, f File) error {
 	return root.Chtimes(path, f.Modified, f.Modified)
 }
 
-func (s *Store) writeContent(out *os.File, f File) error {
+func writeContent(out *os.File, get func(PieceID) ([]byte, error), f File) error {
 	var total int64
 	for _, id := range f.Pieces {
-		data, err := s.get(id)
+		data, err := get(id)
 		if err != nil {
 			return err
 		}

@@ -16,7 +16,9 @@ var fromHome = map[string]bool{}
 
 func init() {
 	for _, name := range strings.Fields(`page setup signin first back signout join-code password
-		backup helper invite join accept switches remove post send`) {
+		whoami versions library library/file library/small snapshot piece computer-pass
+		upload/ready upload/latest upload/piece upload/finish
+		helper invite join accept switches remove post send`) {
 		fromHome["/api/"+name] = true
 	}
 }
@@ -28,8 +30,8 @@ func (s *Server) device(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secure(w.Header())
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
-	s.routes.ServeHTTP(w, s.withPerson(r.WithContext(homelink.Mark(r.Context()))))
+	r.Body = http.MaxBytesReader(w, r.Body, limitFor(r.URL.Path))
+	s.routes.ServeHTTP(w, s.withPerson(r))
 }
 
 type homeStatus struct {
@@ -88,48 +90,6 @@ func (s *Server) athome(mux *http.ServeMux) {
 		if err != nil {
 			return none{}, err
 		}
-		s.use(remote)
-		return none{}, nil
+		return none{}, s.use(remote)
 	})
-}
-
-// use sends the page's requests to the house's box from now on, or back to this
-// computer if there is none.
-func (s *Server) use(remote *homelink.Remote) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.remote, s.proxy = remote, nil
-	if remote != nil {
-		s.proxy = remote.Handler(s.cookie+"-person", func(w http.ResponseWriter, why string) {
-			answer(w, http.StatusBadGateway, map[string]any{"error": why, "away": true})
-		})
-	}
-}
-
-// passOn hands a request to the house's box, if this computer uses one.
-func (s *Server) passOn(w http.ResponseWriter, r *http.Request) bool {
-	s.mu.Lock()
-	remote, proxy := s.remote, s.proxy
-	s.mu.Unlock()
-	if proxy == nil || !strings.HasPrefix(r.URL.Path, "/api/") {
-		return false
-	}
-	if r.URL.Path != "/api/unlink" {
-		proxy.ServeHTTP(w, r)
-		return true
-	}
-	// The same protection as for every other action.
-	http.NewCrossOriginProtection().Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "use POST", http.StatusMethodNotAllowed)
-			return
-		}
-		if err := remote.Forget(); err != nil {
-			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
-			return
-		}
-		s.use(nil)
-		answer(w, http.StatusOK, none{})
-	})).ServeHTTP(w, r)
-	return true
 }

@@ -58,6 +58,9 @@ type Box struct {
 	searched  map[string]time.Time // last search through Tor, by friend
 	notes     map[string]note
 	busy      bool // a backup or restore is running
+	imported  *ImportResult
+
+	shelf shelf
 }
 
 // Start runs the box whose identity is in h.

@@ -1,0 +1,81 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"mime"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/library"
+	"github.com/bclml/ownbook/src/media"
+)
+
+type importRequest struct {
+	Paths []string `json:"paths"`
+}
+
+// library adds everything about photos, videos, documents and archives.
+func (s *Server) library(mux *http.ServeMux) {
+	read := func(path string, do func(*box.Box, http.ResponseWriter, *http.Request) error) {
+		mux.HandleFunc("GET /api/"+path, func(w http.ResponseWriter, r *http.Request) {
+			b, err := s.house.Box(signedIn(r.Context()))
+			if err == nil {
+				err = do(b, w, r)
+			}
+			if err != nil {
+				answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			}
+		})
+	}
+	read("library", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		l, err := b.Library()
+		if err != nil {
+			return err
+		}
+		q := r.URL.Query()
+		skip, _ := strconv.Atoi(q.Get("skip"))
+		limit, _ := strconv.Atoi(q.Get("limit"))
+		answer(w, http.StatusOK, l.Find(library.Query{
+			Kind: q.Get("kind"), Album: q.Get("album"), From: q.Get("from"), Words: q.Get("words"), Skip: skip, Limit: limit,
+		}))
+		return nil
+	})
+	read("library/small", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		data, err := b.SmallPicture(r.URL.Query().Get("id"))
+		if err != nil {
+			return err
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, err = w.Write(data)
+		return ignore(err)
+	})
+	read("library/file", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
+		item, content, err := b.OpenItem(r.URL.Query().Get("id"))
+		if err != nil {
+			return err
+		}
+		// Only types that can't run anything are shown inside the page.
+		how, kind := "inline", media.ShownAs(item.File().Path)
+		if kind == "" || r.URL.Query().Has("save") {
+			how = "attachment"
+		}
+		if kind == "" {
+			kind = "application/octet-stream"
+		}
+		w.Header().Set("Content-Type", kind)
+		w.Header().Set("Content-Disposition", mime.FormatMediaType(how, map[string]string{"filename": item.Name}))
+		http.ServeContent(w, r, "", time.Time{}, content)
+		return nil
+	})
+	act(s, mux, "import", func(_ context.Context, b *box.Box, in importRequest) (none, error) {
+		return none{}, b.StartImport(s.ctx, in.Paths, func(do func()) { s.tasks.Go(do) })
+	})
+}
+
+// ignore drops errors from browsers that stopped listening.
+func ignore(error) error { return nil }
+
+var errNotSignedIn = errors.New("sign in first")

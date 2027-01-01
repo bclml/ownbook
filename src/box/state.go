@@ -17,8 +17,9 @@ type settings struct {
 	Backup  BackupPlan            `json:"backup"`
 	Last    BackupResult          `json:"last"`
 	Helper  bool                  `json:"helper"`
-	Friends map[string]*friend    `json:"friends"` // by fingerprint
-	Invites map[string]openInvite `json:"invites"` // by token
+	Friends map[string]*friend    `json:"friends"`          // by fingerprint
+	Invites map[string]openInvite `json:"invites"`          // by token
+	Passes  map[string]string     `json:"passes,omitempty"` // hashes, by linked computer
 }
 
 // BackupPlan says what to back up, where to, and how often.

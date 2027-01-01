@@ -1,6 +1,7 @@
 package box
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/bclml/ownbook/src/backup"
 	"github.com/bclml/ownbook/src/home"
+	"github.com/bclml/ownbook/src/library"
 )
 
 const (
@@ -20,13 +22,14 @@ const (
 
 // Status is everything the owner's page shows about the box itself.
 type Status struct {
-	Name          string       `json:"name"`
-	Plan          BackupPlan   `json:"plan"`
-	Last          BackupResult `json:"last"`
-	Busy          bool         `json:"busy"`
-	Helper        bool         `json:"helper"`
-	HelperPending bool         `json:"helperPending"` // takes effect after a restart
-	Endpoints     []string     `json:"endpoints"`
+	Name          string        `json:"name"`
+	Plan          BackupPlan    `json:"plan"`
+	Last          BackupResult  `json:"last"`
+	Busy          bool          `json:"busy"`
+	Helper        bool          `json:"helper"`
+	HelperPending bool          `json:"helperPending"` // takes effect after a restart
+	Endpoints     []string      `json:"endpoints"`
+	Imported      *ImportResult `json:"imported,omitempty"` // since the last start
 }
 
 // Status describes the box now.
@@ -38,7 +41,7 @@ func (b *Box) Status() Status {
 	return Status{
 		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
-		Endpoints: slices.Clone(b.endpoints),
+		Endpoints: slices.Clone(b.endpoints), Imported: b.imported,
 	}
 }
 
@@ -47,24 +50,33 @@ func (b *Box) SetHelper(on bool) error {
 	return b.change(func(s *settings) error { s.Helper = on; return nil })
 }
 
-// SetPlan checks and saves what to back up.
-func (b *Box) SetPlan(p BackupPlan) error {
-	if p.Hours < 0 || p.Hours > maxHours {
-		return fmt.Errorf("the schedule must be 0 to %d hours", maxHours)
+// CheckFolders checks what to back up and how often.
+func CheckFolders(folders []string, hours int) ([]string, error) {
+	if hours < 0 || hours > maxHours {
+		return nil, fmt.Errorf("the schedule must be 0 to %d hours", maxHours)
 	}
 	clean := []string{}
-	for _, folder := range p.Folders {
+	for _, folder := range folders {
 		if !filepath.IsAbs(folder) {
-			return fmt.Errorf("%q must be a full path", folder)
+			return nil, fmt.Errorf("%q must be a full path", folder)
 		}
 		if info, err := os.Stat(folder); err != nil || !info.IsDir() {
-			return fmt.Errorf("%q is not a folder on this computer", folder)
+			return nil, fmt.Errorf("%q is not a folder on this computer", folder)
 		}
 		if folder = filepath.Clean(folder); !slices.Contains(clean, folder) {
 			clean = append(clean, folder)
 		}
 	}
-	p.Folders = clean
+	return clean, nil
+}
+
+// SetPlan checks and saves what to back up.
+func (b *Box) SetPlan(p BackupPlan) error {
+	folders, err := CheckFolders(p.Folders, p.Hours)
+	if err != nil {
+		return err
+	}
+	p.Folders = folders
 	if !filepath.IsAbs(p.Store) {
 		return errors.New("the backup drive folder must be a full path")
 	}
@@ -194,6 +206,7 @@ func (b *Box) updateSecond(ctx context.Context, from *backup.Store, dir string, 
 type Version struct {
 	ID     string    `json:"id"`
 	Source string    `json:"source"`
+	From   string    `json:"from"` // a computer or a site
 	Time   time.Time `json:"time"`
 	Files  int       `json:"files"`
 }
@@ -210,7 +223,7 @@ func (b *Box) Versions() ([]Version, error) {
 	}
 	out := []Version{}
 	for _, s := range slices.Backward(snaps) {
-		out = append(out, Version{s.ID, s.Source, s.Time, len(s.Files)})
+		out = append(out, Version{s.ID, s.Source, cmp.Or(s.Import, s.Computer, library.HomeName), s.Time, len(s.Files)})
 	}
 	if len(problems) > 0 {
 		return out, fmt.Errorf("%d backup(s) could not be read; run a check", len(problems))

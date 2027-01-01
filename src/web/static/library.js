@@ -1,0 +1,175 @@
+"use strict";
+// The library shows everything together: photos, videos and documents from every
+// computer and every imported archive.
+const kindNames = { "": "All", photo: "Photos", video: "Videos", document: "Documents", music: "Music", other: "Other files" };
+const pageSize = 120;
+let shelf = { kind: "", words: "", album: "", from: "", items: [], total: 0 };
+let shelfAsked = 0;
+
+const fileAddress = (item, save) => `/api/library/file?id=${encodeURIComponent(item.id)}${save ? "&save" : ""}`;
+const sizeText = (n) => n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(1)} GB`;
+
+// loadShelf asks for the first page, or for more of the same.
+async function loadShelf(more = false) {
+  const asked = ++shelfAsked;
+  const { kind, words, album, from } = shelf;
+  const query = new URLSearchParams({ kind, words, album, from, limit: pageSize, skip: more ? shelf.items.length : 0 });
+  const found = await call("library?" + query);
+  if (asked !== shelfAsked) return; // something else was chosen meanwhile
+  shelf.items = more ? [...shelf.items, ...found.items] : found.items;
+  shelf.total = found.total;
+  drawShelfChoices(found);
+  drawShelf(more ? found.items : null);
+}
+
+function drawShelfChoices(found) {
+  const shownKinds = Object.entries(kindNames).filter(([kind]) => !kind || found.counts[kind] || kind === shelf.kind);
+  $("#shelf-kinds").replaceChildren(...shownKinds.map(([kind, text]) =>
+    el("label", {}, el("input", { type: "radio", name: "kind", value: kind, checked: kind === shelf.kind }), text)));
+  const fill = (select, all, names, chosen) => {
+    select.replaceChildren(el("option", { value: "", textContent: all }), ...names.map((n) => el("option", { value: n, textContent: n })));
+    select.value = chosen;
+    select.hidden = names.length < 2 && !chosen && select.id === "shelf-from" || names.length === 0;
+  };
+  fill($("#shelf-album"), "All albums", found.albums, shelf.album);
+  fill($("#shelf-from"), "From everywhere", found.from, shelf.from);
+  const empty = !Object.keys(found.counts).length;
+  $("#shelf-find").hidden = $("#shelf-kinds").hidden = empty;
+  const none = $("#shelf-empty");
+  none.hidden = found.total > 0;
+  none.textContent = empty ? "Nothing here yet. Back up a folder, or bring in an archive below." : "Nothing matches.";
+}
+
+const monthOf = (item) => new Date(item.date).toLocaleDateString([], { month: "long", year: "numeric" });
+
+// drawShelf shows items under a heading for each month. Only new ones are added
+// when there are more, so the place on the page is kept.
+function drawShelf(added) {
+  const root = $("#shelf");
+  if (!added) root.replaceChildren();
+  for (const item of added ?? shelf.items) {
+    const month = monthOf(item);
+    let group = root.lastElementChild;
+    if (group?.dataset.month !== month) {
+      group = el("section", {}, el("h2", { textContent: month }), el("div", { className: "tiles" }));
+      group.dataset.month = month;
+      root.append(group);
+    }
+    group.lastElementChild.append(tile(item));
+  }
+  $("#shelf-more").hidden = shelf.items.length >= shelf.total;
+}
+
+function tile(item) {
+  const button = el("button", { type: "button", className: "tile", title: item.name });
+  const plain = () => button.replaceChildren(icon(item.kind), el("span", { textContent: item.name }));
+  if (item.kind === "photo") {
+    const image = el("img", { loading: "lazy", alt: item.description || item.name, src: "/api/library/small?id=" + encodeURIComponent(item.id) });
+    image.onerror = plain;
+    button.append(image);
+  } else {
+    plain();
+  }
+  button.onclick = () => openItem(item);
+  return button;
+}
+
+let openedItem = null;
+function openItem(item) {
+  openedItem = item;
+  const stage = $("#viewer-stage");
+  const plain = () => stage.replaceChildren(icon(item.kind), el("p", { textContent: "This can't be shown here. Save it to open it." }));
+  if (item.kind === "photo") {
+    const image = el("img", { alt: item.description || item.name, src: fileAddress(item) });
+    image.onerror = plain;
+    stage.replaceChildren(image);
+  } else if (item.kind === "video" || item.kind === "music") {
+    const player = el(item.kind === "video" ? "video" : "audio", { controls: true, autoplay: true, src: fileAddress(item) });
+    player.onerror = plain;
+    stage.replaceChildren(player);
+  } else {
+    plain();
+  }
+  $("#viewer-name").textContent = item.name;
+  $("#viewer-about").textContent = item.description ?? "";
+  const facts = [new Date(item.date).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), sizeText(item.size), "from " + item.from.join(", ")];
+  if (item.albums?.length) facts.push("in " + item.albums.join(", "));
+  $("#viewer-facts").textContent = facts.join(" · ");
+  $("#viewer-save").href = fileAddress(item, true);
+  const at = shelf.items.indexOf(item);
+  $("#viewer-back").disabled = at <= 0;
+  $("#viewer-next").disabled = at < 0 || at >= shelf.items.length - 1;
+  if (!$("#viewer").open) $("#viewer").showModal();
+}
+function turn(by) {
+  const next = shelf.items[shelf.items.indexOf(openedItem) + by];
+  if (next) openItem(next);
+}
+$("#viewer-back").onclick = () => turn(-1);
+$("#viewer-next").onclick = () => turn(1);
+$("#viewer-close").onclick = () => $("#viewer").close();
+$("#viewer").onclose = () => $("#viewer-stage").replaceChildren(); // stops a video
+$("#viewer").onkeydown = (event) => {
+  if (event.target.matches("video, audio")) return;
+  if (event.key === "ArrowLeft") turn(-1);
+  if (event.key === "ArrowRight") turn(1);
+};
+
+const narrow = (change) => { Object.assign(shelf, change); attempt(null, () => loadShelf()); };
+$("#shelf-kinds").onchange = (event) => narrow({ kind: event.target.value });
+$("#shelf-album").onchange = (event) => narrow({ album: event.target.value });
+$("#shelf-from").onchange = (event) => narrow({ from: event.target.value });
+let typing;
+$("#shelf-words").oninput = (event) => {
+  clearTimeout(typing);
+  typing = setTimeout(() => narrow({ words: event.target.value.trim() }), 250);
+};
+$("#shelf-more").onclick = (event) => attempt(event.target, () => loadShelf(true));
+
+// Bringing in archives.
+function drawArchives() {
+  const list = places.archives ?? [];
+  $("#archives").replaceChildren(...list.map((a) => {
+    const size = sizeText(a.size) + (a.paths.length > 1 ? ` in ${a.paths.length} parts` : "");
+    const button = el("button", { type: "button", title: a.name }, icon("archive"), a.site || a.name, el("small", { textContent: a.site ? `${size}, ${new Date(a.time).toLocaleDateString()}` : size }));
+    button.onclick = () => bringIn(button, a.paths);
+    return button;
+  }));
+  $("#archives-none").hidden = list.length > 0;
+}
+const bringIn = (button, paths) => attempt(button, async () => {
+  await call("import", { paths });
+  shown = "";
+  await refresh();
+});
+onSubmit("#import-path", async (form, { path }) => {
+  await call("import", { paths: [path.trim().replace(/^"|"$/g, "")] });
+  form.reset();
+  shown = "";
+  await refresh();
+});
+$("#archives-again").onclick = (event) => attempt(event.target, async () => {
+  places = await call("places?name=" + encodeURIComponent(page.status.name));
+  drawArchives();
+});
+
+function drawImport() {
+  const { busy, imported } = backupState();
+  const out = $("#import-result");
+  for (const button of document.querySelectorAll("#archives button, #import-path button")) button.disabled = busy;
+  if (busy) {
+    out.textContent = "Working… You can keep using Ownbook.";
+    $("#import-problems").replaceChildren();
+    return;
+  }
+  if (!imported) return void (out.textContent = "");
+  if (imported.error) {
+    out.textContent = "The import failed: " + imported.error;
+  } else {
+    const counts = Object.entries(kindNames).filter(([k]) => imported.counts?.[k]).map(([k, name]) => `${imported.counts[k]} ${imported.counts[k] === 1 && k !== "music" ? name.toLowerCase().replace(/s$/, "") : name.toLowerCase()}`);
+    const old = imported.files - imported.new;
+    out.textContent = `Brought in from ${imported.site}: ${counts.join(", ") || "no files to show"}.` + (old ? ` You already had ${old === 1 ? "1 of them" : old + " of them"}.` : "");
+  }
+  const more = imported.more ? [`and ${imported.more} more`] : [];
+  $("#import-problems").replaceChildren(...[...imported.problems ?? [], ...more].map((p) => el("li", { textContent: p })));
+}

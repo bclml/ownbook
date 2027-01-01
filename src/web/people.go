@@ -9,7 +9,6 @@ import (
 
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/homelink"
-	"github.com/bclml/ownbook/src/places"
 )
 
 // personKey finds who is signed in from a request's context.
@@ -87,11 +86,7 @@ func (s *Server) people(mux *http.ServeMux) {
 		}
 		return nil
 	}
-	mux.HandleFunc("GET /api/places", func(w http.ResponseWriter, r *http.Request) {
-		answer(w, http.StatusOK, map[string]any{
-			"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")),
-		})
-	})
+	mux.HandleFunc("GET /api/places", s.places)
 	handle(mux, "setup", func(w http.ResponseWriter, r *http.Request, in entry) (entered, error) {
 		if homelink.Marked(r.Context()) {
 			if len(s.house.People()) == 0 {

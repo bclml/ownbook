@@ -13,7 +13,9 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 - **Backup:** encrypted, scheduled, with every earlier version kept and a second copy on another drive
 - **Recovery:** any one copy of your backup plus a code on paper brings everything back
 - **Several people on one box:** everyone has their own section, locked with their own password, and can move out with all of it
-- **Your other computers at home** can use the same box over an encrypted connection
+- **Your other computers at home** can use the same box over an encrypted connection, and back up their files to it
+- **Library:** photos, videos, music and documents from all your computers in one place, sorted by date, with search and albums
+- **Bring in your archives** from Google, Facebook, Instagram, TikTok and X. Dates, descriptions and albums are put back, and duplicates are kept once
 - **Friends:** add each other by swapping two codes, with no account and no central server
 - **Feed, messages, group chats and mail** between friends' boxes
 - **A separate switch per friend** for your feed and messages, which takes effect immediately
@@ -22,7 +24,7 @@ Ownbook is one program that turns an ordinary Windows or Linux computer into you
 
 **Not proven yet:** connecting two real homes. Two homes that can't be reached from the internet, as on Starlink, connect directly in tests with imitation routers. Two real homes are the next test.
 
-**Planned:** backing up files from your other computers, using the box from phones, a Mac version, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
+**Planned:** using the box from phones, a Mac version, a relay mesh of friends' boxes, photos and an Android app, voice calls, and creator channels with subscriptions. See the [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap).
 
 ## Try it
 

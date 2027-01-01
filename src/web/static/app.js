@@ -1,5 +1,5 @@
 "use strict";
-const rooms = { news: "Feed", chat: "Chats", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", letters: "Mail", friends: "Friends", safe: "Backup", house: "Settings" };
 let page = { ready: false, people: [] };
 let shown = "";
 let places = null; // folders and drives on this computer
@@ -10,6 +10,7 @@ async function refresh() {
   let next;
   try {
     next = await call("page");
+    if (next.ready && next.remote) next.here = await call("here");
   } catch (error) {
     if (!error.away) throw error;
     page = { ready: false, people: [], remote: true };
@@ -33,7 +34,7 @@ async function refresh() {
   if (entering) {
     openChat = null;
     try {
-      places = page.remote ? { folders: [], drives: [] } : await call("places?name=" + encodeURIComponent(page.status.name));
+      places = await call("places?name=" + encodeURIComponent(page.status.name));
     } catch (error) {
       shown = ""; // try again next time
       throw error;
@@ -42,7 +43,13 @@ async function refresh() {
     $("#start").hidden = true;
     $("#app").hidden = false;
   }
-  if (entering || (before.status?.busy && !page.status.busy)) loadVersions();
+  const was = before.ready ? backupState(before) : {};
+  if (entering) drawArchives();
+  if (entering || was.busy && !backupState().busy || was.last?.finished !== backupState().last.finished) {
+    loadVersions();
+    attempt(null, () => loadShelf());
+  }
+  drawImport();
   drawSafe();
   drawNews();
   drawChats();
@@ -89,13 +96,23 @@ function show(moved = true) {
   if (moved) scrollTo(0, 0);
 }
 
+// backupState is about the computer in front of the person: the box itself, or
+// another computer that sends its files to the box.
+const backupState = (p = page) => p.here ?? p.status;
+
 // safety sums up the backup in one short sentence.
 function safety() {
-  const { last, plan, busy } = page.status;
-  if (busy) return { mood: "busy", text: "Backing up…" };
-  if (page.remote || !plan.folders?.length && !neverHappened(last.finished) && !last.problems?.length) {
-    const text = neverHappened(last.finished) ? "Not backed up yet." : "Your friends and messages are backed up.";
-    return { mood: page.remote && text.startsWith("Your") && !last.problems?.length ? "good" : "", text: page.remote ? text : text + " Choose folders to back up your files too." };
+  const { last, plan, busy, waiting } = backupState();
+  if (busy) return { mood: "busy", text: "Working…" };
+  if (page.remote) {
+    if (!plan.folders?.length) return { mood: "worried", text: "Choose folders on this computer to back up to your household's box." };
+    if (waiting) return { mood: "worried", text: "Waiting to back up: " + waiting };
+    if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for the first backup of this computer." };
+    if (last.problems?.length) return { mood: "worried", text: "The last backup had problems." };
+    return { mood: "good", text: "This computer is backed up to your household's box." };
+  }
+  if (!plan.folders?.length && !neverHappened(last.finished) && !last.problems?.length) {
+    return { mood: "", text: "Your friends and messages are backed up. Choose folders to back up your files too." };
   }
   if (!plan.folders?.length) return { mood: "worried", text: "Nothing is backed up yet. Choose some folders." };
   if (neverHappened(last.finished)) return { mood: "worried", text: "Ready for your first backup." };
@@ -109,7 +126,7 @@ const startsWith = (path, root) => path.toLowerCase().startsWith(root.toLowerCas
 const driveOf = (path) => places.drives.filter((d) => startsWith(path, d.path)).sort((a, b) => b.path.length - a.path.length)[0];
 
 function drawSafe() {
-  const { last, plan, busy } = page.status;
+  const { last, plan, busy } = backupState();
   const detail = $("#safe-detail");
   detail.replaceChildren(safety().text);
   if (!busy && !neverHappened(last.finished)) detail.append(" Last backup: ", when(last.finished), `, ${countFiles(last.files)}.`);
@@ -142,7 +159,7 @@ function drawSafe() {
 // changePlan saves straight away, so there is no Save button to forget.
 function changePlan(change) {
   return attempt(null, async () => {
-    const { store, second, folders, hours } = page.status.plan;
+    const { store, second, folders, hours } = backupState().plan;
     const plan = { store, second, folders: folders ?? [], hours, ...change };
     // The first folder turns on a daily backup; "Manual" turns it off.
     if (!folders?.length && plan.folders.length && !picked.has("hours")) plan.hours = hours || 24;
@@ -159,12 +176,12 @@ $("#folders").onchange = () => changePlan({ folders: ticked($("#folders")) });
 $("#seconds").onchange = (event) => changePlan({ second: event.target.value });
 $("#often").onchange = (event) => { picked.add("hours"); changePlan({ hours: Number(event.target.value) }); };
 onSubmit("#add-folder", async (form, { path }) => {
-  await changePlan({ folders: [...page.status.plan.folders ?? [], path.trim()] });
+  await changePlan({ folders: [...backupState().plan.folders ?? [], path.trim()] });
   form.reset();
 });
 $("#safe-now").onclick = (event) => attempt(event.target, async () => {
   await call("backup", {});
-  page.status.busy = true;
+  backupState().busy = true;
   drawSafe();
   show(false);
   await new Promise((done) => setTimeout(done, 700));
@@ -174,12 +191,11 @@ $("#safe-now").onclick = (event) => attempt(event.target, async () => {
 });
 
 async function loadVersions() {
-  if (page.remote) return;
   const select = $("#restore-id");
   try {
     const { versions, warning } = await call("versions");
     select.replaceChildren(...versions.map((v) => el("option", {
-      value: v.id, textContent: `${new Date(v.time).toLocaleString()}, ${v.source}, ${countFiles(v.files)}`,
+      value: v.id, textContent: `${new Date(v.time).toLocaleString()}, ${v.from}: ${v.source}, ${countFiles(v.files)}`,
     })));
     if (warning) notice(warning);
   } catch (error) {

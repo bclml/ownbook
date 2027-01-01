@@ -1,0 +1,374 @@
+// Package linked backs up the files of a computer that uses the house's box.
+// The box encrypts and keeps them in the person's own section.
+package linked
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/bclml/ownbook/src/archive"
+	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/store"
+)
+
+const (
+	plansFile   = "backup-to-box.json"
+	PassHeader  = "Ownbook-Pass" // "person:pass"
+	maxProblems = 100
+	retry       = 5 * time.Minute
+)
+
+// Plan is what one person backs up from this computer.
+type Plan struct {
+	Folders []string         `json:"folders"`
+	Hours   int              `json:"hours"`
+	Last    box.BackupResult `json:"last"`
+	Pass    string           `json:"pass,omitempty"`
+}
+
+// Status is a plan as shown on the page.
+type Status struct {
+	Plan     box.BackupPlan    `json:"plan"`
+	Last     box.BackupResult  `json:"last"`
+	Busy     bool              `json:"busy"`
+	Waiting  string            `json:"waiting,omitempty"` // why the last try did not start
+	Imported *box.ImportResult `json:"imported,omitempty"`
+}
+
+// Agent runs the backups of everyone who uses this computer.
+type Agent struct {
+	dir    string
+	remote *homelink.Remote
+	stop   context.CancelFunc
+	ctx    context.Context
+	tasks  sync.WaitGroup
+	one    sync.Mutex // one backup or import at a time
+
+	mu       sync.Mutex
+	plans    map[string]*Plan // by person
+	busy     map[string]bool
+	tried    map[string]time.Time
+	waiting  map[string]string
+	imported map[string]*box.ImportResult
+}
+
+// Start loads the plans and begins backing up when they are due.
+func Start(dir string, remote *homelink.Remote) (*Agent, error) {
+	a := &Agent{
+		dir: dir, remote: remote, plans: map[string]*Plan{}, busy: map[string]bool{}, tried: map[string]time.Time{},
+		waiting: map[string]string{}, imported: map[string]*box.ImportResult{},
+	}
+	data, err := os.ReadFile(filepath.Join(dir, plansFile))
+	if err == nil {
+		err = json.Unmarshal(data, &a.plans)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("read this computer's backup plan: %w", err)
+	}
+	a.ctx, a.stop = context.WithCancel(context.Background())
+	a.tasks.Go(a.loop)
+	return a, nil
+}
+
+// Close stops and waits. An unfinished backup continues the next time.
+func (a *Agent) Close() {
+	a.stop()
+	a.tasks.Wait()
+}
+
+// Forget removes the plans, when this computer stops using the box.
+func (a *Agent) Forget() error {
+	a.Close()
+	err := os.Remove(filepath.Join(a.dir, plansFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+func (a *Agent) loop() {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		for _, person := range a.due() {
+			a.backUp(person)
+		}
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+func (a *Agent) due() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := []string{}
+	for person, p := range a.plans {
+		if p.Hours > 0 && len(p.Folders) > 0 && time.Since(p.Last.Started) >= time.Duration(p.Hours)*time.Hour && time.Since(a.tried[person]) >= retry {
+			out = append(out, person)
+		}
+	}
+	return out
+}
+
+// Status describes a person's backup from this computer.
+func (a *Agent) Status(person string) Status {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s := Status{Plan: box.BackupPlan{Folders: []string{}}, Busy: a.busy[person], Waiting: a.waiting[person], Imported: a.imported[person]}
+	if p := a.plans[person]; p != nil {
+		s.Plan.Folders, s.Plan.Hours, s.Last = append(s.Plan.Folders, p.Folders...), p.Hours, p.Last
+		s.Last.Problems = slices.Clone(p.Last.Problems)
+	}
+	return s
+}
+
+func (a *Agent) change(person string, edit func(*Plan)) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	next := Plan{}
+	if old := a.plans[person]; old != nil {
+		next = *old
+	}
+	edit(&next)
+	all := map[string]*Plan{}
+	for id, p := range a.plans {
+		all[id] = p
+	}
+	all[person] = &next
+	data, err := json.Marshal(all)
+	if err != nil {
+		return err
+	}
+	if err := store.Replace(filepath.Join(a.dir, plansFile), data); err != nil {
+		return err
+	}
+	a.plans = all
+	return nil
+}
+
+// SetPlan saves what to back up. Session is the person's sign-in.
+func (a *Agent) SetPlan(ctx context.Context, person string, session http.Header, in box.BackupPlan) error {
+	folders, err := box.CheckFolders(in.Folders, in.Hours)
+	if err != nil {
+		return err
+	}
+	if err := a.ready(ctx, person, session); err != nil {
+		return err
+	}
+	return a.change(person, func(p *Plan) { p.Folders, p.Hours = folders, in.Hours })
+}
+
+// ready makes sure this computer has a pass to add to the person's backups.
+func (a *Agent) ready(ctx context.Context, person string, session http.Header) error {
+	a.mu.Lock()
+	p := a.plans[person]
+	a.mu.Unlock()
+	if p != nil && p.Pass != "" {
+		// It may have been replaced, such as after moving to another box.
+		if a.remote.Call(ctx, "upload/ready", a.pass(person), nil, nil) == nil {
+			return nil
+		}
+	}
+	var made struct{ Pass string }
+	if err := a.remote.Call(ctx, "computer-pass", session, struct{}{}, &made); err != nil {
+		return err
+	}
+	return a.change(person, func(p *Plan) { p.Pass = made.Pass })
+}
+
+func (a *Agent) pass(person string) http.Header {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	h := http.Header{}
+	if p := a.plans[person]; p != nil {
+		h.Set(PassHeader, person+":"+p.Pass)
+	}
+	return h
+}
+
+var errBusy = errors.New("a backup or import is already running")
+
+// begin runs something in the background for a person, one at a time.
+func (a *Agent) begin(person string, do func()) error {
+	if !a.one.TryLock() {
+		return errBusy
+	}
+	a.mark(person, true)
+	a.tasks.Go(func() {
+		defer a.one.Unlock()
+		defer a.mark(person, false)
+		do()
+	})
+	return nil
+}
+
+func (a *Agent) mark(person string, busy bool) {
+	a.mu.Lock()
+	a.busy[person] = busy
+	a.mu.Unlock()
+}
+
+// BackUp starts a backup now.
+func (a *Agent) BackUp(person string) error {
+	if len(a.Status(person).Plan.Folders) == 0 {
+		return errors.New("choose at least one folder first")
+	}
+	return a.begin(person, func() { a.run(person) })
+}
+
+func (a *Agent) backUp(person string) {
+	if !a.one.TryLock() {
+		return
+	}
+	defer a.one.Unlock()
+	a.mark(person, true)
+	defer a.mark(person, false)
+	a.run(person)
+}
+
+func (a *Agent) run(person string) {
+	folders := a.Status(person).Plan.Folders
+	err := a.remote.Call(a.ctx, "upload/ready", a.pass(person), nil, nil)
+	a.mu.Lock()
+	a.tried[person], a.waiting[person] = time.Now(), ""
+	if err != nil {
+		a.waiting[person] = err.Error()
+	}
+	a.mu.Unlock()
+	if err != nil {
+		return // the last result still stands
+	}
+	result := box.BackupResult{Started: time.Now().UTC(), Problems: []string{}}
+	note := func(format string, args ...any) {
+		if len(result.Problems) < maxProblems {
+			result.Problems = append(result.Problems, fmt.Sprintf(format, args...))
+		}
+	}
+	for _, folder := range folders {
+		snap, err := a.folder(person, folder)
+		if a.ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			note("%s: %v", folder, err)
+			continue
+		}
+		result.Files += len(snap.Files)
+		for _, p := range snap.Problems {
+			note("%s: %s", filepath.Join(folder, filepath.FromSlash(p.Path)), p.Reason)
+		}
+	}
+	result.Finished = time.Now().UTC()
+	if err := a.change(person, func(p *Plan) { p.Last = result }); err != nil {
+		a.mu.Lock()
+		a.waiting[person] = err.Error()
+		a.mu.Unlock()
+	}
+}
+
+func (a *Agent) folder(person, folder string) (backup.Snapshot, error) {
+	pass := a.pass(person)
+	real, err := filepath.EvalSymlinks(folder) // as a scan names it
+	if err != nil {
+		return backup.Snapshot{}, err
+	}
+	var previous []backup.File
+	if err := a.remote.Call(a.ctx, "upload/latest", pass, map[string]string{"source": real}, &previous); err != nil {
+		return backup.Snapshot{}, err
+	}
+	snap, err := backup.Scan(a.ctx, folder, previous, a.pieces(pass, previous))
+	if err != nil {
+		return backup.Snapshot{}, err
+	}
+	return snap, a.remote.Call(a.ctx, "upload/finish", pass, snap, nil)
+}
+
+// Import reads an archive on this computer into the person's library.
+func (a *Agent) Import(ctx context.Context, person string, session http.Header, paths []string) error {
+	if len(paths) == 0 {
+		return errors.New("choose an archive first")
+	}
+	if err := a.ready(ctx, person, session); err != nil {
+		return err
+	}
+	return a.begin(person, func() {
+		pass := a.pass(person)
+		snap, report, err := archive.Read(a.ctx, paths, a.pieces(pass, nil))
+		if err == nil {
+			err = a.remote.Call(a.ctx, "upload/finish", pass, snap, nil)
+		}
+		result := &box.ImportResult{Report: report}
+		if err != nil {
+			result.Error = err.Error()
+		}
+		a.mu.Lock()
+		a.imported[person] = result
+		a.mu.Unlock()
+	})
+}
+
+// Restore brings files from the box to this computer.
+func (a *Agent) Restore(ctx context.Context, session http.Header, id, path, into string) (int, []string, error) {
+	if !filepath.IsAbs(into) {
+		return 0, nil, errors.New("choose a full path to restore into")
+	}
+	var snap backup.Snapshot
+	if err := a.remote.Call(ctx, "snapshot", session, map[string]string{"id": id}, &snap); err != nil {
+		return 0, nil, err
+	}
+	n, problems, err := backup.Restore(ctx, func(piece backup.PieceID) ([]byte, error) {
+		var data []byte
+		err := a.remote.Call(ctx, "piece", session, map[string]string{"id": string(piece)}, &data)
+		return data, err
+	}, snap, path, into)
+	notes := []string{}
+	for _, p := range problems[:min(len(problems), maxProblems)] {
+		notes = append(notes, p.Path+": "+p.Reason)
+	}
+	return n, notes, err
+}
+
+// pieces sends content to the box.
+type pieces struct {
+	agent *Agent
+	pass  http.Header
+	here  map[backup.PieceID]bool
+}
+
+func (a *Agent) pieces(pass http.Header, previous []backup.File) *pieces {
+	p := &pieces{a, pass, map[backup.PieceID]bool{}}
+	for _, f := range previous {
+		for _, id := range f.Pieces {
+			p.here[id] = true
+		}
+	}
+	return p
+}
+
+func (p *pieces) Has(id backup.PieceID) bool { return p.here[id] }
+
+func (p *pieces) Put(ctx context.Context, data []byte) (backup.PieceID, bool, error) {
+	var kept struct {
+		ID  backup.PieceID
+		New bool
+	}
+	if err := p.agent.remote.Call(ctx, "upload/piece", p.pass, data, &kept); err != nil {
+		return "", false, err
+	}
+	p.here[kept.ID] = true
+	return kept.ID, kept.New, nil
+}

@@ -1,0 +1,129 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/bclml/ownbook/src/backup"
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/linked"
+)
+
+// Listings of very large folders need far more room than any other request.
+const maxListing = 256 << 20
+
+func limitFor(path string) int64 {
+	switch path {
+	case "/api/upload/piece":
+		return backup.PieceSize
+	case "/api/upload/finish":
+		return maxListing
+	}
+	return maxRequest
+}
+
+type named struct {
+	ID string `json:"id"`
+}
+
+// uploads adds what linked computers need to back up and restore.
+func (s *Server) uploads(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/whoami", func(w http.ResponseWriter, r *http.Request) {
+		id := signedIn(r.Context())
+		if _, err := s.house.Box(id); err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": errNotSignedIn.Error()})
+			return
+		}
+		answer(w, http.StatusOK, named{id})
+	})
+	act(s, mux, "computer-pass", func(ctx context.Context, b *box.Box, _ none) (map[string]string, error) {
+		device, _ := homelink.From(ctx)
+		pass, err := b.NewPass(device.ID)
+		return map[string]string{"pass": pass}, err
+	})
+	act(s, mux, "snapshot", func(_ context.Context, b *box.Box, in named) (backup.Snapshot, error) {
+		return b.Snapshot(in.ID)
+	})
+	mux.HandleFunc("POST /api/piece", func(w http.ResponseWriter, r *http.Request) {
+		var in named
+		b, err := s.house.Box(signedIn(r.Context()))
+		if err == nil {
+			err = json.NewDecoder(r.Body).Decode(&in)
+		}
+		var data []byte
+		if err == nil {
+			data, err = b.Piece(backup.PieceID(in.ID))
+		}
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Write(data)
+	})
+	for path, do := range map[string]func(*box.Box, homelink.Device, *http.Request) (any, error){
+		"GET /api/upload/ready": func(*box.Box, homelink.Device, *http.Request) (any, error) { return none{}, nil },
+		"POST /api/upload/latest": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
+			var in struct {
+				Source string `json:"source"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+				return nil, err
+			}
+			return b.Latest(d.ID, in.Source)
+		},
+		"POST /api/upload/piece": func(b *box.Box, _ homelink.Device, r *http.Request) (any, error) {
+			data, err := io.ReadAll(r.Body)
+			if err != nil {
+				return nil, err
+			}
+			id, fresh, err := b.PutPiece(r.Context(), data)
+			return map[string]any{"id": id, "new": fresh}, err
+		},
+		"POST /api/upload/finish": func(b *box.Box, d homelink.Device, r *http.Request) (any, error) {
+			var snap backup.Snapshot
+			if err := json.NewDecoder(r.Body).Decode(&snap); err != nil {
+				return nil, err
+			}
+			snap.Device, snap.Computer = d.ID, d.Name // not what it says itself
+			return none{}, b.AcceptBackup(snap)
+		},
+	} {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			b, device, err := s.uploader(r)
+			if err != nil {
+				answer(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+				return
+			}
+			out, err := do(b, device, r)
+			if err != nil {
+				answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+				return
+			}
+			answer(w, http.StatusOK, out)
+		})
+	}
+}
+
+// uploader checks a linked computer's pass. It is tied to that computer's key,
+// so a copied pass is useless elsewhere.
+func (s *Server) uploader(r *http.Request) (*box.Box, homelink.Device, error) {
+	device, ok := homelink.From(r.Context())
+	person, pass, _ := strings.Cut(r.Header.Get(linked.PassHeader), ":")
+	if !ok {
+		return nil, device, errors.New("only for linked computers")
+	}
+	b, err := s.house.Box(person)
+	if err != nil {
+		return nil, device, errors.New("waiting until you sign in, because the box restarted")
+	}
+	if !b.CheckPass(device.ID, pass) {
+		return nil, device, errors.New("open Backup on this computer and choose your folders again")
+	}
+	return b, device, nil
+}

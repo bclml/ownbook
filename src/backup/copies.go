@@ -23,7 +23,7 @@ func (s *Store) inspect(ctx context.Context) ([]PieceID, []Problem, error) {
 	}
 	var bad []PieceID
 	err = eachPiece(ctx, snaps, func(id PieceID, f File) error {
-		if _, err := s.get(id); err != nil {
+		if _, err := s.Get(id); err != nil {
 			bad = append(bad, id)
 			problems = append(problems, Problem{f.Path, err.Error()})
 		}
@@ -61,10 +61,10 @@ func (s *Store) CopyTo(ctx context.Context, to *Store) ([]Problem, error) {
 		return nil, err
 	}
 	err = eachPiece(ctx, snaps, func(id PieceID, f File) error {
-		if to.has(id) {
+		if to.Has(id) {
 			return nil
 		}
-		data, err := s.get(id)
+		data, err := s.Get(id)
 		if err != nil {
 			problems = append(problems, Problem{f.Path, err.Error()})
 			return nil
@@ -122,7 +122,7 @@ func (s *Store) Repair(ctx context.Context, from *Store) ([]Problem, error) {
 		return nil, err
 	}
 	for _, id := range bad {
-		data, err := from.get(id)
+		data, err := from.Get(id)
 		if err != nil {
 			continue // still listed by the final check
 		}

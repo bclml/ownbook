@@ -80,7 +80,7 @@ func newRemote(dir string, s remoteState) (*Remote, error) {
 			return nil
 		},
 	}
-	r.client = &http.Transport{DialTLSContext: r.dial, ResponseHeaderTimeout: time.Minute, IdleConnTimeout: time.Minute}
+	r.client = &http.Transport{DialTLSContext: r.dial, ResponseHeaderTimeout: 5 * time.Minute, IdleConnTimeout: time.Minute}
 	return r, nil
 }
 

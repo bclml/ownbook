@@ -223,14 +223,18 @@ func (d *Door) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	// Checked on every request, so removing a computer works at once.
 	d.mu.Lock()
-	known := slices.ContainsFunc(d.state.Devices, func(v Device) bool { return v.ID == pin })
+	at := slices.IndexFunc(d.state.Devices, func(v Device) bool { return v.ID == pin })
+	var device Device
+	if at >= 0 {
+		device = d.state.Devices[at]
+	}
 	d.mu.Unlock()
-	if !known {
+	if at < 0 {
 		w.Header().Set(unlinkedHeader, "1")
 		http.Error(w, "not linked", http.StatusForbidden)
 		return
 	}
-	d.handler.ServeHTTP(w, r)
+	d.handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, device)))
 }
 
 type linkRequest struct {
@@ -281,8 +285,11 @@ func cleanName(s string) string {
 
 type deviceKey struct{}
 
-// Mark notes that a request came from a linked computer.
-func Mark(ctx context.Context) context.Context { return context.WithValue(ctx, deviceKey{}, true) }
+// From returns the linked computer a request came from, if it did.
+func From(ctx context.Context) (Device, bool) {
+	d, ok := ctx.Value(deviceKey{}).(Device)
+	return d, ok
+}
 
 // Marked reports whether a request came from a linked computer.
-func Marked(ctx context.Context) bool { on, _ := ctx.Value(deviceKey{}).(bool); return on }
+func Marked(ctx context.Context) bool { _, ok := From(ctx); return ok }

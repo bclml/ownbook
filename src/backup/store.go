@@ -3,6 +3,7 @@
 package backup
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
@@ -154,7 +155,8 @@ func pieceName(id PieceID) (string, error) {
 	return piecesDir + "/" + string(id[:2]) + "/" + string(id), nil
 }
 
-func (s *Store) has(id PieceID) bool {
+// Has reports whether a piece is here.
+func (s *Store) Has(id PieceID) bool {
 	name, err := pieceName(id)
 	if err != nil {
 		return false
@@ -163,15 +165,15 @@ func (s *Store) has(id PieceID) bool {
 	return err == nil
 }
 
-// put stores content once, however many files contain it.
-func (s *Store) put(data []byte) (PieceID, error) {
+// Put stores content once, however many files contain it.
+func (s *Store) Put(_ context.Context, data []byte) (PieceID, bool, error) {
 	h := hmac.New(sha256.New, s.mac)
 	h.Write(data)
 	id := PieceID(hex.EncodeToString(h.Sum(nil)))
-	if s.has(id) {
-		return id, nil
+	if s.Has(id) {
+		return id, false, nil
 	}
-	return id, s.writePiece(id, data)
+	return id, true, s.writePiece(id, data)
 }
 
 func (s *Store) writePiece(id PieceID, data []byte) error {
@@ -182,7 +184,8 @@ func (s *Store) writePiece(id PieceID, data []byte) error {
 	return s.writeSealed(name, data)
 }
 
-func (s *Store) get(id PieceID) ([]byte, error) {
+// Get reads and verifies a piece.
+func (s *Store) Get(id PieceID) ([]byte, error) {
 	name, err := pieceName(id)
 	if err != nil {
 		return nil, err
@@ -200,6 +203,9 @@ func (s *Store) SaveRecovery(sealed []byte) error {
 func LoadRecovery(dir string) ([]byte, error) {
 	return os.ReadFile(filepath.Join(dir, recoveryName))
 }
+
+// IDs lists the names of all snapshots, oldest first.
+func (s *Store) IDs() ([]string, error) { return s.snapshotIDs() }
 
 // snapshotIDs lists snapshots, oldest first.
 func (s *Store) snapshotIDs() ([]string, error) {

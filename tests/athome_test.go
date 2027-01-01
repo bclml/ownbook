@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
 	"github.com/bclml/ownbook/src/house"
 	"github.com/bclml/ownbook/src/web"
 )
@@ -27,9 +27,7 @@ type computer struct {
 func startComputer(t *testing.T, root, homeListen string) *computer {
 	t.Helper()
 	l := must(net.Listen("tcp", "127.0.0.1:0"))
-	first := freePort(t)
-	nextPort.Add(10)
-	h := must(house.Open(root, box.Options{Listen: first, Every: 300e6}))
+	h := openHouse(t, root)
 	s := must(web.New(h, l.Addr(), web.Options{
 		HomeListen: homeListen, StoreFor: func(name string) string { return filepath.Join(root, "stores", name) },
 	}))
@@ -132,7 +130,10 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 		t.Fatal("another program's cookie reached the box")
 	}
 
-	// Nothing that reaches into the box computer's folders works from there.
+	// Nothing that reaches into the box computer's folders works from there, even
+	// if the laptop's own program is changed to ask for it.
+	link := must(homelink.Saved(in("laptop")))
+	session := homelink.WithSession(&http.Request{Header: cookieHeader(laptop)}, sessionName(laptop))
 	write(t, dir, "private/diary.txt", "Ana's")
 	for path, body := range map[string]any{
 		"plan":      map[string]any{"store": in("ben"), "folders": []string{in("private")}},
@@ -141,14 +142,14 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 		"recover":   map[string]string{"store": in("ana"), "code": "x", "password": "x"},
 		"reset":     map[string]string{"id": "x", "store": in("ana"), "code": "x", "password": "x"},
 		"home-code": struct{}{},
+		"import":    map[string]any{"paths": []string{in("private")}},
 		"delete":    map[string]string{"id": "x", "password": "x"},
 	} {
-		if err := laptop.do(path, body, nil); err == nil || !strings.Contains(err.Error(), "only works on the computer") {
+		if err := link.Call(t.Context(), path, session, body, nil); err == nil || !strings.Contains(err.Error(), "only works on the computer") {
 			t.Errorf("%s from another computer: %v", path, err)
 		}
 	}
-	res = must(laptop.http.Get(laptop.base + "/api/places?name=x"))
-	if res.Body.Close(); res.StatusCode != http.StatusForbidden {
+	if link.Call(t.Context(), "places?name=x", session, nil, nil) == nil {
 		t.Error("another computer can list the box's folders")
 	}
 	// Websites can't act through the laptop's page either.

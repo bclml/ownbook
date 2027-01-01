@@ -1,0 +1,128 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/bclml/ownbook/src/box"
+	"github.com/bclml/ownbook/src/homelink"
+	"github.com/bclml/ownbook/src/linked"
+	"github.com/bclml/ownbook/src/places"
+)
+
+// using is the house's box, as used from this computer.
+type using struct {
+	remote *homelink.Remote
+	proxy  http.Handler
+	agent  *linked.Agent
+	local  *http.ServeMux // what this computer answers itself
+	routes http.Handler
+}
+
+// use sends the page's requests to the house's box from now on, or back to this
+// computer if there is none. Only things about this computer's own files stay.
+func (s *Server) use(remote *homelink.Remote) error {
+	var u *using
+	if remote != nil {
+		agent, err := linked.Start(s.house.Root(), remote)
+		if err != nil {
+			return err
+		}
+		u = &using{remote: remote, agent: agent, local: http.NewServeMux()}
+		u.proxy = remote.Handler(s.cookie+"-person", away)
+		s.here(u)
+		u.routes = http.NewCrossOriginProtection().Handler(u.local)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.using = u
+	return nil
+}
+
+func away(w http.ResponseWriter, why string) {
+	answer(w, http.StatusBadGateway, map[string]any{"error": why, "away": true})
+}
+
+func (s *Server) usingNow() *using {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.using
+}
+
+func (s *Server) here(u *using) {
+	// who asks the box whose browser this is.
+	who := func(r *http.Request) (string, http.Header, error) {
+		session := homelink.WithSession(r, s.cookie+"-person")
+		var me named
+		err := u.remote.Call(r.Context(), "whoami", session, nil, &me)
+		return me.ID, session, err
+	}
+	u.local.HandleFunc("GET /api/here", func(w http.ResponseWriter, r *http.Request) {
+		id, _, err := who(r)
+		if err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+			return
+		}
+		answer(w, http.StatusOK, u.agent.Status(id))
+	})
+	u.local.HandleFunc("GET /api/places", s.places)
+	onHere(u, "plan", who, func(ctx context.Context, id string, session http.Header, in box.BackupPlan) (none, error) {
+		return none{}, u.agent.SetPlan(ctx, id, session, in)
+	})
+	onHere(u, "backup", who, func(_ context.Context, id string, _ http.Header, _ none) (none, error) {
+		return none{}, u.agent.BackUp(id)
+	})
+	onHere(u, "import", who, func(ctx context.Context, id string, session http.Header, in importRequest) (none, error) {
+		return none{}, u.agent.Import(ctx, id, session, in.Paths)
+	})
+	onHere(u, "restore", who, func(ctx context.Context, _ string, session http.Header, in restoreRequest) (restoreAnswer, error) {
+		n, problems, err := u.agent.Restore(ctx, session, in.ID, in.Path, in.Into)
+		return restoreAnswer{n, problems}, err
+	})
+	// Stopping must work even when the box is gone.
+	handle(u.local, "unlink", func(http.ResponseWriter, *http.Request, none) (none, error) {
+		if s.usingNow() != u {
+			return none{}, errors.New("already stopped")
+		}
+		if err := errors.Join(u.agent.Forget(), u.remote.Forget()); err != nil {
+			return none{}, err
+		}
+		return none{}, s.use(nil)
+	})
+}
+
+func onHere[In, Out any](u *using, path string, who func(*http.Request) (string, http.Header, error), do func(context.Context, string, http.Header, In) (Out, error)) {
+	handle(u.local, path, func(_ http.ResponseWriter, r *http.Request, in In) (Out, error) {
+		id, session, err := who(r)
+		if err != nil {
+			var nothing Out
+			return nothing, err
+		}
+		return do(r.Context(), id, session, in)
+	})
+}
+
+// passOn answers for a computer that uses the house's box.
+func (s *Server) passOn(w http.ResponseWriter, r *http.Request) bool {
+	u := s.usingNow()
+	if u == nil {
+		return false
+	}
+	if _, pattern := u.local.Handler(r); pattern != "" {
+		u.routes.ServeHTTP(w, r)
+		return true
+	}
+	if len(r.URL.Path) < 5 || r.URL.Path[:5] != "/api/" {
+		return false
+	}
+	u.proxy.ServeHTTP(w, r)
+	return true
+}
+
+// places lists this computer's folders, drives and downloaded archives.
+func (s *Server) places(w http.ResponseWriter, r *http.Request) {
+	answer(w, http.StatusOK, map[string]any{
+		"folders": places.Folders(), "drives": places.Drives(r.URL.Query().Get("name")), "archives": places.Archives(),
+	})
+}

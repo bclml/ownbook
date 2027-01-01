@@ -39,8 +39,7 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions map[string]string // person, by secret cookie
-	remote   *homelink.Remote  // the house's box, if this computer uses one
-	proxy    http.Handler
+	using    *using            // the house's box, if this computer uses one
 	door     *homelink.Door
 
 	doorProblem error
@@ -72,6 +71,8 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.api(mux)
 	s.people(mux)
 	s.athome(mux)
+	s.library(mux)
+	s.uploads(mux)
 	s.routes = http.NewCrossOriginProtection().Handler(mux)
 	if s.storeFor = o.StoreFor; s.storeFor == nil {
 		s.storeFor = func(person string) string {
@@ -85,7 +86,9 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.use(remote)
+	if err := s.use(remote); err != nil {
+		return nil, err
+	}
 	if o.HomeListen == "" {
 		o.HomeListen = homelink.DefaultListen
 	}
@@ -104,6 +107,9 @@ func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key 
 func (s *Server) Close() error {
 	s.stop()
 	err := s.door.Close()
+	if u := s.usingNow(); u != nil {
+		u.agent.Close()
+	}
 	s.tasks.Wait()
 	return errors.Join(err, s.house.Close())
 }
@@ -139,7 +145,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func secure(h http.Header) {
-	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Cache-Control", "no-store")

@@ -158,6 +158,21 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 - **Running it:** members choose who can invite or remove creators, set prices, and handle reports and takedowns. Changing the income split needs every member's agreement.
 - **Leaving:** a creator can leave at any time with their videos, statistics and own subscribers. Viewers who paid the network keep what they paid for until their period ends.
 
+### Sharing that spreads the load
+When someone shares a creator's video, their box first downloads a copy, and their friends watch from that copy. The more a video is shared, the more places it can be watched from, and the less the creator's server has to send.
+
+- **Same video, guaranteed:** the creator signs every video, split into pieces. A viewer's device checks each piece, so a sharer can't change the video, remove its ads or pass off a fake.
+- **From several places at once:** a viewer fetches pieces from whichever friends' boxes are close and quick, and from the creator's server for the rest. If a box goes offline, the video keeps playing from the others.
+- **Paid videos stay paid:** shared copies are locked, and the key comes only from the creator, to people with a pass. A box that helps to spread a paid video can't watch it without paying.
+- **The creator stays in control:** each video can be marked as free to spread, spread only while locked, or never spread. The link always leads back to the creator's channel.
+- **Statistics still work:** viewers' devices report views and ads to the creator as totals, wherever the pieces came from. These numbers depend on those devices being honest.
+- **Changes and removal:** boxes regularly ask the creator whether a video was replaced or withdrawn, and then stop sharing it. This works for boxes that follow the rules; nobody can force a changed program to delete a copy.
+- **How long to keep it:** each person decides what happens to someone else's video after watching or sharing it: don't keep it, keep it for a few days, for a few weeks, or until they remove it. They set a usual choice once and can change it for any video. A share whose copy is gone still works, by fetching from other boxes or the creator. The creator's own limits come first.
+- **Fair to the sharer:** people choose how much space and upload speed they give. Copies nobody watches are removed first, and never anything of their own. Sharing pauses on metered connections.
+- **Private by default:** a sharer's friends fetch only from friends. Strangers never learn who shared or watched something.
+
+Home upload speeds set the limit: 20 Mbps carries about four viewers at 5 Mbps. Many small boxes add up, but a new video still needs the creator's server until it has spread.
+
 ### Limits to be honest about
 - A paying viewer can still record their screen. Passes stop casual sharing, not determined copying.
 - At 5 Mbps per viewer, a full 100-gigabit link carries about 20,000 simultaneous viewers at best. Larger audiences need several servers.
@@ -187,6 +202,26 @@ Several creators can share one platform, similar to the streaming site Nebula. F
 - Missed calls appear in the chat, with optional voicemail.
 - Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
 - Emergency calls always go to the phone's normal dialer, never through Ownbook.
+
+### Private shares can't be passed on
+
+- Everything shared with a person or group is private to them unless its owner marks it as free to share. Private is the usual setting.
+- Private things have no share button for the people who receive them. A friend's box also refuses to send them to anyone else, and the owner's box gives them only to the people chosen.
+- The owner can allow saving a copy, or only viewing. They can stop sharing at any time, and the friends' boxes then remove their copies.
+- "Free to share" is for posts and videos meant to spread, such as a creator's. The choice is shown clearly before posting.
+- To be honest about the limit: someone can still take a screenshot, photograph the screen, or change their own copy of the program. Ownbook says so where people choose, and nothing stops a friend who means to break trust.
+
+### Young people's pictures don't spread
+
+Kids can have friends on Ownbook like anyone else. What they post is read-only: friends can look at it, and that is all.
+
+- Friends of someone under 18 get no way to save, copy, download or reshare their pictures and videos. This is a rule of the program, not a setting someone can be talked into changing.
+- Their pictures are never stored on a friend's box. They are fetched from the young person's own box each time someone looks, in a smaller size and without the place where they were taken.
+- Posts go only to their own friends, never to friends of friends. Nothing of theirs can be marked as free to share, and they can't have a public channel.
+- Taking a post back makes its pictures unavailable to everyone at once.
+- An adult in the household sets up the account, and can choose to approve new friends. The young person can see what the adult can see.
+- Anyone can report a picture of themselves to the person who posted it and ask for its removal, in one step.
+- Ownbook can't check someone's real age, and can't stop a screenshot or a photo of the screen. Parents and young people are told this plainly.
 
 ### Groups with voice rooms, for gamers and friends
 
@@ -279,9 +314,9 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 3. **Feed, messages and mail between boxes** (core done)
 4. **Backup engine** (core done, run by hand): folders, versions, damage checks, second copy and restore
 5. **The box program** (first version done): setup, a local web page, scheduled backups, friends, feed and messages, and friends' boxes as helpers
-6. **Several people on one box:** separate locked sections, moving out, and using the box from other computers at home (built), then backing up those computers' files and using phones
+6. **Several people on one box:** separate locked sections, moving out, using the box from other computers at home, and backing up those computers' files (built), then using phones
 7. **Connecting homes behind shared addresses** such as Starlink (built), then a test between two real homes, then the relay mesh. Opening a router port automatically comes after, for homes where it can work
-8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook and TikTok archives. Then the Android app, then online storage
+8. **The library:** photos, videos and documents in one place, filled from computers and from Google, Facebook, Instagram, TikTok and X archives (first version built). Then sharing from it with friends, the Android app, then online storage
 9. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
 10. **Two-family trial**
 11. **Voice calls, then groups with text channels and voice rooms, then posting to other social media**
