@@ -32,6 +32,17 @@ Ownbook is one program that turns an ordinary Windows, Mac or Linux computer int
 - A channel from your own box or server: free, pay per view, subscriptions, or your own ads, with statistics
 - Videos spread across viewers' boxes to ease the load, and several creators can share one site
 
+**Every day**
+- Documents, sheets and slides you can write together, PDF tools, household records, and changing files into other kinds
+- Maps and books that work offline, podcasts, music, and a shop between friends
+- Lights and plugs at home, and finding things, by typing or speaking
+- One folder that is the same on all your computers
+
+**Where it runs**
+- Windows, Mac, Linux, BSD and Android, and from a browser at home on an iPhone or E Ink reader
+- As the system of a NAS, an old PC or a Raspberry Pi, from a stick that Ownbook makes. Even a computer that starts from DOS can be a box
+- In a container (`config/compose.yaml`)
+
 **What is not proven yet:** most of this has only been tested automatically on one computer. Two real homes, real phones, a real NAS and real payments come next. The [roadmap](https://github.com/bclml/ownbook/wiki/Roadmap) says how far each part is.
 
 ## Try it
@@ -81,16 +92,23 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `invite`, `netinfo`, `board`, `tor` | Becoming friends, and finding each other's address |
 | `backup`, `keep`, `places`, `older` | Encrypted backups, copies at friends' homes, the usual folders and drives, and backups other programs made |
 | `library`, `media`, `archive`, `servers` | One place for all files, previews, archives from other sites, and files that stay on other servers |
-| `homelink`, `linked` | Other computers and phones using the box |
+| `homelink`, `linked`, `same` | Other computers, phones and browsers using the box, and the folder that is the same everywhere |
 | `groups`, `voice`, `hotkey` | Groups, calls and voice rooms, and the push-to-talk key |
 | `albums` | Albums that people on one box share |
 | `channel`, `channel/site`, `watch`, `certs` | Creator channels and their public page, watching and spreading videos, and web certificates |
 | `online` | Accounts on other sites and online storage |
 | `router`, `startup`, `qr` | Opening a router port, starting with the computer, and QR codes |
-| `machine`, `olddisks` | The Ownbook system for a NAS, and exact copies of its old disks |
+| `machine`, `olddisks`, `slots`, `flash` | The Ownbook system for a NAS, exact copies of its old disks, its updates, and making sticks |
+| `desk`, `pdf`, `convert` | Documents and records, PDF files, and changing files into other kinds |
+| `pages`, `webpage`, `browser` | Web pages someone read, and Ownbook's own window |
+| `maps`, `books`, `music`, `podcast`, `shop` | One folder for each of these |
+| `ask`, `speech`, `smart` | Understanding requests, hearing them, and switching things at home |
+| `phone`, `guest`, `dos` | Real phone numbers, links for people without Ownbook, and DOS computers |
+| `hardware`, `tools`, `awake`, `update`, `sponsor` | What a computer can do, helper programs, staying awake, new versions, and sponsor cards |
+| `between` | How one friend's box asks another for something |
 | `identity`, `recovery`, `store`, `home` | Keys, the printed code, and the encrypted files on disk |
 
-Outside `src`: `android` is the phone app, a thin shell around the same program (`scripts/android.sh` builds it), and `scripts/system` makes the USB stick for a NAS.
+Outside `src`: `android` is the phone app, a thin shell around the same program (`scripts/android.sh` builds it), `scripts/system` makes the system for a NAS, PC or Raspberry Pi, and `scripts/dos` starts it from DOS.
 
 A click on the page goes from `web/static` to `web`, then `box`, then the folder that does the work. Rules worth knowing before you change something:
 

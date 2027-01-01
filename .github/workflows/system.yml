@@ -1,7 +1,7 @@
 name: system
 on:
   push:
-    paths: [scripts/system/**, tests/system/**, src/machine/**, src/olddisks/**, src/homelink/**, .github/workflows/system.yml]
+    paths: [scripts/system/**, tests/system/**, src/machine/**, src/olddisks/**, src/homelink/**, src/slots/**, src/flash/**, .github/workflows/system.yml]
   workflow_dispatch:
 permissions:
   contents: read

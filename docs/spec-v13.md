@@ -8,11 +8,11 @@ Replaces handover v12. It narrows the first version, changes the trust design, a
 
 Your own box holds your photos, posts and messages, and you decide what each friend can see. You keep your identity and friends when you change hardware. Creators can also run a channel from their own box or server and keep what they earn.
 
-## 2. First version: two families
+## 2. What is included
 
-**Goal:** about 10 households use it every week.
+The first goal is a trial with two families, then about 10 households that use it every week.
 
-**Included**
+**The core**
 - A box program for Windows, Mac and Linux
 - The Ownbook system for a home with one NAS, which keeps everything already on it (section 7)
 - Invites by swapping two single-use codes, with no server involved, and by QR code in the Android app
@@ -25,9 +25,9 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 - Recovery by printed code, then by trusted friends
 - Moving to a new box without re-adding anyone
 
-**Parked until the goal is met:** flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
+**Everything else in this plan is built too:** documents, records, maps, offline books, web search, music, podcasts, a shop, smart home control by voice, calls to real phone numbers, a browser window, a drive maker and systems for a NAS, a Raspberry Pi and DOS computers. See section 9.
 
-Everything in this plan is built, ahead of the two-family trial. Section 8 says what has been tested, and what still needs real homes and devices.
+Being built is not the same as being proven. Section 8 says what has been tested, and what still needs real homes and devices.
 
 ### One box, several people
 
@@ -90,6 +90,23 @@ It is the same Ownbook program in a small app, so everything on the page works t
 - **Away from home,** it reaches the box through the person's own private network, directly or through a helping friend's box. Someone must have signed in on the box since it last started. Unlinking the phone on the box shuts it out at once.
 - **Make room on the phone:** backed-up files can be removed from the phone, all of them or only older ones. The box first reads its copy back from its drive and compares it with the file. Photos and videos go to the phone's trash for 30 days. What was removed stays in the library. Ownbook warns if the box has no second copy.
 - Notifications say who wrote or calls, never what. They come without any company's server. A sleeping phone can therefore notice a message or call up to 10 minutes late, and calls may be missed. It notices at once while it is in use or charging.
+
+### iPhones, E Ink readers and other devices with only a browser
+
+There is no iPhone app. At home, a browser can use the box's whole page instead.
+
+- It is off until the person who runs the box allows it. Each browser is let in with a one-time code to scan, and can be removed.
+- The browser warns once that it doesn't know the box, because nobody outside the home vouches for it.
+- It works only at home, and can't back up the phone's photos by itself. Files can be added by hand.
+- Slow screens, such as E Ink, get strong contrast and no movement.
+
+### One folder on all computers
+
+A person can choose one folder that is the same on all their computers.
+
+- Older versions, and deleted files, stay in the backup.
+- A file changed on two computers at once is kept twice.
+- If most of the folder disappears from one computer, Ownbook asks before it deletes anything elsewhere. If the folder itself is missing, such as on an unplugged drive, nothing happens.
 
 ## 4. Offline messages
 
@@ -216,7 +233,7 @@ Home upload speeds set the limit: 20 Mbps carries about four viewers at 5 Mbps. 
 - The Android app rings like a normal phone call, including on the lock screen, where it shows only who is calling. Waking a sleeping phone reliably would need Google's push service, which would learn that something arrived. Ownbook doesn't use it, so a sleeping phone can miss a call.
 - Missed calls appear in the chat, with optional voicemail.
 - Calls can have video and a shared screen.
-- Real phone numbers, through a provider such as VoIP.ms, are a later option. A person's real number is never shown to friends unless they choose to share it.
+- Real phone numbers work through a provider such as VoIP.ms, with an account the person pays for. A person's real number is never shown to friends unless they choose to share it.
 - Emergency calls always go to the phone's normal dialer, never through Ownbook.
 
 ### Private shares can't be passed on
@@ -404,26 +421,47 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 
 ## 8. What is built, and what is proven
 
-Everything in this plan is built. Being built is not the same as being proven, so each part has one of these states:
+Each part has one of these states:
 
 - **Automatic tests:** tests run real boxes against each other on one computer, including attacks and damaged files.
 - **Imitations only:** tested against something that pretends to be the other side.
 - **Needs the real thing:** nobody has used it on real devices or between real homes.
 
-| Part | State |
-| :--- | :--- |
-| Separate authorities, live switches, direct and relayed connections, the impersonation attack | Automatic tests |
-| Identity, printed code, trusted friends, replacing a stolen identity | Automatic tests |
-| Feed, replies, messages, mail, groups, voice sound between boxes | Automatic tests |
-| Backup, versions, damage checks, second copy, copy at a friend's home, restore | Automatic tests |
-| Several people on one box, moving out, other computers at home | Automatic tests |
-| Homes behind shared addresses, the relay mesh, carrying traffic | Imitations only. Two real homes come next |
-| Opening a router port, finding and signing in to servers | Imitations only or untested. Off until someone asks for it |
-| Archives from Google, Facebook, Instagram, TikTok and X | Imitations only |
-| Direct connections to online storage, and posting to other sites | Imitations only |
-| Creator channels, payments, networks and spreading videos | Imitations only. Payments need a real Stripe account to try |
-| The system for a NAS | Imitations only. No real NAS has run it |
-| The Android app | Needs the real thing |
-| Sound and picture quality in calls | Needs the real thing |
-
+STATETABLE
 **Next:** the two-family trial, then an independent security review before anyone is told to rely on it.
+
+## 9. The rest of the platform
+
+### Daily use
+- **Documents:** text, sheets with formulas, slides and lists, which friends can edit together. PDF files can be joined, split, filled in, marked and signed.
+- **Records:** maintenance, warranties, spare parts, trips and expenses, contacts, a journal, and invoices as PDF.
+- **Changing files:** videos, sound and pictures, many at once. Text in scanned papers can be read and searched.
+- **Maps and books offline:** street maps of a chosen region, and whole websites packed as ZIM files.
+- **Web pages:** an own browser window remembers what someone read, so they can find it again. Bank, login and mail pages are left out. Friends can search only what was offered to them.
+- **Music and podcasts,** with playlists that friends may listen to.
+- **Shop:** sell to friends, with downloads, pick-up and opinions that the buyer signs. Payment is arranged between the two people.
+- **Asking, typed or spoken:** switch lights and plugs at home, and find files, pages and records. Everything runs on the box, and answers are text.
+- **Guest links:** a few photos or files for someone without Ownbook. They work at home, and anywhere with Tor Browser.
+- **At home only:** a person can keep their section off the internet.
+
+### Devices
+- **Checker:** says what a computer, NAS or Raspberry Pi is good for.
+- **Pace:** Ownbook suggests light, standard or full for each computer. Light ones skip big jobs. A stronger computer at home can make smaller videos for a slow box.
+- **Drive maker:** writes a stick for a new box on any desktop computer. It offers only removable drives, and checks what it wrote.
+- **System:** for 64-bit and 32-bit PCs and NAS models, and the Raspberry Pi 3, 4 and 5. It keeps two copies of itself, and goes back to the old one if a new one doesn't start.
+- **DOS:** a 32-bit computer can start the system from a folder on its DOS disk, and nothing there is changed. An older one can send files to a box at home. That connection is not encrypted.
+- **Containers** for a NAS that keeps its own system, as an option next to the two ways above.
+- **Updates** are signed. They are looked for once a day, and installed only after a yes, or at night if the person chose that.
+
+### Paying for the project
+A signed list of sponsor cards can appear after every 13 posts in the feed and after every 12 videos. Nothing about the viewer is sent, young people never see them, and there are none anywhere else.
+
+### What was left out on purpose
+| From the first plan | Instead |
+| :--- | :--- |
+| WireGuard as another network | Nebula does all of it. Two networks would mean two sets of rules to get right |
+| S3 and similar storage for big servers | A public server uses its own disks |
+| A bulletin board for a town | A group with a text channel. A public board would need someone to watch over it |
+| Playing from paid music services | They don't allow it |
+| Fan curves and bay lights of each NAS brand | The NAS's own control keeps running. Ownbook watches the heat and shows problems on the page |
+| An iPhone app | The box's page in the phone's browser, at home |
