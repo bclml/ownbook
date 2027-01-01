@@ -109,6 +109,34 @@ func (n *Node) RemoveFriend(c identity.Contact) error {
 	return n.change(c, func(key string) { delete(n.friends, key) })
 }
 
+// FriendAt returns the friend who owns an address, if that feature is switched
+// on for them. Services call it on every request, as a second check behind the
+// network rules.
+func (n *Node) FriendAt(address netip.Addr, f share.Feature) (identity.Contact, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, friend := range n.friends {
+		if friend.contact.Range().Contains(address) {
+			return friend.contact, friend.switches[f]
+		}
+	}
+	return identity.Contact{}, false
+}
+
+// Friends lists everyone this node trusts.
+func (n *Node) Friends() []identity.Contact {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	out := make([]identity.Contact, 0, len(n.friends))
+	for _, friend := range n.friends {
+		out = append(out, friend.contact)
+	}
+	return out
+}
+
+// Owner is the person this node belongs to.
+func (n *Node) Owner() identity.Contact { return n.opts.Identity.Contact() }
+
 func (n *Node) change(c identity.Contact, apply func(key string)) error {
 	key, err := c.Fingerprint()
 	if err != nil {

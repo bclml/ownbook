@@ -77,6 +77,18 @@ func newWorld(t *testing.T, direct bool) *world {
 // join starts a person's box, echoing on every feature port.
 func (w *world) join(id *identity.Identity, device *identity.Device) person {
 	w.t.Helper()
+	p := w.box(id, device)
+	for _, f := range share.All() {
+		l, err := p.node.Listen(f)
+		check(w.t, err)
+		go serveEcho(l, f)
+	}
+	return p
+}
+
+// box starts a person's box with nothing listening.
+func (w *world) box(id *identity.Identity, device *identity.Device) person {
+	w.t.Helper()
 	check(w.t, w.server.node.SetFriend(id.Contact(), nil)) // enrol with the rendezvous
 	listen := freePort(w.t)
 	opts := mesh.Options{
@@ -89,11 +101,6 @@ func (w *world) join(id *identity.Identity, device *identity.Device) person {
 	node, err := mesh.Start(opts)
 	check(w.t, err)
 	w.t.Cleanup(func() { node.Close() })
-	for _, f := range share.All() {
-		l, err := node.Listen(f)
-		check(w.t, err)
-		go serveEcho(l, f)
-	}
 	return person{id, node}
 }
 

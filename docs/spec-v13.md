@@ -4,6 +4,8 @@ Replaces handover v12. It narrows the first version, changes the trust design, a
 
 ## 1. What Ownbook is
 
+**Your own backup system, which is also your media and social platform.** Backup comes first: it is useful on day one, before any friends join. Everything is open source under the MIT licence.
+
 Your own box holds your photos, posts and messages, and you decide what each friend can see. You keep your identity and friends when you change hardware. Creators can also run a channel from their own box or server and keep what they earn.
 
 ## 2. First version: two families
@@ -15,6 +17,9 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 - Invites by single-use QR code
 - Feed, photos and direct messages, each with its own switch per friend
 - An Android app with automatic photo backup
+- Backup of chosen folders on computers, with earlier versions kept
+- A second, encrypted copy on another drive or a friend's box
+- Restore, for one file or everything
 - Messages that wait, encrypted, when a friend's box is off
 - Recovery by printed code, then by trusted friends
 - Moving to a new box without re-adding anyone
@@ -45,7 +50,13 @@ If a friend's box is off, the message waits on a mailbox server.
 1. **Printed code.** Setup shows a random code to print. It unlocks an encrypted backup of the identity and friend list. The backup must be stored somewhere other than the box.
 2. **Trusted friends, later in the first version.** Any 2 of 3 chosen friends can restore it together. One friend alone learns nothing.
 
-Recovery restores identity and friends. Photos need their own backup, and setup must say so.
+Recovery restores identity and friends. Files come back from the second copy.
+
+**What must be true before advertising Ownbook as a backup system**
+- Files on one box are one copy, not a backup. Ownbook shows a clear warning until a second copy exists somewhere else.
+- Deleting a file on a phone never deletes the backup, and damaged or ransomed files never replace good earlier versions.
+- Ownbook regularly checks stored files for damage and restores a sample to prove that it works.
+- It warns the owner when a device has stopped backing up.
 
 If a box was stolen, its thief may hold the identity key. Recovery alone does not lock them out, so the first version also needs a way to replace a stolen identity and tell friends.
 
@@ -100,11 +111,21 @@ The private network is not used for public channels. It keeps rules for every pe
 - App stores restrict how apps sell digital content. Payment on the web avoids most of this, but the rules must be checked before store release.
 - Public channels need reporting, takedown and blocking tools before launch.
 
-## 7. Messaging and voice calls
+## 7. Feed, messaging, mail and voice calls
+
+**Feed**
+- Short posts in time order, like Twitter, with replies and likes to follow. No algorithm decides what you see.
+- Posts go only to friends with the feed switch on. Public posting belongs to creator channels.
+
+**Ownbook Mail**
+- Longer letters with a subject, an inbox and attachments, sent only between Ownbook users.
+- It uses the same encrypted delivery as messages, so it needs no separate mail server.
+- Only friends can write to you, so strangers cannot send spam.
+- It does not exchange mail with Gmail, Outlook or other outside services.
 
 **Messaging**
 - One-to-one messages are in the first version, with text, photos, and sent and delivered marks.
-- Group chats follow after the trial. Each member's box receives its own encrypted copy, so a chat does not depend on one person's box being on.
+- Group chats follow after the trial. Each member's box receives its own encrypted copy, so a chat does not depend on one person's box being on. Members who are not friends with each other need messages passed on by a mutual friend's box, signed by the author; until that is built, everyone in a group must be friends.
 
 **Voice calls**
 - Calls are app to app, encrypted, and free. They use the same connection as everything else: direct where possible, relayed otherwise.
@@ -116,12 +137,14 @@ The private network is not used for public channels. It keeps rules for every pe
 
 ## 8. Build order
 
-1. **Networking test:** separate authorities, live switches, direct and relayed, and the impersonation attack. If it fails, the design changes.
-2. **Identity and printed-code recovery**
-3. **Invites, feed and messages,** with a local web page
-4. **Mailbox and rendezvous server,** then a test between two real homes
-5. **Photos and the Android app**
-6. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
-7. **Two-family trial**
-8. **Voice calls and group chats**
-9. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, and public servers with reusable QR codes
+1. **Networking test** (done): separate authorities, live switches, direct and relayed, and the impersonation attack
+2. **Identity and printed-code recovery** (core done)
+3. **Feed, messages and mail between boxes** (core done)
+4. **Backup engine:** folders, versions, damage checks, second copy and restore
+5. **The box program:** setup, a local web page, and single-use QR invites
+6. **Rendezvous and mailbox server,** then a test between two real homes
+7. **Photos and the Android app**
+8. **Trusted-friend recovery, moving boxes, and stolen-box replacement**
+9. **Two-family trial**
+10. **Voice calls and group chats**
+11. **Creator channels:** passes and subscriptions, then pay per view, statistics, ads, and public servers with reusable QR codes
