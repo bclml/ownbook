@@ -39,8 +39,9 @@ packages=$kernel$(grep -v '^#' "$here/packages" | sed 's/^/,/' | tr -d '\n')
 [ "$arch" = i386 ] || packages+=$(grep -v '^#' "$here/packages-big" | sed 's/^/,/' | tr -d '\n')
 work=$(mktemp -d); loop=
 clean() { # the empty folder in /tmp is left behind
-  mountpoint -q "${work:?}/root/boot/stick" && umount "${work:?}/root/boot/stick"
-  mountpoint -q "${work:?}/root" && umount "${work:?}/root"
+  if mountpoint -q "${work:?}/root"; then
+    umount --recursive "${work:?}/root" || { findmnt --submounts "$work/root"; fuser --verbose --mount "$work/root"; } || true
+  fi
   [ -z "$loop" ] || losetup --detach "$loop"
 }
 trap clean EXIT
@@ -77,6 +78,11 @@ if [ "$arch" = arm64 ]; then
 fi
 mmdebstrap --architectures="$arch" --variant=minbase --components=main,non-free-firmware --include="$packages" \
   "$release" "$work/root" "${sources[@]}"
+# What it mounted in there can be left over, with parts of its own.
+for m in sys dev proc; do
+  if mountpoint -q "$work/root/$m"; then umount --recursive "$work/root/$m"; fi
+done
+mount -t proc proc "$work/root/proc"
 
 cp -r "$here/files/." "$work/root/"
 install -m 755 "$program" "$work/root/usr/local/bin/ownbook"
@@ -98,6 +104,7 @@ in_root systemctl mask --quiet getty@tty1.service
 in_root systemctl mask --quiet mdmonitor.service lvm2-monitor.service mdcheck_start.timer mdcheck_continue.timer mdmonitor-oneshot.timer
 in_root systemctl mask --quiet smartmontools.service apt-daily.timer apt-daily-upgrade.timer
 in_root update-initramfs -u >/dev/null
+umount "$work/root/proc"
 rm -rf "${work:?}/root/var/cache/apt/archives" "${work:?}/root/var/lib/apt/lists"
 
 mount "${loop}p1" "$work/root/boot/stick"
