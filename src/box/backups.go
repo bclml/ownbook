@@ -30,6 +30,7 @@ type Status struct {
 	HelperPending bool           `json:"helperPending"` // takes effect after a restart
 	Endpoints     []string       `json:"endpoints"`
 	Servers       []ServerStatus `json:"servers"`
+	Router        RouterStatus   `json:"router"`
 	Imported      *ImportResult  `json:"imported,omitempty"` // since the last start
 }
 
@@ -38,11 +39,13 @@ func (b *Box) Status() Status {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	plan, last := b.settings.Backup, b.settings.Last
+	router := b.router
+	router.On = b.settings.Router
 	plan.Folders, last.Problems = slices.Clone(plan.Folders), slices.Clone(last.Problems)
 	return Status{
 		Name: b.owner.Name(), Plan: plan, Last: last, Busy: b.busy,
 		Helper: b.settings.Helper, HelperPending: b.settings.Helper != b.runningHelper,
-		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(),
+		Endpoints: slices.Clone(b.endpoints), Imported: b.imported, Servers: b.serverStatus(), Router: router,
 	}
 }
 

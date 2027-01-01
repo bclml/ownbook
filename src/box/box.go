@@ -94,6 +94,10 @@ type Box struct {
 	shelf   shelf
 	servers map[string]*serverState // by folder
 	lookNow chan struct{}
+
+	router    RouterStatus
+	opened    netip.AddrPort // at the router
+	routerNow chan struct{}
 }
 
 // Start runs the box whose identity is in h.
@@ -120,7 +124,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 		opts: opts, home: h, lock: lock, owner: id.Contact(), issue: id.IssueDevice, log: opts.Logger,
 		settings: s, young: opts.Young, notes: map[string]note{}, wanted: map[string]time.Time{}, helpers: map[string]*helper{},
 		guests: map[string]guest{}, carriers: map[string]time.Time{}, collected: map[string]time.Time{}, heldTried: map[string]time.Time{}, gaveAt: map[string]time.Time{},
-		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1),
+		servers: map[string]*serverState{}, lookNow: make(chan struct{}, 1), routerNow: make(chan struct{}, 1),
 		met: map[string]time.Time{}, searched: map[string]time.Time{}, runningHelper: s.Helper, wakeUp: make(chan struct{}, 1), greetNow: make(chan struct{}, 1),
 	}
 	if err := b.afterReplacing(); err != nil {
@@ -183,6 +187,7 @@ func Start(h home.Home, opts Options) (_ *Box, err error) {
 	}
 	b.findEndpoints(ctx)
 	b.loops.Go(func() { b.addressLoop(ctx) })
+	b.loops.Go(func() { b.routerLoop(ctx) })
 	b.loops.Go(func() { b.helloLoop(ctx) })
 	b.loops.Go(func() { b.helperLoop(ctx) })
 	b.loops.Go(func() { b.carryLoop(ctx) })

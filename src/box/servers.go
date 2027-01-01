@@ -243,6 +243,7 @@ func (b *Box) look(ctx context.Context, s Server) {
 	previous := state.list
 	b.mu.Unlock()
 
+	b.reconnect(s.Folder)
 	list, err := servers.Look(ctx, s.Folder, previous)
 	if err == nil {
 		b.keepList(s, state, list)

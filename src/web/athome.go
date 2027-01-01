@@ -21,7 +21,7 @@ func init() {
 		helper invite join accept switches remove post unpost react media mail-file voice-message send send-voice young-answer grown-up
 		group-new group-invite group-expel group-channel group-channel-del group-close group-leave group-say
 		albums album/small album/file album-new album-people album-leave album-add album-drop album-say album-close album-keep space
-		call call-decline voice-enter voice-leave voice-say voice-hear
+		router call call-decline voice-enter voice-leave voice-say voice-hear
 		watch-list watch-video watch-thumb watch-ad watch-seen watch-follow watch-open watch-page watch-code watch-report watch-share
 		watch-settings watch-unfollow watch-refresh watch-keep channel-start channel-add
 		safety trusted help-number help-answer replace-begin replace-finish carrying holding qr

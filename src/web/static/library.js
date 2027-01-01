@@ -235,3 +235,35 @@ function drawImport() {
   const more = imported.more ? [`and ${imported.more} more`] : [];
   $("#import-problems").replaceChildren(...[...imported.problems ?? [], ...more].map((p) => el("li", { textContent: p })));
 }
+
+// Servers at home: find them, sign in if needed, then pick a folder.
+let signingIn = "";
+function pickShare(server, { folders, password }) {
+  signingIn = server.address;
+  $("#server-signin").hidden = !password;
+  $("#server-signin-name").textContent = server.name;
+  const list = $("#servers-found");
+  if (password) return;
+  const shown = new Set((page.status.servers ?? []).map((s) => s.folder.toLowerCase()));
+  list.replaceChildren(el("p", { textContent: folders?.length ? `Choose a folder on ${server.name}.` : `${server.name} shares no folders.` }), ...(folders ?? []).filter((f) => !shown.has(f.toLowerCase())).map((f) => {
+    const button = el("button", { type: "button", textContent: f.split("\\").pop() });
+    button.onclick = () => showServer(button, f, `${f.split("\\").pop()} on ${server.name}`.slice(0, 60)).then(() => button.remove());
+    return button;
+  }));
+}
+$("#server-find").onclick = (event) => attempt(event.target, async () => {
+  $("#server-signin").hidden = true;
+  const found = await call("server-find", {});
+  $("#servers-found").replaceChildren(...found.map((s) => {
+    const button = el("button", { type: "button" }, s.name, s.name === s.address ? "" : el("small", { textContent: s.address }));
+    button.onclick = () => attempt(button, async () => pickShare(s, await call("server-shares", { server: s.address })));
+    return button;
+  }));
+  if (!found.length) $("#servers-found").append(el("p", { textContent: "No servers were found. Check that they are on." }));
+});
+onSubmit("#server-signin", async (form, { user, password }) => {
+  const name = $("#server-signin-name").textContent;
+  const answer = await call("server-signin", { server: signingIn, user, password });
+  form.reset();
+  pickShare({ name, address: signingIn }, answer);
+});

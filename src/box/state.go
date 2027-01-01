@@ -9,6 +9,7 @@ import (
 
 	"github.com/bclml/ownbook/src/albums"
 	"github.com/bclml/ownbook/src/invite"
+	"github.com/bclml/ownbook/src/servers"
 	"github.com/bclml/ownbook/src/share"
 	"github.com/bclml/ownbook/src/store"
 )
@@ -27,6 +28,8 @@ type settings struct {
 	Carried    carriedBytes          `json:"carried"`
 	Collectors map[string]collector  `json:"collectors,omitempty"` // by label, see hold.go
 	Albums     []albums.Key          `json:"albums,omitempty"`     // shared with others on this box
+	SignIns    []servers.SignIn      `json:"signIns,omitempty"`
+	Router     bool                  `json:"router,omitempty"`
 	NoHolding  bool                  `json:"noHolding,omitempty"`
 	Trusted    trusted               `json:"trusted"`
 	Replacing  *replacing            `json:"replacing,omitempty"`

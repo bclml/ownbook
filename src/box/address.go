@@ -46,6 +46,9 @@ func (b *Box) findEndpoints(ctx context.Context) bool {
 		return false
 	}
 	outside := b.askOutside(ctx)
+	b.mu.Lock()
+	opened := b.opened
+	b.mu.Unlock()
 	var found []string
 	if ip := net.ParseIP(host); ip == nil || ip.IsUnspecified() {
 		found = netinfo.Endpoints(outside, uint16(port), identity.Overlay)
@@ -54,6 +57,9 @@ func (b *Box) findEndpoints(ctx context.Context) bool {
 			found = append(found, outside.String())
 		}
 		found = append(found, b.opts.Listen)
+	}
+	if opened.IsValid() && !slices.Contains(found, opened.String()) {
+		found = append([]string{opened.String()}, found...)
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()

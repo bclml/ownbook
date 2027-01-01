@@ -11,6 +11,7 @@ import (
 	"github.com/bclml/ownbook/src/box"
 	"github.com/bclml/ownbook/src/library"
 	"github.com/bclml/ownbook/src/media"
+	"github.com/bclml/ownbook/src/servers"
 	"github.com/bclml/ownbook/src/talk"
 )
 
@@ -108,6 +109,23 @@ func (s *Server) library(mux *http.ServeMux) {
 	act(s, mux, "server-add", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
 		return none{}, b.AddServer(in.Folder, in.Name)
 	})
+	act(s, mux, "server-find", func(ctx context.Context, _ *box.Box, _ none) ([]servers.Found, error) {
+		return servers.Find(ctx), nil
+	})
+	act(s, mux, "server-shares", func(_ context.Context, _ *box.Box, in servers.SignIn) (sharesFound, error) {
+		found, err := servers.Shares(in.Server)
+		if errors.Is(err, servers.ErrPassword) {
+			return sharesFound{Password: true}, nil
+		}
+		return sharesFound{Folders: found}, err
+	})
+	act(s, mux, "server-signin", func(_ context.Context, b *box.Box, in servers.SignIn) (sharesFound, error) {
+		found, err := b.SignInTo(in)
+		return sharesFound{Folders: found}, err
+	})
+	act(s, mux, "router", func(_ context.Context, b *box.Box, in recoveryRequest) (none, error) {
+		return none{}, b.OpenRouter(in.On)
+	})
 	act(s, mux, "server-remove", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
 		return none{}, b.RemoveServer(in.Folder)
 	})
@@ -127,3 +145,8 @@ func (s *Server) library(mux *http.ServeMux) {
 func ignore(error) error { return nil }
 
 var errNotSignedIn = errors.New("sign in first")
+
+type sharesFound struct {
+	Folders  []string `json:"folders"`
+	Password bool     `json:"password"` // it must be signed in to first
+}

@@ -259,8 +259,12 @@ function drawHouse() {
     }));
   }
   $("#helper").checked = page.status.helper;
+  const r = page.status.router;
+  $("#router").checked = r.on;
+  $("#router-note").textContent = !r.on ? "This changes a setting on your router, and Ownbook undoes it when you switch this off." : r.open ? "Your router lets friends' boxes in." : r.problem ? `It didn't work: ${r.problem}.` : "Asking your router…";
   $("#helper-note").textContent = page.status.helperPending ? "This changes the next time Ownbook starts." : "";
 }
+$("#router").onchange = (event) => attempt(event.target, async () => { await call("router", { on: event.target.checked }); await refresh(); });
 $("#home-on").onchange = (event) => attempt(event.target, async () => {
   try {
     await call("home-open", { on: event.target.checked });
