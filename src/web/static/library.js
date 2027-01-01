@@ -148,10 +148,12 @@ function drawServers() {
   $("#servers").replaceChildren(...shown.map((s) => {
     const remove = el("button", { type: "button", className: "quiet danger", textContent: "Stop showing" });
     remove.onclick = () => attempt(remove, async () => { await call("server-remove", { folder: s.folder }); await refresh(); await loadShelf(); });
-    let state = s.busy ? `${countFiles(s.files)} so far. Looking…` : countFiles(s.files);
+    const pause = el("button", { type: "button", className: "quiet", textContent: s.paused ? "Carry on" : "Pause" });
+    pause.onclick = () => attempt(pause, async () => { await call("server-pause", { folder: s.folder, paused: !s.paused }); await refresh(); });
+    let state = s.paused ? `${countFiles(s.files)}. Paused` : s.busy ? `${countFiles(s.files)} so far. Looking…` : countFiles(s.files);
     if (s.problem && !s.busy) state += `. ${s.files ? "Showing what was there before: " : ""}${s.problem}`;
     else if (s.skipped) state += `. ${s.skipped} couldn't be read`;
-    return el("li", {}, el("span", { title: s.folder }, el("b", { textContent: s.name }), " ", el("small", { textContent: state })), remove);
+    return el("li", {}, el("span", { title: s.folder }, el("b", { textContent: s.name }), " ", el("small", { textContent: state })), pause, remove);
   }));
   if (shown.length) {
     const again = el("button", { type: "button", className: "quiet", textContent: "Look again" });

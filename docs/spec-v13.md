@@ -13,7 +13,8 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 **Goal:** about 10 households use it every week.
 
 **Included**
-- A box program for Windows and Linux
+- A box program for Windows, Mac and Linux
+- The Ownbook system for a home with one NAS, which keeps everything already on it (section 7)
 - Invites by swapping two single-use codes, with no server involved, and by QR code in the Android app
 - Feed, photos and direct messages, each with its own switch per friend
 - An Android app with automatic photo backup
@@ -24,9 +25,9 @@ Your own box holds your photos, posts and messages, and you decide what each fri
 - Recovery by printed code, then by trusted friends
 - Moving to a new box without re-adding anyone
 
-**Parked until the goal is met:** replacing the system on a NAS (the safety rules are in section 7), flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
+**Parked until the goal is met:** flasher, DOS, desktop browser, office suite, logbooks, maps, web search and cache, voice control, Shop, operator sponsor cards, and an iPhone app.
 
-Group chats and voice calls (section 7) and creator channels (section 6) come after the first version, but the first version must not block them.
+Groups, voice calls (section 7) and creator channels (section 6) are built too, ahead of the two-family trial. Section 8 says what has been tested.
 
 ### One box, several people
 
@@ -79,6 +80,16 @@ A box can serve a family, a couple or roommates. Everyone on it has their own se
   4. Later, and only if the trial shows a need: a free relay allowance or a pool of volunteers, for messages and calls only. It must stop before it costs anyone money.
 - **Two people who both have strictly restricted internet, and no friend who can help, may not be able to connect.** The app must say so rather than fail silently.
 - **A helper cannot read what it passes on,** but it learns which of its friends exist, their internet addresses, and who looks up whom. Helping is off unless switched on, and the app explains this.
+
+### The Android app
+
+It is the same Ownbook program in a small app, so everything on the page works there too.
+
+- It normally uses the household's box. Scan the code that the box shows.
+- It backs up photos and videos, and other files if the person allows that, whenever it can reach the box.
+- **Away from home,** it reaches the box through the person's own private network, directly or through a helping friend's box. Someone must have signed in on the box since it last started. Unlinking the phone on the box shuts it out at once.
+- **Make room on the phone:** backed-up files can be removed from the phone, all of them or only older ones. The box first reads its copy back from its drive and compares it with the file. Photos and videos go to the phone's trash for 30 days. What was removed stays in the library. Ownbook warns if the box has no second copy.
+- Notifications say who wrote or calls, never what. They come without any company's server. A sleeping phone can therefore notice a message or call up to 10 minutes late, and calls may be missed. It notices at once while it is in use or charging.
 
 ## 4. Offline messages
 
@@ -242,7 +253,8 @@ People already have years of photos, posts and files on other sites. Ownbook can
 **Bring everything home**
 
 - Import the archive a site gives its own users, such as Google Takeout or Facebook's and TikTok's "download your data". The person asks the site for it and gives the file to Ownbook, which sorts it into albums, posts and messages. This needs no permission from the site, no developer account and no payment, so it comes first.
-- Connect online storage such as Google Drive, OneDrive and Dropbox, and copy new and changed files regularly. Something deleted there stays in the backup.
+- **Normally, no sign-in to Ownbook is needed for online storage.** If a computer already has the Google Drive, OneDrive, Dropbox or iCloud program, Ownbook backs up that program's folder like any other.
+- Connect online storage directly, without that program, and copy new and changed files regularly. Something deleted there stays in the backup.
 - Imported things are private until their owner shares them. Archives contain other people's messages, so those are never shared automatically.
 
 **One library, well organized**
@@ -256,6 +268,8 @@ People already have years of photos, posts and files on other sites. Ownbook can
 
 **Post from Ownbook**
 
+- **The normal way uses the account someone already has.** Ownbook opens the site's own page for a new post, with the text in it, and the person presses Post there. On a phone, it hands the text and photos to the site's app. This needs no developer account and costs nothing, also on X.
+- Mastodon and Bluesky let any program post, so Ownbook can post there by itself.
 - Write once and choose where it goes: Ownbook friends, and any connected sites. Each choice is visible before posting, and nothing goes to another site without the person choosing it.
 - Show whether each site accepted the post. Later, show its comments and views and allow editing or deleting, where the site lets programs do that.
 - Ownbook uses each site's official connection. It never asks for the password of another site and never pretends to be a person using a browser, which can get an account blocked.
@@ -273,9 +287,11 @@ People already have years of photos, posts and files on other sites. Ownbook can
 
 Instagram, and the rules for connecting online storage, still need checking.
 
-These reviews are for a named developer. Ownbook has no company or central server behind it, so either the project applies once for everyone, or technical people register their own connection. Where a site says no, Ownbook prepares the text and pictures and opens the site's own page to finish.
+These reviews are for a named developer. Ownbook has no company or central server behind it, so there are two ways to connect without the site's own program. The project can register once with each site, and then everyone just signs in on that site's page. Until then, technical people can enter their own registration. Google only lets the public sign in to read a whole Drive after it has checked the program, which takes a yearly security review. Where a site says no, Ownbook prepares the text and pictures and opens the site's own page to finish.
 
-Order: the library with imported archives, then online storage, then posting.
+**Built:** archives, the folders of storage programs, direct connections to Google Drive, OneDrive, Dropbox and WebDAV (such as Nextcloud), the sites' own post pages, and direct posting to Mastodon, Bluesky, Facebook Pages and X. The direct connections have only been tested against imitations of those sites. TikTok and YouTube work through their own apps on a phone.
+
+A young person's posts can't be sent to other sites from Ownbook.
 
 ### Backups that are already on a computer or drive
 
@@ -283,9 +299,11 @@ Many people already use Time Machine, Windows File History or system images, a L
 
 **Built:** Ownbook only makes a new folder of its own. It refuses to start a backup in a folder that holds anything, and never formats a drive.
 
+Ownbook shows backups that other programs made, and where they are.
+
 **Planned:**
 
-- **Look first.** Before using a drive, show any backup found there: which program made it, how old it is and how big.
+- **Say more about them:** how old each one is and how big.
 - **Offer choices:** leave it and use the free space, use another drive, or copy it somewhere else first. A copy is checked before Ownbook calls it safe.
 - **Copy it as it is,** so the program that made it can still restore from it. Some backups, such as Time Machine's, can only be copied with the system's own tools, so Ownbook shows the steps instead.
 - **Bring in the files,** where the format can be read, so old versions of photos and documents also appear in the library.
@@ -307,7 +325,7 @@ Someone with one NAS can also just link to it, and someone with several servers 
 
 Some homes keep everything on a network drive (NAS). It should show up in Ownbook without being moved, renamed or changed.
 
-**Built:** linking up to 50 folders on network drives or other servers, with small previews of photos that still show while the server is off. Files are opened only for reading. If a folder is suddenly empty or can't be reached, the old list stays. **Not built yet:** keeping the server's password in Ownbook, pausing, and searching the home network for servers by itself. The computer must already be signed in to the server.
+**Built:** linking up to 50 folders on network drives or other servers, with small previews of photos that still show while the server is off. Files are opened only for reading. If a folder is suddenly empty or can't be reached, the old list stays. Looking through a server can be paused. **Not built yet:** keeping the server's password in Ownbook, and searching the home network for servers by itself. The computer must already be signed in to the server.
 
 - **Find it:** show network drives beside the other drives, instead of asking for a typed path. The password for the drive is kept in the person's locked section.
 - **The person chooses for each folder:** *show only*, where files stay on the network drive and Ownbook keeps just small previews and a list, or *show and back up*, where a protected copy is also kept on another drive.
@@ -316,17 +334,19 @@ Some homes keep everything on a network drive (NAS). It should show up in Ownboo
 - **When the drive is off,** the library still shows previews and says where the files are. An empty or missing folder must never be taken to mean that everything was deleted.
 - **Start gently:** the first look through a large collection runs in the background, can be paused, and carries on after a restart.
 - **Use it as a backup drive too:** a network drive can hold the backup, or the second copy, in a folder of its own.
-- **Later, run Ownbook on the network drive itself,** on models that allow other programs, so that no other computer needs to stay on.
+- **For a home with one NAS,** the NAS itself can become the box. See the next part.
 
 ### Turning a network drive into an Ownbook box
 
 Some people will want Ownbook to replace the system on their NAS. **The rule: nothing they had before is ever lost.** That covers files, and also old versions, backups of other computers, shared folders, user accounts and settings.
 
-Three ways, safest first. Ownbook recommends the first one that works on the model:
+Ownbook is the NAS's own system. It is not an app beside the old one.
 
-1. **Beside the old system.** Ownbook runs as an app on the NAS. Nothing is replaced, and removing it leaves the NAS as it was.
-2. **From its own small drive.** The Ownbook system starts from a USB stick or a separate disk. The old disks are opened read-only and are not changed. Taking the stick out brings the old system back.
-3. **Replacing the old system.** Only when the person asks for it, and only after every step below.
+1. **Start from a USB stick.** The Ownbook system runs from the stick. The old disks are opened read-only and are not changed, and their files show in Ownbook at once. Taking the stick out brings the old system back.
+2. **Keep everything.** Exact copies of the old disks go to other disks, and every copy is read back and compared.
+3. **Take over the disks.** Only when the person asks for it, and only after every step below.
+
+**Built:** all three steps, as a system for ordinary 64-bit PC-type NAS models. **Tested only with pretend disks.** It has not run on a real NAS.
 
 **Before replacing anything:**
 
@@ -373,7 +393,7 @@ Friends' boxes that can be reached from the internet take turns helping everyone
 - **In every invite.** The code lists two working helpers from the inviter's friends. Each new code takes the ones used longest ago, so the work is spread out. Nothing else about those friends is shared.
 - **Kept up to date.** Friends' boxes tell each other their current helpers whenever they connect.
 
-**Planned:**
+**Carrying traffic (built):**
 
 - **Carrying traffic is the fallback.** Helping a friend of a friend needs a short-lived pass signed by the friend in common. Owners set speed and monthly limits. Messages and calls come first, and backups and video are never carried unless the owner allows it.
 - **What a helper learns:** the internet addresses of the boxes it helps, when they connect, and how much they send. Never the content.

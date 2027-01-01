@@ -38,6 +38,7 @@ const (
 type Server struct {
 	Folder string `json:"folder"`
 	Name   string `json:"name"`
+	Paused bool   `json:"paused,omitempty"` // what is known still shows
 }
 
 // ServerStatus is a Server as the owner sees it.
@@ -112,7 +113,7 @@ func (b *Box) AddServer(folder, name string) error {
 		for plain, n := name, 2; names[name]; n++ {
 			name = fmt.Sprintf("%s %d", plain, n)
 		}
-		st.Servers = append(st.Servers, Server{folder, name})
+		st.Servers = append(st.Servers, Server{Folder: folder, Name: name})
 		return nil
 	})
 	if err != nil {
@@ -145,6 +146,29 @@ func (b *Box) RemoveServer(folder string) error {
 		return err
 	}
 	return nil
+}
+
+// PauseServer stops looking at a server, or carries on. A pause takes effect
+// after the picture in hand.
+func (b *Box) PauseServer(folder string, paused bool) error {
+	err := b.change(func(st *settings) error {
+		i := slices.IndexFunc(st.Servers, func(s Server) bool { return s.Folder == folder })
+		if i < 0 {
+			return errors.New("this folder is not shown")
+		}
+		st.Servers = slices.Clone(st.Servers)
+		st.Servers[i].Paused = paused
+		return nil
+	})
+	if err == nil && !paused {
+		b.LookAgain()
+	}
+	return err
+}
+
+// pausedServer is for a caller that holds mu.
+func (b *Box) pausedServer(folder string) bool {
+	return slices.ContainsFunc(b.settings.Servers, func(s Server) bool { return s.Folder == folder && s.Paused })
 }
 
 // LookAgain looks at every server soon.
@@ -184,7 +208,7 @@ func (b *Box) serverLoop(ctx context.Context) {
 		var due []Server
 		for _, s := range b.settings.Servers {
 			state, wait := b.servers[s.Folder], lookEvery
-			if state == nil {
+			if state == nil || s.Paused {
 				continue
 			}
 			if state.problem != "" {
@@ -261,7 +285,7 @@ func (b *Box) drawAll(ctx context.Context, s Server, state *serverState, list se
 	made := 0
 	for n, f := range list.Files {
 		b.mu.Lock()
-		gone := b.servers[s.Folder] != state
+		gone := b.servers[s.Folder] != state || b.pausedServer(s.Folder)
 		b.mu.Unlock()
 		if gone || ctx.Err() != nil {
 			break

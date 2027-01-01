@@ -99,6 +99,9 @@ func (s *Server) library(mux *http.ServeMux) {
 	act(s, mux, "server-remove", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
 		return none{}, b.RemoveServer(in.Folder)
 	})
+	act(s, mux, "server-pause", func(_ context.Context, b *box.Box, in box.Server) (none, error) {
+		return none{}, b.PauseServer(in.Folder, in.Paused)
+	})
 	act(s, mux, "server-look", func(_ context.Context, b *box.Box, _ none) (none, error) {
 		b.LookAgain()
 		return none{}, nil

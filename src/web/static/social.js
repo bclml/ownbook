@@ -230,7 +230,8 @@ function drawFriends() {
       el("p", { textContent: `Read this number to ${f.name} in person or on a call. It should match on both screens.` }),
       el("p", { className: "number", textContent: f.safetyNumber }), remove);
     more.dataset.key = f.id;
-    const state = f.connection === "direct" ? el("span", { className: "linked", textContent: "Online, connected directly" })
+    const state = f.untold ? el("span", { className: "small", textContent: "Doesn't know your new identity yet. If this stays, remove them and send a new invite." })
+      : f.connection === "direct" ? el("span", { className: "linked", textContent: "Online, connected directly" })
       : f.connection === "helped" ? el("span", { className: "linked", textContent: "Online, through a friend's box" })
       : neverHappened(f.seen) ? el("span", { className: "small", textContent: "Not connected yet" })
       : el("span", { className: "small" }, "Last online ", when(f.seen));
