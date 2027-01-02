@@ -65,7 +65,7 @@ func Drives(person string) []Drive {
 	folder := "YourBook backup " + plain(person)
 	add := func(name, path string, main bool) {
 		free, _ := Free(path) // 0 if it is not known
-		out = append(out, Drive{Name: name, Path: path, Folder: filepath.Join(path, boxFolder), Store: unused(filepath.Join(path, folder)), Main: main, Free: free})
+		out = append(out, Drive{Name: name, Path: path, Folder: Everyones(path), Store: unused(filepath.Join(path, folder)), Main: main, Free: free})
 	}
 	for _, path := range drives() {
 		add(driveName(path), path, false)

@@ -157,6 +157,26 @@ func TestBackupMovesToAnotherDrive(t *testing.T) {
 
 }
 
+// The suggested folder is never one that somebody uses for something else.
+func TestSuggestedFolderIsFree(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	in := func(name string) string { return filepath.Join(dir, name) }
+	if got := places.Everyones(dir); got != in("YourBook") {
+		t.Fatal(got)
+	}
+	write(t, dir, "YourBook/src/main.go", "a project")
+	if got := places.Everyones(dir); got != in("YourBook 2") {
+		t.Fatal(got)
+	}
+	// With a backup in it, it is the right one.
+	o := must(home.At(in("home")))
+	check(t, o.Setup("Ana", filepath.Join(in("YourBook 2"), "Ana"), "a long password"))
+	if got := places.Everyones(dir); got != in("YourBook 2") {
+		t.Fatal(got)
+	}
+}
+
 func TestChooseAFolder(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

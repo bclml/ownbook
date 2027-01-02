@@ -7,10 +7,31 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/bclml/yourbook/src/backup"
 )
 
 // boxFolder is where backups go on a drive unless someone chooses a folder.
 const boxFolder = "YourBook"
+
+// Everyones is a folder on a drive for everyone's backups. If one with that
+// name holds something else, such as a project of somebody, it is left alone
+// and the next name is used.
+func Everyones(drive string) string {
+	path := filepath.Join(drive, boxFolder)
+	for n := 2; n < 100; n++ {
+		entries, err := os.ReadDir(path)
+		if os.IsNotExist(err) || err == nil && (len(entries) == 0 || holdsBackups(path, entries)) {
+			break
+		}
+		path = filepath.Join(drive, boxFolder+" "+strconv.Itoa(n))
+	}
+	return path
+}
+
+func holdsBackups(folder string, entries []os.DirEntry) bool {
+	return slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.IsDir() && backup.Exists(filepath.Join(folder, e.Name())) })
+}
 
 // Inside is a free folder for a person inside another one. Taken lists folders
 // that are spoken for but not made yet.
