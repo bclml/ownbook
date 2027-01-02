@@ -329,7 +329,7 @@ function grownUp(person) {
 function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
     el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name, ...grownUp(p))));
-  $("#runner-only").hidden = !page.people.find((p) => p.id === page.person)?.runner;
+  $("#runner-only").hidden = $("#radio-where").hidden = !page.people.find((p) => p.id === page.person)?.runner;
   const home = page.home;
   $("#home-computers").hidden = !home;
   if (home) {

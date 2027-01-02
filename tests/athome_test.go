@@ -158,6 +158,12 @@ func TestAnotherComputerUsesTheBox(t *testing.T) {
 			t.Errorf("%s from another computer: %v", path, err)
 		}
 	}
+	// The radios are set up from a linked phone too, by whoever runs the box.
+	for _, path := range []string{"radio-setup", "radio-use", "radio-pair", "radio-link"} {
+		if err := link.Call(t.Context(), path, session, struct{}{}, nil); err == nil || !strings.Contains(err.Error(), "only the person who runs this box") {
+			t.Errorf("%s from another computer, by someone else: %v", path, err)
+		}
+	}
 	if link.Call(t.Context(), "places?name=x", session, nil, nil) == nil {
 		t.Error("another computer can list the box's folders")
 	}

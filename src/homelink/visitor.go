@@ -241,7 +241,7 @@ func (d *Door) serveBrowser(w http.ResponseWriter, r *http.Request) {
 			d.handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, Device{ID: browserPrefix})))
 			return
 		}
-		http.Error(w, "Open the link that your box shows under Settings, Computers at home.", http.StatusForbidden)
+		http.Error(w, "Open the link that your box shows under Settings, Devices at home.", http.StatusForbidden)
 		return
 	}
 	d.handler.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, device)))
