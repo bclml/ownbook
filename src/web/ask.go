@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/bclml/yourbook/src/ask"
 	"github.com/bclml/yourbook/src/box"
@@ -52,6 +53,35 @@ func (s *Server) hear(ctx context.Context, b *box.Box, wav []byte) (string, erro
 	return s.ear.Hear(ctx, wav)
 }
 
+// A small computer may take long to think, and nobody waits longer than this.
+const thinkTime = 45 * time.Second
+
+// answer follows the rules first. What they don't understand, and questions
+// that nothing at home answers, go to the language model if there is one.
+func (s *Server) answer(ctx context.Context, b *box.Box, words string, w ask.World) (out asked) {
+	out.Answer = ask.Understand(words, w)
+	search := func() {
+		if out.Find != "" {
+			out.Hits = b.Find(out.Find)
+			out.Hits = out.Hits[:min(len(out.Hits), 8)]
+		}
+	}
+	search()
+	mind := s.house.Mind()
+	if !mind.Settings().On || !out.Unsure && (out.Find == "" || len(out.Hits) > 0) {
+		return out
+	}
+	ctx, cancel := context.WithTimeout(ctx, thinkTime)
+	defer cancel()
+	// A young person gets help with the home and their own things, but no
+	// answers that a model made up.
+	if a, err := ask.Think(ctx, mind.JSON, words, w, !b.Young()); err == nil {
+		out = asked{Answer: a}
+		search()
+	}
+	return out
+}
+
 // asking adds requests in plain words, and the lights and plugs at home.
 func (s *Server) asking(mux *http.ServeMux, things *smart.Home) {
 	ear := s.ear
@@ -75,11 +105,7 @@ func (s *Server) asking(mux *http.ServeMux, things *smart.Home) {
 		for _, f := range friends {
 			w.Friends = append(w.Friends, ask.Friend{ID: f.ID, Name: f.Name})
 		}
-		out.Answer = ask.Understand(in.Words, w)
-		if out.Find != "" {
-			out.Hits = b.Find(out.Find)
-			out.Hits = out.Hits[:min(len(out.Hits), 8)]
-		}
+		out = s.answer(ctx, b, in.Words, w)
 		if out.State && s.tools.Watch != nil {
 			out.Disks = s.tools.Watch.Disks()
 		}

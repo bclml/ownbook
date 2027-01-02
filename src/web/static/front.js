@@ -84,7 +84,7 @@ async function loadThink() {
   const t = await call("think", {}).catch(() => null), form = $("#think-form").elements;
   $("#think-setup").hidden = !t;
   if (!t) return;
-  $("#think-now").textContent = t.on ? t.models.length ? `Connected, with ${t.model}. The phone's assistant uses it.` : "It doesn't answer at the moment. The phone's assistant works more simply without it." : "If you run the free program Ollama at home, the phone's assistant understands callers better. Nothing leaves your home.";
+  $("#think-now").textContent = t.on ? t.models.length ? `Connected, with ${t.model}. Ask and the phone's assistant use it.` : "It doesn't answer at the moment. Ask and the phone's assistant work more simply without it." : "If you run the free program Ollama at home, Ask understands whole sentences and answers questions, and the phone's assistant understands callers better. Nothing leaves your home.";
   form.address.value = t.address;
   form.model.replaceChildren(...t.models.map((m) => el("option", { value: m, textContent: m })));
   if (t.model) form.model.value = t.model;

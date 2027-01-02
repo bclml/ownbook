@@ -8,10 +8,13 @@ $("#ask-close").onclick = () => $("#ask").close();
 $("#ask").onclose = () => $("#ask-reply").replaceChildren();
 
 async function askBox(body) {
-  const a = await call("ask", body);
+  const slow = setTimeout(() => $("#ask-reply").replaceChildren(el("p", { textContent: "Thinking about it…" })), 1500);
+  let a;
+  try { a = await call("ask", body); } catch (error) { $("#ask-reply").replaceChildren(); throw error; } finally { clearTimeout(slow); }
   $("#ask-words").value = a.heard;
   const out = $("#ask-reply"), yes = (name, go) => { const b = el("button", { type: "button", className: "go", textContent: name }); b.onclick = () => attempt(b, async () => { await go(); out.replaceChildren(el("p", { textContent: "Done." })); }); return b; };
   out.replaceChildren(el("p", { className: "lead", textContent: a.say }));
+  if (a.guess) out.append(el("p", { className: "small", textContent: "From the language model at your home. It can be wrong." }));
   if (a.do?.length) out.append(yes("Yes, do it", () => call("smart-do", { do: a.do })));
   if (a.call) out.append(yes("Call", async () => { $("#ask").close(); await callFriend(a.call); }));
   if (a.dial) out.append(yes("Call", async () => { $("#ask").close(); await dialNumber(a.dial); }));

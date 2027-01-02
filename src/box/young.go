@@ -77,3 +77,6 @@ func (b *Box) Answer(id string, yes bool) error {
 	defer b.Wake()
 	return b.connect(c, f)
 }
+
+// Young tells whether this is a young person's box.
+func (b *Box) Young() bool { return b.isYoung() }

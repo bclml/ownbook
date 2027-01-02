@@ -29,6 +29,9 @@ type Answer struct {
 	Text  string     `json:"text,omitempty"`  // what to write
 	Add   string     `json:"add,omitempty"`   // to the shopping list, after a tap
 	State bool       `json:"state,omitempty"` // tell how backup and drives are
+	Guess bool       `json:"guess,omitempty"` // a language model said it, so it can be wrong
+
+	Unsure bool `json:"-"` // the rules didn't really understand, see Think
 }
 
 // Friend is someone who can be called.
@@ -154,6 +157,7 @@ func Understand(heard string, w World) Answer {
 		percent = min(percent, 100)
 	}
 	if turnOff, turnOn := off.MatchString(s), on.MatchString(s); turnOff || turnOn || percent > 0 && dim.MatchString(s) {
+		a.Unsure = turnOff && turnOn // "turn this on and that off" is too much for rules
 		chosen := meant(said, things, nameOf)
 		if len(chosen) == 0 && every.MatchString(s) {
 			chosen = things
@@ -163,6 +167,7 @@ func Understand(heard string, w World) Answer {
 				a.Do, a.Say = scenes[0].Do, "Start “"+scenes[0].Name+"”?"
 				return a
 			}
+			a.Unsure = true
 			a.Say = "No light or plug at home has that name. You can see and rename them under Hardware."
 			return a
 		}
@@ -186,9 +191,9 @@ func Understand(heard string, w World) Answer {
 		if f, ok := who(m[1], w.Friends); ok {
 			a.Call, a.Say = f.ID, "Call "+f.Name+"?"
 		} else {
-			a.Say = "No friend, or more than one, has that name."
+			a.Say, a.Unsure = "No friend, or more than one, has that name.", true
 			if digits := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(m[1]); number.MatchString(digits) {
-				a.Dial, a.Say = digits, "Call "+m[1]+"?"
+				a.Dial, a.Say, a.Unsure = digits, "Call "+m[1]+"?", false
 			}
 		}
 		return a
@@ -217,6 +222,8 @@ func Understand(heard string, w World) Answer {
 	a.Find, a.Say = asSaid(heard, said), "This is what you have about it."
 	if m := find.FindStringSubmatch(s); m != nil {
 		a.Find = asSaid(heard, words(m[1]))
+	} else if len(strings.Fields(s)) > 3 {
+		a.Unsure = true // a few words alone are a search, and a sentence is not
 	}
 	if a.Find == "" {
 		a.Say = "Say for example “turn off the kitchen light”, “find the furnace filter size”, or “call Sam”."
