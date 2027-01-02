@@ -61,7 +61,7 @@ button.go{border-radius:16px;min-height:50px;padding-inline:24px}
 #radio-chats button .tile{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}#radio-chats .tile svg{width:24px;height:24px}
 #radio-chat{background:var(--card);border-radius:22px;padding:16px 20px;box-shadow:var(--lift);max-width:720px;margin:14px 0}#radio-chat h2{margin:0}#radio-about{margin:2px 0 8px}
 #radio-lines{max-height:46vh;overflow-y:auto}#radio-lines li{display:flex;gap:12px;align-items:start;padding:8px 0}#radio-lines .face{width:36px;height:36px}#radio-lines .text{margin:2px 0}
-#radio-say{display:flex;gap:10px;align-items:end;margin-top:10px}#radio-say textarea{flex:1}#radio-say .go{margin:0}#radio-left{margin:4px 0 0;min-height:1.3em}
+#radio-say{display:flex;gap:10px;align-items:end;margin-top:10px}#radio-say textarea{flex:1}#radio-say button.go{margin:0;width:auto}#radio-left{margin:4px 0 0;min-height:1.3em}
 #radio-me{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end;max-width:720px;margin:12px 0}#radio-rename{display:flex;gap:10px;align-items:end;flex:1 1 260px;margin:0}#radio-rename label{flex:1;margin:0}#radio-me button{margin:0}#radio-me p{flex-basis:100%;margin:0}#radio-which [aria-pressed=true]{border-color:var(--accent);font-weight:600}
 #radio-start{background:var(--card);border-radius:22px;padding:20px;box-shadow:var(--lift);max-width:480px}#radio-start h2{margin-top:0}
 
