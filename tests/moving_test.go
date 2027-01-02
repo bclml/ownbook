@@ -81,7 +81,8 @@ func TestBackupsMoveToOneFolder(t *testing.T) {
 	check(t, h.SetFolder(ana, in("Backups")))
 	until(t, "Ana's backup to move", func() bool { return b.Status().Plan.Store == in("Backups/Ana") })
 	if _, err := os.Stat(in("old ana")); !os.IsNotExist(err) {
-		t.Fatal("the old folder stayed", err)
+		left, _ := filepath.Glob(in("old ana/*")) // happened once, on a Mac
+		t.Fatal("the old folder stayed", err, left)
 	}
 	if got := restored(t, b, "beach.jpg"); got != "the beach" {
 		t.Fatalf("got %q", got)
