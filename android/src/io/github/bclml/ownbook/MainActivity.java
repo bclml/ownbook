@@ -81,8 +81,6 @@ public class MainActivity extends Activity {
         bars(getResources().getConfiguration());
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets in = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
-            // Someone who writes a message needs the space.
-            bar.view.setVisibility(insets.isVisible(WindowInsets.Type.ime()) && !bar.typing() ? View.GONE : View.VISIBLE);
             if (fullScreen == null) {
                 v.setPadding(in.left, in.top, in.right, in.bottom);
             } else {
