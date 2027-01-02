@@ -4,7 +4,7 @@ the files back. Needs root and QEMU.
 
     turn_nas_into_box.py YOURBOOK STICK.img DISKS-FOLDER CODE
 """
-import hashlib, json, os, subprocess, sys, tempfile
+import hashlib, json, os, socket, subprocess, sys, tempfile, time
 
 from helper import Computer, check
 
@@ -20,6 +20,7 @@ def fingerprint(path):
 
 before = [fingerprint(p) for p in old]
 command = ["qemu-system-x86_64", "-m", "2048", "-smp", "2", "-display", "none", "-serial", "stdio",
+           "-monitor", "unix:machine.monitor,server,nowait",
            "-drive", f"file={stick},format=raw,if=none,id=stick", "-device", "qemu-xhci",
            "-device", "usb-storage,drive=stick,bootindex=0", "-device", "ahci,id=sata"]
 for n, (path, serial) in enumerate(zip([*old, f"{disks}/big-drive.img"], ["OLD-A", "OLD-B", "BIG"])):
@@ -73,6 +74,16 @@ try:
     status = until("the copy to open again", lambda: (s := settled()) and s["finished"] and s["inside"] and s)
     call("machine-copy", {"name": "volume1"})
     until("the old files in the box", lambda: [v for v in call("versions")["versions"] if v["files"] >= 3])
+except BaseException:
+    # The machine's screen shows what it is doing, and its own code if it made one.
+    try:
+        with socket.socket(socket.AF_UNIX) as monitor:
+            monitor.connect("machine.monitor")
+            monitor.sendall(b"screendump screen-nas.ppm\n")
+            time.sleep(3)
+    except OSError as e:
+        print("no picture of the screen:", e, flush=True)
+    raise
 finally:
     for program in (pc.program, nas):
         program.terminate()

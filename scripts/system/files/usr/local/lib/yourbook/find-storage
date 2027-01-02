@@ -29,6 +29,15 @@ else
 system=$(findmnt --noheadings --output SOURCE /)
 parent=/dev/$(lsblk --noheadings --output PKNAME "$system" | head -1)
 part=${system%[23]}4 # the fourth part of the stick
+# The first part holds what was prepared on a computer. It is opened here, and
+# not by fstab, so that it is there before anyone looks: too early would miss
+# the prepared code, and the box would make one of its own that nobody has.
+# It is found by its place, because older sticks have another name.
+first=${system%[23]}1
+if ! mountpoint -q /boot/stick; then
+  fsck.vfat -a "$first" >/dev/null || true
+  mount -t vfat -o noatime,umask=077 "$first" /boot/stick || echo "The first part of the stick could not be opened."
+fi
 grown=/boot/stick/grown
 if [ ! -e "$grown" ]; then
   # Use the whole stick. Only its last part grows.

@@ -97,7 +97,6 @@ in_root() { chroot "$work/root" "$@"; }
 echo yourbook >"$work/root/etc/hostname"
 echo "YourBook system" >"$work/root/etc/yourbook-system"
 cat >"$work/root/etc/fstab" <<'TABLE'
-LABEL=YOURBOOK /boot/stick vfat noatime,umask=077,nofail 0 2
 tmpfs /tmp tmpfs nosuid,nodev,mode=1777 0 0
 TABLE
 mkdir -p "$work/root/boot/stick" "$work/root/srv/yourbook"

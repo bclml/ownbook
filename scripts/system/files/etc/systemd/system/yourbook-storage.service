@@ -1,6 +1,7 @@
 [Unit]
 Description=Find the storage for YourBook
 After=local-fs.target systemd-udev-settle.service
+OnFailure=yourbook-trouble.service
 Wants=systemd-udev-settle.service
 
 [Service]

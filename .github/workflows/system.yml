@@ -38,6 +38,9 @@ jobs:
       - name: What the machine said
         if: always()
         run: tail -n 150 machine.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: screen-nas, path: screen-nas.ppm, if-no-files-found: ignore }
 
   # The program for old DOS computers, on FreeDOS with an old network card.
   dos:

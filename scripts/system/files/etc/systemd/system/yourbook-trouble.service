@@ -1,0 +1,8 @@
+# The screen shows how to reach the box, and hides what went wrong before. Some
+# machines without a screen have a serial port; it tells the whole story there.
+[Unit]
+Description=Tell the serial port why YourBook could not start
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'journalctl --boot --no-pager --lines=60 --unit=yourbook-storage >/dev/ttyS0'
