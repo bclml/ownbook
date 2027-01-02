@@ -32,6 +32,9 @@ type Card struct {
 	Endpoints []string `json:"endpoints"`
 	Helper    bool     `json:"helper,omitempty"`
 	Onion     string   `json:"onion,omitempty"` // private Tor address, if the box has one
+	// Radio is the name of their HopCell radio, if they have one. Neighbours
+	// reach each other through them, see package neighbour.
+	Radio string `json:"radio,omitempty"`
 	// Helpers are addresses of friends' boxes that keep a notice board.
 	Helpers []string `json:"helpers,omitempty"`
 }

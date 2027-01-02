@@ -6,7 +6,7 @@
 // It follows HopCell's rules for its neighbour link (specification 5.16): the
 // owner of each radio and tower decides, calls go before everything else, and
 // nothing goes over LoRa or on to the internet. The radio is a HopCell home
-// radio on the same Wi-Fi. Its owner types the radio's code into the box once.
+// radio on the same Wi-Fi. A QR code links it to the box, see friends.go.
 //
 // The boxes' own network doesn't know about radios. It sends packets to
 // addresses, so each box of a neighbour gets a door: an address on this
@@ -31,7 +31,6 @@ import (
 
 	"github.com/bclml/yourbook/src/near"
 	"github.com/bclml/yourbook/src/netinfo"
-	"github.com/bclml/yourbook/src/store"
 )
 
 const (
@@ -74,6 +73,7 @@ type State struct {
 	Set     bool     `json:"set"` // it has a code
 	On      bool     `json:"on"`  // the radio answers
 	Tower   bool     `json:"tower"`
+	Waiting bool     `json:"waiting"` // for a phone to scan the code
 	Problem string   `json:"problem,omitempty"`
 	People  []Person `json:"people"`
 }
@@ -81,6 +81,11 @@ type State struct {
 type file struct {
 	Code    string `json:"code"`
 	Address string `json:"address,omitempty"` // only if it can't be found
+	New     bool   `json:"new,omitempty"`     // made here, and no radio has it yet
+
+	Radio string   `json:"radio,omitempty"` // the radio's own name
+	Met   []string `json:"met,omitempty"`   // friends' radios that it has or had as neighbours
+	Drop  []string `json:"drop,omitempty"`  // those it has to let go of
 }
 
 // Link is the box's connection to its HopCell radio.
@@ -100,6 +105,7 @@ type Link struct {
 	people  map[id]*person
 	busy    map[uint16]busy
 	closed  bool
+	pairing time.Time // when the page last showed the code
 }
 
 // Open reads the settings, and keeps connecting to the radio if there is one.
@@ -149,7 +155,7 @@ func (l *Link) State() State {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := l.state
-	out.Set = l.file.Code != ""
+	out.Set, out.Waiting = l.file.Code != "", l.file.New
 	out.People = []Person{}
 	if out.On {
 		for _, p := range l.people {
@@ -190,18 +196,7 @@ func (l *Link) Use(code, address string) error {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	f := file{code, address}
-	data, err := json.Marshal(f)
-	if err == nil {
-		err = store.Replace(l.path, data)
-	}
-	if err != nil {
-		return err
-	}
-	l.file, l.state = f, State{}
-	close(l.changed)
-	l.changed = make(chan struct{})
-	return nil
+	return l.start(file{Code: code, Address: address})
 }
 
 // connect stays with the radio, and comes back after it was away.
@@ -225,12 +220,17 @@ func (l *Link) connect(ctx context.Context) {
 			l.mu.Lock()
 			if l.changed == changed { // or the page already shows something newer
 				l.state = State{}
-				if err != nil {
+				// Until someone has scanned the code, no radio knows it.
+				if err != nil && !(l.file.New && (errors.Is(err, errCode) || errors.Is(err, errOff))) {
 					l.state.Problem = err.Error()
 				}
 			}
+			wait := tryAgain
+			if l.file.New && time.Since(l.pairing) < pairingFor {
+				wait = pairEvery
+			}
 			l.mu.Unlock()
-			again = time.After(tryAgain)
+			again = time.After(wait)
 		}
 		select {
 		case <-ctx.Done():

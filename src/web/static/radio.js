@@ -104,18 +104,32 @@ async function loadRadioSetup() {
 let radioAgain;
 
 // Neighbours with a box and a HopCell radio, see src/neighbour.
-const linkWords = ["Waiting. They have to add you too, and their box has to be on", "Connected", "A tower between you doesn't carry this. Its owner can turn it on", "The tower is saving power, or there is an emergency", "Out of reach of your tower"];
+const linkWords = ["Waiting. Their box and their radio have to be on", "Connected", "A tower between you doesn't carry this. Its owner can turn it on", "The tower is saving power, or there is an emergency", "Out of reach of your tower"];
 function drawLink(link) {
+  const again = !link.set || Boolean(link.problem) && !link.waiting;
+  $("#link-pair").hidden = !again;
+  $("#link-scan-me").hidden = !link.waiting;
+  // The picture stays the same until a radio has it.
+  if (link.waiting && !linkDrawn) showLink().catch(() => {});
+  if (!link.waiting) linkDrawn = false;
   $("#link-now").textContent = !link.set ? "With a HopCell radio on your Wi-Fi, you and your neighbours can call, back up and share without internet."
     : link.problem ? `${link.problem[0].toUpperCase()}${link.problem.slice(1)}.`
+    : link.waiting ? "Waiting for your phone. This changes by itself once you have scanned it."
     : !link.on ? "Connecting…"
     : !link.tower ? "Your radio works, but it isn't on a tower now."
-    : link.people.length ? "Your radio works. Friends who live there show up by themselves." : "Your radio works. Now add your neighbours in HopCell's app.";
+    : link.people.length ? "Your radio works. Friends who live there show up by themselves." : "Your radio works. Add your neighbour under Friends. Once you're friends and they have a radio too, the radios link by themselves.";
   $("#link-people").replaceChildren(...link.people.map((p) => el("li", {}, el("span", { className: "name", textContent: p.name }), el("br"), el("span", { className: p.state === 1 ? "linked" : "small", textContent: linkWords[p.state] ?? "" }))));
-  $("#link-form").hidden = link.set && !link.problem;
+  $("#link-by-hand").hidden = !again && !link.waiting;
   $("#link-where").hidden = !link.problem;
   $("#link-stop").hidden = !link.set;
+  $("#link-stop").textContent = link.waiting ? "Cancel" : "Stop using it";
 }
+let linkDrawn = false;
+async function showLink() {
+  linkDrawn = true;
+  try { await drawCode($("#link-qr"), (await call("radio-pair", {})).code); } catch (error) { linkDrawn = false; throw error; }
+}
+$("#link-pair").onclick = (event) => attempt(event.target, async () => { await showLink(); await loadRadioSetup(); });
 onSubmit("#link-form", async (form, { code, port }) => { await call("radio-link", { code, port }); form.reset(); setTimeout(() => loadRadioSetup().catch(() => {}), 2500); await loadRadioSetup(); });
 $("#link-stop").onclick = (event) => attempt(event.target, async () => { await call("radio-link", {}); await loadRadioSetup(); });
 onSubmit("#radio-wifi form", async (form, { address }) => { await call("radio-use", { port: /:\d/.test(address) ? address.trim() : address.trim() + ":5000", region: $("#radio-region").value }); await loadRadioSetup(); await refresh(); });

@@ -48,9 +48,10 @@ func (b *Box) card() (invite.Card, error) {
 	if err != nil {
 		return invite.Card{}, err
 	}
+	radio := b.ownRadio()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return invite.Card{Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper, Onion: b.onion, Helpers: b.helpersForFriends()}, nil
+	return invite.Card{Radio: radio, Contact: pem, Endpoints: slices.Clone(b.endpoints), Helper: b.runningHelper, Onion: b.onion, Helpers: b.helpersForFriends()}, nil
 }
 
 // connect applies a saved friend to the running network.
@@ -139,7 +140,7 @@ func (b *Box) add(c identity.Contact, code invite.Code, s share.Switches, also f
 	}
 	card := code.Card
 	card.Endpoints = netinfo.Clean(card.Endpoints, identity.Overlay)
-	card.Helpers = cleanHelpers(card.Helpers)
+	card.Helpers, card.Radio = cleanHelpers(card.Helpers), cleanRadio(card.Radio)
 	f, asking := &friend{Card: card, Switches: s.Clone(), Secret: code.Token}, false
 	if err := b.change(func(st *settings) error {
 		if also != nil {
@@ -163,7 +164,7 @@ func (b *Box) add(c identity.Contact, code invite.Code, s share.Switches, also f
 		return err
 	}
 	defer b.Wake()
-	return b.connect(c, f)
+	return errors.Join(b.connect(c, f), b.opts.Link.Met(card.Radio))
 }
 
 // SetSwitches changes what a friend can see, effective at once.
@@ -196,7 +197,14 @@ func (b *Box) Remove(id string) error {
 	if err := b.node.RemoveFriend(c); err != nil {
 		return err
 	}
-	return errors.Join(b.forgetRescue(id), b.change(func(st *settings) error { delete(st.Friends, id); return nil }))
+	radio := ""
+	return errors.Join(b.forgetRescue(id), b.change(func(st *settings) error {
+		if f := st.Friends[id]; f != nil {
+			radio = f.Card.Radio
+		}
+		delete(st.Friends, id)
+		return nil
+	}), b.opts.Link.Left(radio))
 }
 
 func (b *Box) find(id string) (identity.Contact, error) {
@@ -325,7 +333,7 @@ func (b *Box) learn(c identity.Contact, from io.Reader) (greeting, error) {
 		if tor.ValidAddress(card.Onion) {
 			f.Card.Onion = card.Onion
 		}
-		f.Card.Helpers = cleanHelpers(card.Helpers)
+		f.Card.Helpers, f.Card.Radio = cleanHelpers(card.Helpers), cleanRadio(card.Radio)
 		if len(endpoints) > 0 && !slices.Equal(endpoints, f.Card.Endpoints) {
 			f.Card.Endpoints, moved = endpoints, true
 		}
@@ -363,6 +371,7 @@ func (b *Box) nothingNew(id string, endpoints []string, card greeting) bool {
 	f, ok := b.settings.Friends[id]
 	return ok && time.Since(f.Seen) < seenEvery && !f.Untold && (f.Replace != "" || card.Replace == "") && card.Helper == f.Card.Helper &&
 		slices.Equal(cleanHelpers(card.Helpers), f.Card.Helpers) &&
+		cleanRadio(card.Radio) == f.Card.Radio &&
 		(card.Onion == "" || card.Onion == f.Card.Onion) &&
 		(len(endpoints) == 0 || slices.Equal(endpoints, f.Card.Endpoints))
 }

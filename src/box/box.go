@@ -26,6 +26,7 @@ import (
 	"github.com/bclml/yourbook/src/meshcore"
 	"github.com/bclml/yourbook/src/music"
 	"github.com/bclml/yourbook/src/near"
+	"github.com/bclml/yourbook/src/neighbour"
 	"github.com/bclml/yourbook/src/older"
 	"github.com/bclml/yourbook/src/online"
 	"github.com/bclml/yourbook/src/pages"
@@ -65,6 +66,8 @@ type Options struct {
 	Air *meshcore.Hub
 	// Near finds friends on the same network without the internet, or is nil.
 	Near *near.Hub
+	// Link is the HopCell radio that everyone on the box shares, or nil.
+	Link *neighbour.Link
 	// Desk connects the phone lines of everyone on the box, and Person is who
 	// this is there.
 	Desk   *phone.Desk

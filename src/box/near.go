@@ -10,6 +10,7 @@ import (
 
 	"github.com/bclml/yourbook/src/identity"
 	"github.com/bclml/yourbook/src/near"
+	"github.com/bclml/yourbook/src/neighbour"
 )
 
 // Friends on the same network are found without the internet, see package near.
@@ -38,7 +39,7 @@ func (b *Box) openNear() {
 	if err != nil || err2 != nil || port == 0 {
 		return
 	}
-	b.leaveNear = b.opts.Near.Join(near.Who{ID: me, Port: uint16(port), Friends: b.friendIDs, Found: b.foundNear, OnCall: b.onCall, Helps: b.runningHelper})
+	b.leaveNear = b.opts.Near.Join(near.Who{ID: me, Port: uint16(port), Friends: b.friendIDs, Found: b.foundNear, OnCall: b.onCall, Radios: b.friendRadios, Helps: b.runningHelper})
 }
 
 func (b *Box) friendIDs() []string {
@@ -49,6 +50,36 @@ func (b *Box) friendIDs() []string {
 		out = append(out, id)
 	}
 	return out
+}
+
+// friendRadios are the radios of friends who have one. The box's own radio adds
+// them as neighbours.
+func (b *Box) friendRadios() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := []string{}
+	for _, f := range b.settings.Friends {
+		if f.Card.Radio != "" {
+			out = append(out, f.Card.Radio)
+		}
+	}
+	return out
+}
+
+// ownRadio is the radio that friends are told about. Someone who connects others
+// over the internet stays off the radios.
+func (b *Box) ownRadio() string {
+	if b.runningHelper {
+		return ""
+	}
+	return b.opts.Link.Radio()
+}
+
+func cleanRadio(radio string) string {
+	if !neighbour.ValidRadio(radio) {
+		return ""
+	}
+	return radio
 }
 
 // foundNear tries a friend's box there too, next to the addresses they gave.

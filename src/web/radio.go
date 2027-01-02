@@ -65,7 +65,15 @@ func (s *Server) radio(mux *http.ServeMux) {
 		}
 		return none{}, s.house.Air().Use(in.Port, in.Region)
 	})
-	// HopCell's neighbour link. Without a code it lets go of the radio.
+	// The text of the QR code that links a HopCell radio.
+	act(s, mux, "radio-pair", func(ctx context.Context, _ *box.Box, _ none) (codeText, error) {
+		if !s.runner(ctx) {
+			return codeText{}, errNotRunner
+		}
+		code, err := s.house.Neighbours().Pair()
+		return codeText{Code: code}, err
+	})
+	// The same with a code that was typed. Without a code it lets go of the radio.
 	act(s, mux, "radio-link", func(ctx context.Context, _ *box.Box, in radioRequest) (none, error) {
 		if !s.runner(ctx) {
 			return none{}, errNotRunner

@@ -130,6 +130,7 @@ func Open(root string, opts box.Options) (*House, error) {
 	if h.link, err = neighbour.Open(filepath.Join(root, "neighbours.json"), opts.Near, opts.Logger); err != nil {
 		return nil, errors.Join(err, h.opts.Air.Close())
 	}
+	h.opts.Link = h.link
 	return h, nil
 }
 

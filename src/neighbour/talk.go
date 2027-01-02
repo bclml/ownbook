@@ -16,10 +16,11 @@ import (
 // What HopCell's home radio and a box say to each other: two bytes with the
 // length, a step, and what goes with it. See core/src/home.cpp in HopCell.
 const (
-	stepSorry = 5 // 1 full, 2 off, 3 wrong code
-	stepBox   = 6
-	stepList  = 7
-	stepCarry = 8
+	stepSorry   = 5 // 1 full, 2 off, 3 wrong code
+	stepBox     = 6
+	stepList    = 7
+	stepCarry   = 8
+	stepFriends = 9 // 1 to add a neighbour, 0 to remove one, and their radio
 
 	kindCall = 2 // goes first, and has a small share of its own
 	kindRest = 3
@@ -131,7 +132,7 @@ func (l *Link) talk(ctx context.Context, at, code string) error {
 			return sorry(body)
 		case stepList:
 			started = true
-			l.learn(body)
+			l.learn(code, body)
 			select {
 			case still <- struct{}{}:
 			default:
@@ -191,11 +192,12 @@ func (l *Link) write(ctx context.Context, conn net.Conn, still <-chan struct{}) 
 }
 
 // learn reads who the neighbours are, and how they are.
-func (l *Link) learn(body []byte) {
-	if len(body) == 0 {
+func (l *Link) learn(code string, body []byte) {
+	if len(body) < 17 {
 		return
 	}
-	tower, rest := body[0] == 1, body[1:]
+	tower, own, rest := body[0] == 1, id(body[1:17]), body[17:]
+	friends := l.friendRadios() // before the lock: it asks the boxes
 	found, met := map[id]Person{}, false
 	for len(rest) >= 18 {
 		who, state, n := id(rest[:16]), int(rest[16]), int(rest[17])
@@ -209,7 +211,17 @@ func (l *Link) learn(body []byte) {
 		found[who] = Person{name, state}
 	}
 	l.mu.Lock()
+	if l.file.Code != code { // the settings just changed
+		l.mu.Unlock()
+		return
+	}
 	l.state = State{On: true, Tower: tower}
+	for _, f := range l.agree(own, friends, found) {
+		select {
+		case l.rest <- f:
+		default: // with the next list
+		}
+	}
 	for who, p := range l.people {
 		if _, ok := found[who]; !ok {
 			p.close() // the owner removed them

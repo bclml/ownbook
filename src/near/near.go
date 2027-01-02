@@ -54,6 +54,8 @@ type Who struct {
 	Found func(friend string, at netip.AddrPort, radio bool)
 	// OnCall reports that they are talking, and may be nil.
 	OnCall func() bool
+	// Radios are the HopCell radios of their friends, and may be nil.
+	Radios func() []string
 	// Helps is set for someone who connects others over the internet. They stay
 	// off the radios, which must never become a way onto the internet.
 	Helps bool

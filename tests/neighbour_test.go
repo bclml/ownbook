@@ -32,6 +32,8 @@ type street struct {
 	state  byte
 	kinds  map[byte]int
 	talked [][]byte
+	code   string  // what each radio was given
+	added  [2]bool // whether each radio has the other as a neighbour
 	doors  [2]net.Listener
 }
 
@@ -43,7 +45,11 @@ func (s *street) say(c net.Conn, step byte, body []byte) {
 
 func (s *street) list(i int) []byte {
 	name := []string{"Ana's radio", "Ben's radio"}[1-i]
-	out := append([]byte{1}, bytes.Repeat([]byte{byte(2 - i)}, 16)...)
+	out := append([]byte{1}, bytes.Repeat([]byte{byte(i + 1)}, 16)...)
+	if !s.added[i] {
+		return out
+	}
+	out = append(out, bytes.Repeat([]byte{byte(2 - i)}, 16)...)
 	return append(append(out, s.state, byte(len(name))), name...)
 }
 
@@ -82,7 +88,7 @@ func (s *street) serve(t *testing.T, i int) {
 			challenge := []byte("sixteen letters!")
 			s.say(c, 6, append([]byte{1}, challenge...))
 			_, b := read()
-			key := blake2b.Sum256([]byte("HopCell neighbour code\x00" + streetCode))
+			key := blake2b.Sum256([]byte("HopCell neighbour code\x00" + s.given()))
 			sum := must(blake2b.New256(key[:]))
 			sum.Write(append([]byte("HopCell box\x00"), challenge...))
 			if !bytes.Equal(b, append([]byte{1}, sum.Sum(nil)...)) {
@@ -98,6 +104,15 @@ func (s *street) serve(t *testing.T, i int) {
 				if step == 0 {
 					return
 				}
+				if step == 9 && len(b) == 17 {
+					s.mu.Lock()
+					if !bytes.Equal(b[1:], bytes.Repeat([]byte{byte(2 - i)}, 16)) {
+						t.Errorf("it added %x", b)
+					}
+					s.added[i] = b[0] == 1
+					s.mu.Unlock()
+					s.tell()
+				}
 				if step != 8 {
 					continue
 				}
@@ -109,7 +124,7 @@ func (s *street) serve(t *testing.T, i int) {
 				if s.talked = append(s.talked, b); len(s.talked) > 300 {
 					s.talked = s.talked[100:]
 				}
-				if to := s.boxes[1-i]; to != nil && s.state == neighbour.Ready {
+				if to := s.boxes[1-i]; to != nil && s.state == neighbour.Ready && s.added == [2]bool{true, true} {
 					s.say(to, 8, append(bytes.Repeat([]byte{byte(i + 1)}, 16), b[16:]...))
 				}
 				s.mu.Unlock()
@@ -118,8 +133,14 @@ func (s *street) serve(t *testing.T, i int) {
 	}
 }
 
+func (s *street) given() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.code
+}
+
 func newStreet(t *testing.T) *street {
-	s := &street{kinds: map[byte]int{}, state: neighbour.Ready}
+	s := &street{kinds: map[byte]int{}, state: neighbour.Ready, code: streetCode, added: [2]bool{true, true}}
 	for i := range s.doors {
 		s.doors[i] = must(net.Listen("tcp", "127.0.0.1:0"))
 		t.Cleanup(func() { s.doors[i].Close() })
@@ -129,19 +150,19 @@ func newStreet(t *testing.T) *street {
 }
 
 // neighbours are friends whose boxes lost each other when the internet went
-// out. Only the radios join them.
-func neighbours(t *testing.T) (boxes [2]*box.Box, links [2]*neighbour.Link) {
+// out. Only the radios join them. First comes what happens before they meet.
+func neighbours(t *testing.T, first func([2]*neighbour.Link)) (boxes [2]*box.Box, links [2]*neighbour.Link) {
 	homes, hubs := [2]home.Home{}, [2]*near.Hub{}
 	start := func(i int, hub *near.Hub) *box.Box {
-		return must(box.Start(homes[i], box.Options{Listen: freePort(t), Every: 300 * time.Millisecond, Near: hub}))
+		return must(box.Start(homes[i], box.Options{Listen: freePort(t), Every: 300 * time.Millisecond, Near: hub, Link: links[i]}))
 	}
 	for i, name := range []string{"ana", "ben"} {
 		dir := t.TempDir()
 		homes[i] = must(home.At(filepath.Join(dir, "home")))
 		check(t, homes[i].Setup(name, filepath.Join(dir, "store"), "a long password"))
-		boxes[i] = start(i, nil)
 		hubs[i] = must(near.Open(netip.MustParseAddrPort(freePort(t)), nil))
 		links[i] = must(neighbour.Open(filepath.Join(dir, "neighbours.json"), hubs[i], nil))
+		boxes[i] = start(i, nil)
 	}
 	t.Cleanup(func() {
 		for i := range boxes {
@@ -150,6 +171,7 @@ func neighbours(t *testing.T) (boxes [2]*box.Box, links [2]*neighbour.Link) {
 			hubs[i].Close()
 		}
 	})
+	first(links)
 	makeFriends(t, boxes[0], boxes[1])
 	until(t, "them to meet", func() bool { return connection(boxes[0]) == "direct" && connection(boxes[1]) == "direct" })
 	for i := range boxes {
@@ -188,7 +210,7 @@ func overTheRadio(t *testing.T, boxes [2]*box.Box) {
 func TestNeighboursOverHopCell(t *testing.T) {
 	t.Parallel()
 	s := newStreet(t)
-	boxes, links := neighbours(t)
+	boxes, links := neighbours(t, func([2]*neighbour.Link) {})
 	time.Sleep(2 * time.Second)
 	if connection(boxes[0]) != "" {
 		t.Fatal("they found each other anyway, so this test shows nothing")
@@ -234,6 +256,65 @@ func TestNeighboursOverHopCell(t *testing.T) {
 	if count() != before {
 		t.Error("it still sends")
 	}
+}
+
+// Nothing is typed: a phone scans the radio's code, and two friends who scan
+// each other's get their radios linked too.
+func TestNeighboursWithAScan(t *testing.T) {
+	t.Parallel()
+	s := newStreet(t)
+	s.added = [2]bool{}
+	var boxes [2]*box.Box
+	var links [2]*neighbour.Link
+	for i, name := range []string{"ana", "ben"} {
+		dir := t.TempDir()
+		hub := must(near.Open(netip.MustParseAddrPort(freePort(t)), nil))
+		links[i] = must(neighbour.Open(filepath.Join(dir, "neighbours.json"), hub, nil))
+		h := must(home.At(filepath.Join(dir, "home")))
+		check(t, h.Setup(name, filepath.Join(dir, "store"), "a long password"))
+		boxes[i] = must(box.Start(h, box.Options{Listen: freePort(t), Every: 300 * time.Millisecond, Near: hub, Link: links[i]}))
+		t.Cleanup(func() { boxes[i].Close(); links[i].Close(); hub.Close() })
+		// Each radio gets its code from the picture. It waits without a complaint.
+		check(t, links[i].Use("0000000000000000", s.doors[i].Addr().String()))
+		picture := must(links[i].Pair())
+		if again := must(links[i].Pair()); again != picture {
+			t.Error("the picture changed")
+		}
+		time.Sleep(300 * time.Millisecond)
+		if st := links[i].State(); !st.Waiting || st.On || st.Problem != "" {
+			t.Errorf("before the scan: %+v", st)
+		}
+		code, ok := strings.CutPrefix(picture, "hopcell://box/")
+		if !ok || len(code) != 16 {
+			t.Fatal(picture)
+		}
+		s.mu.Lock()
+		s.code = code
+		s.mu.Unlock()
+		until(t, "the radio after the scan", func() bool { st := links[i].State(); return st.On && !st.Waiting })
+	}
+	has := func(a, b bool) func() bool {
+		return func() bool { s.tell(); s.mu.Lock(); defer s.mu.Unlock(); return s.added == [2]bool{a, b} }
+	}
+	makeFriends(t, boxes[0], boxes[1])
+	until(t, "both radios to have each other", has(true, true))
+	until(t, "the links to show it", func() bool { return len(links[0].State().People) == 1 && len(links[1].State().People) == 1 })
+	// Ben removes Ana in HopCell's app. The box respects that.
+	s.mu.Lock()
+	s.added[1] = false
+	s.mu.Unlock()
+	for range 5 {
+		s.tell()
+		time.Sleep(200 * time.Millisecond)
+	}
+	if !has(true, false)() {
+		t.Error("the box added her again")
+	}
+	// Until they scan again.
+	makeFriends(t, boxes[0], boxes[1])
+	until(t, "both radios again", has(true, true))
+	check(t, boxes[0].Remove(string(boxID(boxes[1]))))
+	until(t, "Ana's radio to let go of Ben", has(false, true))
 }
 
 // What a neighbour's box sends reaches the boxes here, and nothing else.
@@ -329,10 +410,27 @@ func TestNeighboursWithHopCellItself(t *testing.T) {
 	if len(where) != 4 {
 		t.Skip("needs HopCell's simulator")
 	}
-	boxes, links := neighbours(t)
-	for i, l := range links {
-		check(t, l.Use(where[2*i+1], where[2*i]))
+	both := func(links [2]*neighbour.Link) {
+		until(t, "both radios", func() bool { return links[0].State().On && links[1].State().On })
 	}
-	until(t, "both radios", func() bool { return links[0].State().On && links[1].State().On })
+	scan := strings.HasPrefix(where[1], "@")
+	// The radios come first. Then two friends scan each other, and that is all.
+	boxes, links := neighbours(t, func(links [2]*neighbour.Link) {
+		if !scan {
+			return
+		}
+		for i, l := range links {
+			check(t, l.Use("0000000000000000", where[2*i]))
+			code := strings.TrimPrefix(must(l.Pair()), "hopcell://box/")
+			check(t, os.WriteFile(where[2*i+1][1:], []byte(code), 0o600)) // in place of a phone that scans
+		}
+		both(links)
+	})
+	if !scan {
+		for i, l := range links {
+			check(t, l.Use(where[2*i+1], where[2*i]))
+		}
+		both(links)
+	}
 	overTheRadio(t, boxes)
 }
