@@ -104,7 +104,8 @@ Each folder in `src` starts with a note saying what it is for (`go doc ./src/tal
 | `desk`, `pdf`, `convert` | Documents and records, PDF files, and changing files into other kinds |
 | `pages`, `webpage`, `browser`, `tray`, `icon` | Web pages someone read, YourBook's own browser, and its icon next to the clock |
 | `maps`, `books`, `music`, `podcast`, `shop` | One folder for each of these |
-| `ask`, `speech`, `smart` | Understanding requests, hearing them, and switching things at home |
+| `replay` | Music and videos from another box: fetched ahead, and kept a while to play again |
+| `ask`, `think`, `speech`, `smart` | Understanding requests, by rules or a language model at home, hearing them, and switching things at home |
 | `phone`, `guest`, `dos` | Real phone numbers, links for people without YourBook, and DOS computers |
 | `hardware`, `tools`, `awake`, `update`, `sponsor` | What a computer can do, helper programs, staying awake, new versions, and sponsor cards |
 | `between` | How one friend's box asks another for something |

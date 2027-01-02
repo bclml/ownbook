@@ -29,6 +29,7 @@ import (
 	"github.com/bclml/yourbook/src/maps"
 	"github.com/bclml/yourbook/src/online"
 	"github.com/bclml/yourbook/src/places"
+	"github.com/bclml/yourbook/src/replay"
 	"github.com/bclml/yourbook/src/same"
 	"github.com/bclml/yourbook/src/smart"
 	"github.com/bclml/yourbook/src/speech"
@@ -45,7 +46,8 @@ type Server struct {
 	house   *house.House
 	address string
 	key     string
-	cookie  string // browsers share cookies between ports, so this names ours
+	replay  *replay.Keeper // what was played from other boxes
+	cookie  string         // browsers share cookies between ports, so this names ours
 	routes  http.Handler
 	ctx     context.Context
 	stop    context.CancelFunc
@@ -106,6 +108,9 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	}
 	s.app = os.Getenv("YOURBOOK_NAME") != ""
 	s.pocket = openPocket(h.Root(), slog.Warn)
+	if s.replay, err = replay.Open(filepath.Join(h.Root(), "replay"), freeAt); err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServerFS(files)) // without a method, or it clashes with "/api/channel/"
 	s.api(mux)
@@ -189,7 +194,7 @@ func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key 
 // Close stops every section.
 func (s *Server) Close() error {
 	s.stop()
-	err := errors.Join(s.door.Close(), s.guests.Close(), s.pocket.Close())
+	err := errors.Join(s.door.Close(), s.guests.Close(), s.pocket.Close(), s.replay.Close())
 	if u := s.usingNow(); u != nil {
 		u.agent.Close()
 		err = errors.Join(err, u.away.Close())

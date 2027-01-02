@@ -80,10 +80,18 @@ func (s *Server) library(mux *http.ServeMux) {
 		if err != nil {
 			return err
 		}
-		if id := q.Get("message"); id != "" {
-			return b.Talk().ServeMessageMedia(w, r, talk.PersonID(q.Get("author")), id, n)
+		author := talk.PersonID(q.Get("author"))
+		show := func(w http.ResponseWriter, r *http.Request) error {
+			if id := q.Get("message"); id != "" {
+				return b.Talk().ServeMessageMedia(w, r, author, id, n)
+			}
+			return b.Talk().ServeMedia(w, r, author, q.Get("post"), n)
 		}
-		return b.Talk().ServeMedia(w, r, talk.PersonID(q.Get("author")), q.Get("post"), n)
+		if author == b.Talk().Me() {
+			return show(w, r) // it is on this box already
+		}
+		s.playFar(w, r, show)
+		return nil
 	})
 	// A video in a form every browser can play, if the box made one.
 	read("library/play", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
@@ -171,6 +179,15 @@ type sharesFound struct {
 
 // reads adds something a browser shows or saves, from the signed-in person's
 // own section.
+// playFar plays something from a friend's box, see package replay.
+func (s *Server) playFar(w http.ResponseWriter, r *http.Request, do func(http.ResponseWriter, *http.Request) error) {
+	s.replay.Serve(w, r, signedIn(r.Context()), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := do(w, r); err != nil {
+			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		}
+	}))
+}
+
 func (s *Server) reads(mux *http.ServeMux, path string, do func(*box.Box, http.ResponseWriter, *http.Request) error) {
 	mux.HandleFunc("GET /api/"+path, func(w http.ResponseWriter, r *http.Request) {
 		b, err := s.house.Box(signedIn(r.Context()))

@@ -193,3 +193,6 @@ func (s *Service) MayKeep(author PersonID, post, message string, n int) (kind Me
 	}
 	return media[n], c.Name(), nil
 }
+
+// Me is the person this belongs to.
+func (s *Service) Me() PersonID { return s.me }

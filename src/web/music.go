@@ -24,6 +24,9 @@ func (s *Server) music(mux *http.ServeMux) {
 	})
 	s.reads(mux, "music-play", func(b *box.Box, w http.ResponseWriter, r *http.Request) error {
 		q := r.URL.Query()
-		return b.Music().Play(w, r, q.Get("owner"), q.Get("list"), q.Get("item"))
+		s.playFar(w, r, func(w http.ResponseWriter, r *http.Request) error {
+			return b.Music().Play(w, r, q.Get("owner"), q.Get("list"), q.Get("item"))
+		})
+		return nil
 	})
 }

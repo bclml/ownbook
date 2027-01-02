@@ -65,16 +65,19 @@ func (s *Server) able() linked.Able {
 			}
 			return places.Inside(drives[0].Folder, "Copy of my box", nil)
 		},
-		Free: func(folder string) int64 {
-			for ; filepath.Dir(folder) != folder; folder = filepath.Dir(folder) { // it may not exist yet
-				if free, err := places.Free(folder); err == nil {
-					return free
-				}
-			}
-			free, _ := places.Free(folder)
-			return free
-		},
+		Free: freeAt,
 	}
+}
+
+// freeAt is how much fits into a folder, which may not exist yet.
+func freeAt(folder string) int64 {
+	for ; filepath.Dir(folder) != folder; folder = filepath.Dir(folder) {
+		if free, err := places.Free(folder); err == nil {
+			return free
+		}
+	}
+	free, _ := places.Free(folder)
+	return free
 }
 
 func away(w http.ResponseWriter, why string) {
@@ -204,7 +207,12 @@ func (s *Server) passOn(w http.ResponseWriter, r *http.Request) bool {
 	if len(r.URL.Path) < 5 || r.URL.Path[:5] != "/api/" {
 		return false
 	}
-	u.proxy.ServeHTTP(w, r)
+	// What plays is fetched ahead, and kept a while. The sign-in keeps people apart.
+	person := ""
+	if c, err := r.Cookie(s.cookie + "-person"); err == nil {
+		person = c.Value
+	}
+	s.replay.Serve(w, r, person, u.proxy)
 	return true
 }
 
