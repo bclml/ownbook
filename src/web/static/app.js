@@ -1,5 +1,7 @@
 "use strict";
-const rooms = { news: "Feed", library: "Library", chat: "Chats", safe: "Backup", groups: "Groups", radio: "Radio", letters: "Mail", friends: "Friends", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", gear: "Hardware", house: "Settings" };
+const rooms = { news: "Feed", library: "Library", chat: "Chats", safe: "Backup", groups: "Groups", letters: "Mail", friends: "Friends", find: "Search", maps: "Maps", watch: "Watch", music: "Music", desk: "Documents", shop: "Shop", gear: "Hardware", house: "Settings", radio: "MeshCore", hopcell: "HopCell" };
+// Radios are a group of their own, last in the menu.
+const meshRooms = ["radio", "hopcell"];
 let page = { ready: false, people: [] };
 let shown = "";
 let askedToLink = false; // from inside, so the page must not come back over it
@@ -9,10 +11,11 @@ let places = null; // folders and drives on this computer
 const roomsOnPhone = 4;
 // Whoever runs the box can switch features off for someone. The box checks that;
 // here they are only left out of sight.
-const featuresOf = { backup: "Back up files", phone: "Phone", social: "Feed, friends and chats", watch: "Videos and music", smart: "Lights and smart home", radio: "Radio", shop: "Shop" };
+const featuresOf = { backup: "Back up files", phone: "Phone", social: "Feed, friends and chats", watch: "Videos and music", smart: "Lights and smart home", radio: "MeshCore radio", shop: "Shop" };
 const featureOfRoom = { news: "social", groups: "social", letters: "social", friends: "social", safe: "backup", watch: "watch", music: "watch", radio: "radio", shop: "shop" };
 const may = (feature) => !page.people.find((p) => p.id === page.person)?.without?.includes(feature);
-const mayRoom = (name) => name === "chat" ? may("social") || may("phone") : !featureOfRoom[name] || may(featureOfRoom[name]);
+const mayRoom = (name) => name === "hopcell" ? runsBox() : name === "chat" ? may("social") || may("phone") : !featureOfRoom[name] || may(featureOfRoom[name]);
+const runsBox = () => Boolean(page.people.find((p) => p.id === page.person)?.runner);
 const roomNow = () => {
   const name = location.hash.slice(1);
   return name in rooms && mayRoom(name) ? name : Object.keys(rooms).find(mayRoom);
@@ -29,11 +32,13 @@ async function refresh() {
     const got = await call("page?have=" + encodeURIComponent(page.tag ?? ""));
     next = got.same ? { ...page } : got;
     if (next.ready && next.remote && !next.browser) next.here = await call("here");
+    if (ownRadio) next.pocket = await call("pocket-news");
   } catch (error) {
     if (!error.away) throw error;
     page = { ready: false, people: [], remote: true };
     shown = "";
     $("#away-why").textContent = error.message;
+    if (ownRadio) $("#away-radio").hidden = !(await call("pocket-news")).on || !$("#radio").hidden && $("#away").contains($("#radio"));
     if (shownScreen() !== "away" || $("#start").hidden) screen("away");
     return;
   }
@@ -61,6 +66,7 @@ async function refresh() {
     if (!page.ready) return; // signed out meanwhile
     $("#start").hidden = true;
     $("#app").hidden = false;
+    if ($("#away").contains($("#radio"))) $("#rooms").append($("#radio")); // see radio.js
   }
   const was = before.ready ? backupState(before) : {};
   if (entering) drawArchives();
@@ -76,6 +82,7 @@ async function refresh() {
   drawCare();
   drawNews();
   drawChats();
+  $("#chat-radio").hidden = !may("radio") || !page.radio && !ownRadio;
   drawGroups();
   drawCalls();
   drawPleas();
@@ -128,15 +135,16 @@ function show(moved = true) {
   const focused = document.activeElement?.closest("#menu a")?.hash;
   if (moved) $("#menu").classList.remove("open");
   let behind = 0;
-  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "YourBook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || room === name)).map(([name, title], n) => {
+  $("#menu").replaceChildren(el("span", { className: "brand", textContent: "YourBook" }), ...Object.entries(rooms).filter(([name]) => mayRoom(name) && (name !== "radio" || page.radio || ownRadio || runsBox() || room === name)).flatMap(([name, title], n, all) => {
     const link = el("a", { href: "#" + name, className: `t-${name}${n < roomsOnPhone ? "" : " behind"}` }, el("span", { className: "tile" }, icon(name)), el("span", { textContent: name === "chat" && !may("social") ? "Phone" : title }));
     link.onclick = () => $("#menu").classList.remove("open");
     if (name === room) link.setAttribute("aria-current", "page");
-    const fresh = name === "shop" ? page.orders : name === "radio" ? page.radioNew : countNew(name);
+    const fresh = name === "shop" ? page.orders : name === "radio" ? page.radioNew + (page.pocket?.new ?? 0) : countNew(name);
     if (n >= roomsOnPhone) behind += fresh || 0;
     if (fresh) link.append(el("span", { className: "count", textContent: fresh, title: `${fresh} new` }));
     if (name === "safe") link.append(el("span", { className: "dot " + mood, title: text }));
-    return link;
+    const first = meshRooms.includes(name) && !meshRooms.includes(all[n - 1]?.[0]);
+    return first ? [el("span", { className: "group behind", textContent: "Mesh" }), link] : [link];
   }));
   const more = el("button", { type: "button", id: "menu-more", className: "t-house" }, el("span", { className: "tile" }, icon("more")), el("span", { textContent: "More" }));
   more.setAttribute("aria-expanded", $("#menu").classList.contains("open"));
@@ -149,8 +157,9 @@ function show(moved = true) {
   if (room !== "desk" && openPaper) attempt(null, closeDesk);
   if (moved && room === "maps") attempt(null, () => Promise.all([loadMaps(), drawPlaces()]));
   if (moved && room === "find") attempt(null, loadFind);
-  if (moved && room === "radio") attempt(null, loadRadio);
-  if (moved && room === "gear") { attempt(null, loadGear); if (may("smart")) attempt(null, loadSmart); loadRadioSetup().catch(() => {}); loadThink().catch(() => {}); }
+  if (moved && room === "radio") { attempt(null, loadRadio); loadRadioSetup().catch(() => {}); }
+  if (moved && room === "hopcell") loadRadioSetup().catch(() => {});
+  if (moved && room === "gear") { attempt(null, loadGear); if (may("smart")) attempt(null, loadSmart); loadThink().catch(() => {}); }
   if (moved && room === "music") { attempt(null, loadMusic); attempt(null, loadCasts); }
   if (moved && room === "shop") attempt(null, loadShop);
   if (moved && room === "library") { attempt(null, loadAlbums); followMany().catch(() => {}); attempt(null, loadGuests); attempt(null, loadDos); }
@@ -329,7 +338,7 @@ function grownUp(person) {
 function drawHouse() {
   $("#housemates").replaceChildren(...page.people.map((p) =>
     el("li", { className: "mate" }, face(p.fingerprint, p.name), p.id === page.person ? `${p.name} (you)` : p.name, ...grownUp(p))));
-  $("#runner-only").hidden = $("#radio-where").hidden = !page.people.find((p) => p.id === page.person)?.runner;
+  $("#runner-only").hidden = !runsBox();
   const home = page.home;
   $("#home-computers").hidden = !home;
   if (home) {
@@ -424,6 +433,7 @@ onSubmit("#move-out", async (form, { into, password }) => {
   notice("Copied and checked. Open YourBook on your new box and choose \"I already have an account\".");
 });
 $("#signout").onclick = (event) => attempt(event.target, async () => {
+  if (ownRadio) await call("pocket-use", { on: false }); // the next person has their own
   await call("signout", {});
   // Loading again leaves nothing of this person's on the screen or in memory.
   location.replace(location.pathname);

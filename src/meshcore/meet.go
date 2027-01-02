@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -34,12 +35,50 @@ func networked(port string) bool {
 	return err == nil && host != "" && number != "" && !strings.ContainsAny(port, `/\`)
 }
 
+// PhonePort is a radio that the phone app reaches over Bluetooth. The app passes
+// its frames on through a socket, which PhoneSocket names, in the same form as
+// over a USB cable. See android's Radio.java.
+const (
+	PhonePort   = "phone"
+	PhoneSocket = "YOURBOOK_RADIO"
+)
+
 func dial(ctx context.Context, port string) (io.ReadWriteCloser, error) {
+	if port == PhonePort {
+		return dialPhone(ctx)
+	}
 	if networked(port) {
 		port, _, _ = strings.Cut(port, "#")
 		return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "tcp", port)
 	}
 	return openSerial(port)
+}
+
+// dialPhone waits until the app has the radio, however long that takes. The app
+// then sends a first byte.
+func dialPhone(ctx context.Context) (io.ReadWriteCloser, error) {
+	c, err := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", os.Getenv(PhoneSocket))
+	if err != nil {
+		return nil, err
+	}
+	stop := context.AfterFunc(ctx, func() { c.Close() })
+	_, err = io.ReadFull(c, make([]byte, 1))
+	if !stop() || err != nil {
+		c.Close()
+		return nil, errGone
+	}
+	return c, nil
+}
+
+// forPhone is how a problem is told when the radio is a phone's own.
+func forPhone(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, errSilent), errors.Is(err, errOld):
+		return errors.New("your radio needs MeshCore's newest companion firmware for Bluetooth. You put it on at flasher.meshcore.io")
+	}
+	return errors.New("looking for your radio. Check that it is on, and close to your phone")
 }
 
 // Near finds mcIRC on this computer, if its add-on for YourBook is switched on.

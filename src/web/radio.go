@@ -35,21 +35,25 @@ type radioRequest struct {
 	Code   string `json:"code"`
 }
 
+// nodeActions are what someone does on the air, over the box's radio or the
+// phone's own, see pocket.go.
+var nodeActions = map[string]func(*meshcore.Node, radioRequest) error{
+	"name":  func(n *meshcore.Node, in radioRequest) error { return n.SetName(in.Name) },
+	"hello": func(n *meshcore.Node, _ radioRequest) error { return n.Hello() },
+	"say":   func(n *meshcore.Node, in radioRequest) error { return n.Say(in.Chat, in.Body) },
+	"block": func(n *meshcore.Node, in radioRequest) error { return n.Block(in.Chat, in.On) },
+	"join":  func(n *meshcore.Node, in radioRequest) error { return n.Join(in.Name, in.Key) },
+	"drop":  func(n *meshcore.Node, in radioRequest) error { return n.Drop(in.Chat) },
+	"seen":  func(n *meshcore.Node, _ radioRequest) error { return n.Seen() },
+}
+
 // radio adds messages over a MeshCore radio that is connected to the box.
 func (s *Server) radio(mux *http.ServeMux) {
 	act(s, mux, "radio", func(_ context.Context, b *box.Box, _ none) (radioState, error) {
 		return radioState{s.house.Air().State(), b.Radio().View()}, nil
 	})
-	for path, do := range map[string]func(*meshcore.Node, radioRequest) error{
-		"radio-name":  func(n *meshcore.Node, in radioRequest) error { return n.SetName(in.Name) },
-		"radio-hello": func(n *meshcore.Node, _ radioRequest) error { return n.Hello() },
-		"radio-say":   func(n *meshcore.Node, in radioRequest) error { return n.Say(in.Chat, in.Body) },
-		"radio-block": func(n *meshcore.Node, in radioRequest) error { return n.Block(in.Chat, in.On) },
-		"radio-join":  func(n *meshcore.Node, in radioRequest) error { return n.Join(in.Name, in.Key) },
-		"radio-drop":  func(n *meshcore.Node, in radioRequest) error { return n.Drop(in.Chat) },
-		"radio-seen":  func(n *meshcore.Node, _ radioRequest) error { return n.Seen() },
-	} {
-		act(s, mux, path, func(_ context.Context, b *box.Box, in radioRequest) (none, error) {
+	for path, do := range nodeActions {
+		act(s, mux, "radio-"+path, func(_ context.Context, b *box.Box, in radioRequest) (none, error) {
 			return none{}, do(b.Radio(), in)
 		})
 	}

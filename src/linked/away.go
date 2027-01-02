@@ -22,6 +22,8 @@ import (
 
 const (
 	awayFile  = "away.json"
+	offFile   = "away-off" // the person wants it off
+	tryAgain  = 10 * time.Minute
 	renewCard = 6 * time.Hour
 	boxDevice = 1
 	// A certificate lasts a year, and a device can be away for months.
@@ -39,6 +41,7 @@ type Away struct {
 	saved    *awayState
 	node     *mesh.Node
 	problem  string
+	tried    time.Time // the last time it was switched on by itself
 }
 
 type awayState struct {
@@ -95,9 +98,44 @@ func (a *Away) Status(person string) AwayStatus {
 func (a *Away) Set(ctx context.Context, person string, session http.Header, on bool) error {
 	a.changing.Lock()
 	defer a.changing.Unlock()
+	off := filepath.Join(a.dir, offFile)
 	if !on {
-		return a.forget()
+		return errors.Join(store.Replace(off, []byte("off\n")), a.forget())
 	}
+	if err := a.set(ctx, person, session); err != nil {
+		return err
+	}
+	if err := os.Remove(off); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// Auto switches it on without being asked, unless the person switched it off.
+// A phone leaves the house all the time, and nobody should have to find out
+// then that there was a switch for that.
+func (a *Away) Auto(ctx context.Context, person string, session http.Header) {
+	if !a.changing.TryLock() {
+		return
+	}
+	defer a.changing.Unlock()
+	a.mu.Lock()
+	wait := a.saved != nil || time.Since(a.tried) < tryAgain
+	a.mu.Unlock()
+	if wait {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(a.dir, offFile)); !errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	a.mu.Lock()
+	a.tried = time.Now()
+	a.mu.Unlock()
+	_ = a.set(ctx, person, session) // or the next time
+}
+
+// set needs a.changing.
+func (a *Away) set(ctx context.Context, person string, session http.Header) error {
 	var card box.AwayCard
 	if err := a.remote.Call(ctx, "away-card", session, map[string]bool{"fresh": true}, &card); err != nil {
 		return err
@@ -182,7 +220,10 @@ func (a *Away) forget() error {
 func (a *Away) Forget() error {
 	a.changing.Lock()
 	defer a.changing.Unlock()
-	return a.forget()
+	if err := os.Remove(filepath.Join(a.dir, offFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return errors.Join(err, a.forget())
+	}
+	return a.forget() // another box starts without that choice
 }
 
 // Close stops the private network here.

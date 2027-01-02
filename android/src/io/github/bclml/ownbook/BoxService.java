@@ -42,7 +42,7 @@ import org.json.JSONObject;
 /** Runs the YourBook program, tells it about the network, and shows what is new. */
 public class BoxService extends Service {
     private static final String TAG = "YourBook";
-    static final int NOTE_RUNNING = 1, NOTE_MESSAGES = 2, NOTE_CALL = 3;
+    static final int NOTE_RUNNING = 1, NOTE_MESSAGES = 2, NOTE_CALL = 3, NOTE_RADIO = 4;
     private static final long LOOK_EVERY = 8_000, WAKE_EVERY = 10 * 60_000;
 
     static final String TALK = "io.github.bclml.ownbook.TALK";
@@ -51,6 +51,7 @@ public class BoxService extends Service {
     private volatile Process program;
     private PowerManager.WakeLock awake, moment;
     private Thread runner, looker;
+    private Radio radio;
     private ConnectivityManager networks;
     private final Object lookNow = new Object();
     private final Set<String> ringing = new HashSet<>();
@@ -81,6 +82,10 @@ public class BoxService extends Service {
         registerReceiver(onPower, charging);
         keepAwake(getSystemService(BatteryManager.class).isCharging());
 
+        if (Radio.possible(this)) {
+            radio = new Radio(this);
+            radio.start();
+        }
         runner = new Thread(this::run, "yourbook");
         runner.start();
         looker = new Thread(this::look, "yourbook-news");
@@ -112,6 +117,9 @@ public class BoxService extends Service {
         Process p = program;
         if (p != null) {
             p.destroy();
+        }
+        if (radio != null) {
+            radio.stop();
         }
         runner.interrupt();
         looker.interrupt();
@@ -226,6 +234,9 @@ public class BoxService extends Service {
                 env.put("YOURBOOK_ROOM", (room == null ? getFilesDir() : room).getPath());
                 env.put("YOURBOOK_NETWORK", networkFile().getPath());
                 env.put("YOURBOOK_NAME", Build.MODEL);
+                if (radio != null) {
+                    env.put("YOURBOOK_RADIO", Radio.socket(this).getPath());
+                }
                 b.redirectErrorStream(true).redirectOutput(log); // starts over each time
                 program = b.start();
                 int code = program.waitFor();
@@ -246,6 +257,7 @@ public class BoxService extends Service {
             try {
                 String cookies = CookieManager.getInstance().getCookie(App.ORIGIN);
                 if (cookies != null && !cookies.isEmpty()) {
+                    lookAtRadio(cookies); // first, as it also works while the box is away
                     long after = getSharedPreferences("news", MODE_PRIVATE).getLong("after", 0);
                     JSONObject news = ask("/api/news?after=" + after, cookies);
                     if (news != null) {
@@ -262,6 +274,20 @@ public class BoxService extends Service {
                     return;
                 }
             }
+        }
+    }
+
+    /** What came over the phone's own radio. */
+    private void lookAtRadio(String cookies) throws Exception {
+        long after = getSharedPreferences("news", MODE_PRIVATE).getLong("radio", 0);
+        JSONObject news = radio == null ? null : ask("/api/pocket-news?after=" + after, cookies);
+        if (news == null || news.optInt("messages") == 0) {
+            return;
+        }
+        getSharedPreferences("news", MODE_PRIVATE).edit().putLong("radio", news.optLong("latest")).apply();
+        if (!MainActivity.visible) {
+            getSystemService(NotificationManager.class).notify(NOTE_RADIO, new Notification.Builder(this, App.MESSAGES).setSmallIcon(R.drawable.note)
+                    .setContentTitle("New radio message").setContentText("From " + news.optString("from")).setContentIntent(open("radio")).setAutoCancel(true).build());
         }
     }
 

@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private Remover remover;
     private TextView starting;
     private final Place place = new Place();
+    private final RadioPick radio = new RadioPick(this, this::say, chosen -> web.evaluateJavascript("yourbookRadio(" + chosen + ")", null));
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -227,6 +228,10 @@ public class MainActivity extends Activity {
             place.answered(this);
             return;
         }
+        if (code == RadioPick.ALLOW) {
+            radio.allowed(answers);
+            return;
+        }
         if (code != CALL || asking == null) {
             return;
         }
@@ -249,6 +254,8 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int code, int result, Intent data) {
         if (code == Remover.ASK && remover != null) {
             remover.answered(result == RESULT_OK);
+        } else if (code == RadioPick.SWITCH || code == RadioPick.CHOOSE) {
+            radio.answered(code, result, data);
         } else if (code == CHOOSE && choosing != null) {
             choosing.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             choosing = null;
@@ -428,6 +435,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void talking(boolean on) {
             startForegroundService(new Intent(MainActivity.this, BoxService.class).setAction(BoxService.TALK).putExtra("on", on));
+        }
+
+        /** Whether this phone can have a MeshCore radio of its own. */
+        @JavascriptInterface
+        public boolean radio() {
+            return Radio.possible(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void radioPick() {
+            runOnUiThread(radio::start);
+        }
+
+        @JavascriptInterface
+        public void radioForget() {
+            Radio.choose(MainActivity.this, "");
         }
 
         /** Installs the new version that the page downloaded. */

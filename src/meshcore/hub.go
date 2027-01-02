@@ -175,7 +175,7 @@ func (h *Hub) Use(port, region string) error {
 		return errors.New("choose where you live from the list")
 	}
 	port = strings.TrimSpace(port)
-	if port != "" && !networked(port) && !slices.ContainsFunc(Ports(), func(p Port) bool { return p.ID == port }) {
+	if port != "" && !networked(port) && (port != PhonePort || os.Getenv(PhoneSocket) == "") && !slices.ContainsFunc(Ports(), func(p Port) bool { return p.ID == port }) {
 		return errors.New("that device isn't connected any more")
 	}
 	h.mu.Lock()

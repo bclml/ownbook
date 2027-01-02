@@ -55,6 +55,7 @@
   <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.700-4.600A7.500 7.500 0 1 1 20 11.500z"/></symbol>
+  <symbol id="i-hopcell" viewBox="0 0 24 24"><path d="M3 20v-6l4-3 4 3v6zM13 20v-6l4-3 4 3v6zM8 7a6 6 0 0 1 8 0"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24"><path d="M12 13v8M9 21h6M8.500 14.500a5 5 0 1 1 7 0M5.500 17a9 9 0 1 1 13 0"/><circle cx="12" cy="11" r="1.500"/></symbol>
   <symbol id="i-groups" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4zM8 9h8M8 12h5"/></symbol>
   <symbol id="i-channel" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3.500 15h16"/></symbol>
@@ -184,6 +185,7 @@
     <h1>Can't connect</h1>
     <p id="away-why"></p>
     <p class="small">YourBook keeps trying.</p>
+    <button type="button" id="away-radio" class="go" hidden>Chat over this phone's radio</button>
     <button type="button" class="quiet danger unlink">Stop using that box</button>
   </section>
   <form id="recover" hidden>
@@ -456,6 +458,7 @@
 
   <section id="chat">
     <ul id="chats" class="faces small-faces"></ul>
+    <p id="chat-radio" hidden><a href="#radio">Chat over MeshCore radio</a></p>
     <form id="start-chat" hidden><h2>New chat</h2><p class="small">Pick more than one person for a group.</p><div class="people faces"></div><button class="go">Start chat</button></form>
     <div id="talk" hidden>
       <h2 id="talk-title"></h2><button type="button" id="talk-call" hidden>Call</button> <button type="button" id="talk-video" hidden>Video call</button>
@@ -524,7 +527,27 @@
     </div>
   </section>
 
+  <section id="hopcell">
+    <div id="link-setup" hidden><h2>Neighbours without internet</h2>
+      <p id="link-now"></p>
+      <ul id="link-people" class="plain"></ul>
+      <button type="button" id="link-pair" class="go">Link my HopCell radio</button>
+      <div id="link-scan-me" hidden><ol><li>Open HopCell on the phone that has your radio.</li><li>Go to <b>Settings</b>, <b>Home Wi-Fi</b>, <b>Neighbours</b>.</li><li>Press <b>Scan the picture</b>, and scan this.</li></ol><canvas id="link-qr" class="qr"></canvas></div>
+      <details id="link-by-hand"><summary>Type a code instead</summary><form id="link-form"><label>Code of your radio<input name="code" required maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="7K2M-4QXD-9F3H-T6WB"></label>
+        <p class="small">For when YourBook and HopCell are on the same phone. In HopCell, under Home Wi-Fi, Neighbours, press Get a code to type instead.</p>
+        <label id="link-where" hidden>The radio's address at home<input name="port" maxlength="60" autocomplete="off" spellcheck="false" placeholder="192.168.1.50"></label><button>Connect</button></form></details>
+      <button type="button" id="link-stop" class="quiet" hidden>Stop using it</button>
+    </div>
+  </section>
+
   <section id="radio">
+    <div id="radio-which" class="bar" hidden><button type="button" id="radio-home">Radio at home</button> <button type="button" id="radio-own">My phone's radio</button></div>
+    <div id="radio-none" hidden>
+      <h2>Chat without internet</h2>
+      <p>MeshCore radios pass short messages on to each other. Plug one into your box, and this phone uses it from anywhere.</p>
+      <p>Or connect one to this phone over Bluetooth. It then works even when your box can't be reached.</p>
+    </div>
+    <button type="button" id="radio-pick" class="go" hidden>Connect a radio to this phone</button>
     <p id="radio-state" class="small" role="status"></p>
     <form id="radio-start" hidden>
       <h2>Pick a nickname</h2>
@@ -532,8 +555,13 @@
       <input name="name" required maxlength="31" autocomplete="off" aria-label="Your nickname"><button class="go">Go on the air</button>
     </form>
     <div id="radio-talk" hidden>
+      <div id="radio-me">
+        <form id="radio-rename"><label>My MeshCore nickname<input name="name" required maxlength="31" autocomplete="off"></label><button>Save</button></form>
+        <button type="button" id="radio-hello" class="go">Send advert</button>
+        <p class="small">An advert tells radios nearby who you are, so that they can write to you.</p>
+      </div>
       <ul id="radio-chats" class="faces small-faces"></ul>
-      <p id="radio-nobody" class="small">People show up here when your radio hears them. Ask them to send an advert.</p>
+      <p id="radio-nobody" class="small">People show up here when your radio hears them. Press Send advert, and ask them to do the same.</p>
       <div id="radio-chat" hidden>
         <h2 id="radio-title"></h2>
         <p id="radio-about" class="small"></p>
@@ -542,11 +570,17 @@
         <p id="radio-left" class="small"></p>
         <div id="radio-chat-more"></div>
       </div>
-      <details><summary>Nickname and channels</summary>
-        <p><button type="button" id="radio-hello">Say hello to radios nearby</button></p>
-        <form id="radio-rename" class="row"><input name="name" required maxlength="31" autocomplete="off" placeholder="New nickname" aria-label="New nickname"><button>Change</button></form>
+      <details><summary>More</summary>
         <form id="radio-join"><label>Join a channel<input name="name" required maxlength="31" autocomplete="off" placeholder="#hiking"></label><label>Its key, if it is a private one<input name="key" maxlength="64" autocomplete="off" spellcheck="false"></label><button>Join</button></form>
+        <button type="button" id="radio-forget" class="quiet" hidden>Disconnect this phone's radio</button>
       </details>
+    </div>
+    <div id="radio-setup" hidden><h2>Radio at home</h2>
+      <p id="radio-now"></p>
+      <label id="radio-region-box" hidden>Where you live<select id="radio-region"></select></label>
+      <ul id="radio-ports" class="plain orders"></ul>
+      <button type="button" id="radio-stop" class="quiet" hidden>Stop using this radio</button>
+      <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for YourBook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
     </div>
   </section>
 
@@ -747,23 +781,6 @@
       <p id="think-now"></p>
       <form id="think-form"><label>Address of Ollama<input name="address" maxlength="100" spellcheck="false" autocomplete="off"></label><label id="think-models">Model<select name="model"></select></label><button>Connect</button> <button type="button" id="think-off" class="quiet">Disconnect</button></form>
     </div>
-    <div id="radio-setup" hidden><h2>MeshCore radio</h2>
-      <p id="radio-now"></p>
-      <label id="radio-region-box" hidden>Where you live<select id="radio-region"></select></label>
-      <ul id="radio-ports" class="plain orders"></ul>
-      <button type="button" id="radio-stop" class="quiet" hidden>Stop using this radio</button>
-      <details id="radio-wifi"><summary>My radio is on Wi-Fi, or on another computer with mcIRC</summary><p class="small">Type the radio's address, or paste the link from mcIRC's add-on “Radio for YourBook”.</p><form class="row"><input name="address" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Address or link" aria-label="Address or link of the radio"><button>Connect</button></form></details>
-    </div>
-    <div id="link-setup" hidden><h2>Neighbours over HopCell</h2>
-      <p id="link-now"></p>
-      <ul id="link-people" class="plain"></ul>
-      <button type="button" id="link-pair" class="go">Link my HopCell radio</button>
-      <div id="link-scan-me" hidden><ol><li>Open HopCell on the phone that has your radio.</li><li>Go to <b>Settings</b>, <b>Home Wi-Fi</b>, <b>Neighbours</b>.</li><li>Press <b>Scan the picture</b>, and scan this.</li></ol><canvas id="link-qr" class="qr"></canvas></div>
-      <details id="link-by-hand"><summary>Type a code instead</summary><form id="link-form"><label>Code of your radio<input name="code" required maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="7K2M-4QXD-9F3H-T6WB"></label>
-        <p class="small">For when YourBook and HopCell are on the same phone. In HopCell, under Home Wi-Fi, Neighbours, press Get a code to type instead.</p>
-        <label id="link-where" hidden>The radio's address at home<input name="port" maxlength="60" autocomplete="off" spellcheck="false" placeholder="192.168.1.50"></label><button>Connect</button></form></details>
-      <button type="button" id="link-stop" class="quiet" hidden>Stop using it</button>
-    </div>
     <h2>Lights and plugs at home</h2>
     <p id="smart-none">None yet. YourBook switches them directly, without the maker's cloud.</p>
     <div id="smart-scenes"></div><ul id="smart-list" class="plain orders"></ul>
@@ -816,7 +833,6 @@
 
   <section id="house">
     <div id="updates" hidden><h2>Updates</h2><div id="updates-list"></div></div>
-    <p id="radio-where" hidden>MeshCore and HopCell radios are under <a href="#gear">Hardware</a>.</p>
     <h2>On this box</h2>
     <ul id="housemates" class="faces"></ul>
     <p id="asked-to-leave" class="warning" hidden></p>
@@ -904,7 +920,7 @@
     </details>
     <details class="remote-only"><summary>Use this device away from home</summary>
       <label class="check"><input type="checkbox" id="elsewhere"> Reach my box from anywhere</label>
-      <p class="small">Switch this on while you are at home. Your box must be on, and you must have signed in there since it started.</p>
+      <p class="small">The phone app switches this on by itself. On a computer, do it while you are at home. Your box must be on, and you must have signed in there since it started.</p>
       <p id="elsewhere-note" class="small"></p>
     </details>
     <button type="button" id="signout" class="quiet">Sign out</button>

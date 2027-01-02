@@ -37,6 +37,8 @@ async function call(path, body) {
 
 // inApp is the Android app's side of the page, or null in a browser.
 const inApp = typeof YourBookApp === "object" ? YourBookApp : null;
+// ownRadio: this phone can have a MeshCore radio of its own, over Bluetooth.
+const ownRadio = Boolean(inApp?.radio?.());
 const thisDevice = inApp ? "this phone" : "this computer";
 
 // attempt runs an action with its button disabled, and shows any error.

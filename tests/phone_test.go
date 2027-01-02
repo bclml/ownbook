@@ -166,6 +166,14 @@ func TestPhoneAwayFromHome(t *testing.T) {
 	if phone.get(t, "here", &here); !here.Elsewhere.Now || !here.Elsewhere.Mine {
 		t.Fatalf("%+v", here)
 	}
+	// So does the box's MeshCore radio.
+	air := &ether{}
+	_, far := onAir(t, air.radio(t, false), "", "Zed")
+	check(t, main.do("radio-use", map[string]string{"port": air.radio(t, false).at}, nil))
+	check(t, phone.do("radio-name", map[string]string{"name": "Ana"}, nil))
+	until(t, "Zed to hear Ana", func() bool { return chatOf(far[0], "Ana") != "" })
+	check(t, phone.do("radio-say", map[string]string{"chat": "Public", "body": "From far away"}, nil))
+	until(t, "the message", func() bool { return len(said(far[0], "From far away")) == 1 })
 	// Files and backups go that way too.
 	camera := filepath.Join(dir, "camera")
 	write(t, camera, "trip.jpg", "far away")

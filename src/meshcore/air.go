@@ -120,6 +120,9 @@ func (h *Hub) connect(ctx context.Context) {
 		if file.Port != "" {
 			began := time.Now()
 			err := h.serve(ctx, file, changed)
+			if file.Port == PhonePort {
+				err = forPhone(err)
+			}
 			h.mu.Lock()
 			if h.file == file {
 				h.state.On = false
@@ -152,22 +155,23 @@ func (h *Hub) connect(ctx context.Context) {
 
 func (h *Hub) serve(ctx context.Context, file hubFile, changed <-chan struct{}) error {
 	_, key, _ := strings.Cut(file.Port, "#")
-	device, err := dial(ctx, file.Port)
-	if err != nil {
-		return errors.New("the radio isn't connected to the box")
-	}
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	// Closing the device is what ends every wait for it.
-	closed := sync.OnceValue(device.Close)
-	defer closed()
 	go func() {
 		select {
 		case <-ctx.Done():
 		case <-changed:
+			stop()
 		}
-		closed()
 	}()
+	device, err := dial(ctx, file.Port)
+	if err != nil {
+		return errors.New("the radio isn't connected to the box")
+	}
+	// Closing the device is what ends every wait for it.
+	closed := sync.OnceValue(device.Close)
+	defer closed()
+	defer context.AfterFunc(ctx, func() { closed() })()
 	r, err := meet(ctx, device, file.Region, key)
 	if err != nil {
 		return err

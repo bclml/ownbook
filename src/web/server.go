@@ -12,8 +12,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"reflect"
 	"sync"
@@ -68,6 +70,8 @@ type Server struct {
 	copyIn      string // for tests, see Options
 	books       *books.Shelf
 	guests      *visitors.Service
+	pocket      *pocket // a phone's own radio
+	app         bool    // this is the phone app, which tells its name
 }
 
 // Options are for the computers at home. Empty ones have sensible defaults.
@@ -100,6 +104,8 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.app = os.Getenv("YOURBOOK_NAME") != ""
+	s.pocket = openPocket(h.Root(), slog.Warn)
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServerFS(files)) // without a method, or it clashes with "/api/channel/"
 	s.api(mux)
@@ -120,6 +126,7 @@ func New(h *house.House, address net.Addr, o Options) (*Server, error) {
 	s.asking(mux, things)
 	s.phone(mux)
 	s.radio(mux)
+	s.pocketRadio(mux, s.askHere)
 	s.made(mux)
 	s.together(mux)
 	s.browsing(mux, s.readerHere)
@@ -182,7 +189,7 @@ func (s *Server) URL() string { return "http://" + s.address + "/?key=" + s.key 
 // Close stops every section.
 func (s *Server) Close() error {
 	s.stop()
-	err := errors.Join(s.door.Close(), s.guests.Close())
+	err := errors.Join(s.door.Close(), s.guests.Close(), s.pocket.Close())
 	if u := s.usingNow(); u != nil {
 		u.agent.Close()
 		err = errors.Join(err, u.away.Close())

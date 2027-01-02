@@ -29,11 +29,18 @@ func TestNonsenseToEveryAction(t *testing.T) {
 	check(t, c.do("setup", map[string]string{"name": "Ana", "store": filepath.Join(dir, "ana"), "password": "ana's password"}, nil))
 	actions, fields := map[string]bool{}, map[string]bool{}
 	action, field := regexp.MustCompile(`(?:act|handle)\((?:s, )?mux, "([a-z/-]+)"`), regexp.MustCompile(`json:"([a-zA-Z]+)`)
+	onAir := strings.Fields("name hello say block join drop seen")
 	files := append(must(filepath.Glob("../src/web/*.go")), must(filepath.Glob("../src/*/*.go"))...)
 	for _, f := range files {
 		text := string(must(os.ReadFile(f)))
 		if strings.Contains(filepath.ToSlash(f), "/web/") {
 			for _, m := range action.FindAllStringSubmatch(text, -1) {
+				if strings.HasSuffix(m[1], "-") { // one of several, see nodeActions
+					for _, n := range onAir {
+						actions[m[1]+n] = true
+					}
+					continue
+				}
 				actions[m[1]] = !slices.Contains(careful, m[1])
 			}
 			for _, m := range field.FindAllStringSubmatch(text, -1) {

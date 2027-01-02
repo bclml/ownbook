@@ -101,10 +101,16 @@ func (s *Server) here(u *using) {
 			answer(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
 		}
-		go u.away.Renew(s.ctx, id, session)
+		go func() {
+			if s.app {
+				u.away.Auto(s.ctx, id, session)
+			}
+			u.away.Renew(s.ctx, id, session)
+		}()
 		answer(w, http.StatusOK, hereStatus{u.agent.Status(id), u.away.Status(id)})
 	})
 	u.local.HandleFunc("GET /api/places", s.places)
+	s.pocketRadio(u.local, s.askBox(u))
 	// Whoever is signed in to this computer may look after it.
 	s.hardware(u.local, "gear-here", func(r *http.Request) bool { _, _, err := who(r); return err == nil })
 	s.browsing(u.local, func(r *http.Request) (*reader, error) {
