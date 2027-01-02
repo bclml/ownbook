@@ -42,7 +42,8 @@ final class BrowserStart {
 
     /** The person's own things, above the web. */
     private static void mine(BrowserActivity in, BrowserBar look, LinearLayout all) {
-        if (!new File(App.home(in), "people.json").exists()) {
+        // An account on this phone, or one on the box at home that it is linked to.
+        if (!new File(App.home(in), "people.json").exists() && !new File(App.home(in), "house-box.json").exists()) {
             TextView set = look.label("Set up YourBook: back up this phone", 16, look.background);
             set.setGravity(Gravity.CENTER);
             set.setBackground(look.round(look.tone, 24));

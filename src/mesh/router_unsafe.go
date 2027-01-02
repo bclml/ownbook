@@ -22,8 +22,41 @@ func PutBehindRouter(listen string) { routers.Store(listen, true) }
 // outside port, so two such homes can never connect directly.
 func PutBehindStrictestRouter(listen string) { routers.Store(listen, false) }
 
+// KeepApart makes two nodes unable to reach each other directly, as if each was
+// at its own home without internet. Anything else between them still works.
+func KeepApart(a, b string) {
+	apart.Store(a, netip.MustParseAddrPort(b))
+	apart.Store(b, netip.MustParseAddrPort(a))
+}
+
+var apart sync.Map // listen address to the one it can't reach
+
+type cut struct {
+	udp.Conn
+	other netip.AddrPort
+}
+
+func (c *cut) WriteTo(b []byte, to netip.AddrPort) error {
+	if netip.AddrPortFrom(to.Addr().Unmap(), to.Port()) == c.other {
+		return nil // lost on the way
+	}
+	return c.Conn.WriteTo(b, to)
+}
+
+func (c *cut) WriteBatch(packets [][]byte, to []netip.AddrPort) (int, error) {
+	for i, p := range packets {
+		if err := c.WriteTo(p, to[i]); err != nil {
+			return i, err
+		}
+	}
+	return len(packets), nil
+}
+
 func init() {
 	behindRouter = func(listen string, c udp.Conn) udp.Conn {
+		if other, ok := apart.Load(listen); ok {
+			return &cut{c, other.(netip.AddrPort)}
+		}
 		one, ok := routers.Load(listen)
 		if !ok {
 			return c

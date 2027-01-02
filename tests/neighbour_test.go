@@ -18,6 +18,7 @@ import (
 
 	"github.com/bclml/yourbook/src/box"
 	"github.com/bclml/yourbook/src/home"
+	"github.com/bclml/yourbook/src/mesh"
 	"github.com/bclml/yourbook/src/near"
 	"github.com/bclml/yourbook/src/neighbour"
 	"github.com/bclml/yourbook/src/talk"
@@ -153,8 +154,8 @@ func newStreet(t *testing.T) *street {
 // out. Only the radios join them. First comes what happens before they meet.
 func neighbours(t *testing.T, first func([2]*neighbour.Link)) (boxes [2]*box.Box, links [2]*neighbour.Link) {
 	homes, hubs := [2]home.Home{}, [2]*near.Hub{}
-	start := func(i int, hub *near.Hub) *box.Box {
-		return must(box.Start(homes[i], box.Options{Listen: freePort(t), Every: 300 * time.Millisecond, Near: hub, Link: links[i]}))
+	start := func(i int, listen string, hub *near.Hub) *box.Box {
+		return must(box.Start(homes[i], box.Options{Listen: listen, Every: 300 * time.Millisecond, Near: hub, Link: links[i]}))
 	}
 	for i, name := range []string{"ana", "ben"} {
 		dir := t.TempDir()
@@ -162,7 +163,7 @@ func neighbours(t *testing.T, first func([2]*neighbour.Link)) (boxes [2]*box.Box
 		check(t, homes[i].Setup(name, filepath.Join(dir, "store"), "a long password"))
 		hubs[i] = must(near.Open(netip.MustParseAddrPort(freePort(t)), nil))
 		links[i] = must(neighbour.Open(filepath.Join(dir, "neighbours.json"), hubs[i], nil))
-		boxes[i] = start(i, nil)
+		boxes[i] = start(i, freePort(t), nil)
 	}
 	t.Cleanup(func() {
 		for i := range boxes {
@@ -177,8 +178,11 @@ func neighbours(t *testing.T, first func([2]*neighbour.Link)) (boxes [2]*box.Box
 	for i := range boxes {
 		check(t, boxes[i].Close())
 	}
+	// Both run on this computer, and would soon leave the radios for that.
+	at := [2]string{freePort(t), freePort(t)}
+	mesh.KeepApart(at[0], at[1])
 	for i := range boxes {
-		boxes[i] = start(i, hubs[i])
+		boxes[i] = start(i, at[i], hubs[i])
 	}
 	return boxes, links
 }

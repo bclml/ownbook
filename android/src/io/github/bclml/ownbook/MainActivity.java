@@ -27,6 +27,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -38,13 +39,14 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Shows YourBook's page, which is the same one as on a computer. */
+/** What the app opens with: YourBook's page, the same one as on a computer, with the browser's address bar above it. */
 public class MainActivity extends Activity {
     static volatile boolean visible;
     private static final int PHONE = 1, CALL = 2, CHOOSE = 3, MUSIC = 5;
 
     private WebView web;
-    private FrameLayout root;
+    private FrameLayout root, page;
+    private HomeBar bar;
     private String opened; // the address the page was opened with
     private String room = "";
     private PermissionRequest asking;
@@ -59,24 +61,28 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         startForegroundService(new Intent(this, BoxService.class));
-        if (saved == null && Opening.fromIcon(getIntent())) {
-            startActivity(new Intent(this, BrowserActivity.class));
-            finish();
-            return;
-        }
         root = new FrameLayout(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
-        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        page = new FrameLayout(this);
+        page.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        bar = new HomeBar(this, this::browse);
+        LinearLayout all = new LinearLayout(this);
+        all.setOrientation(LinearLayout.VERTICAL);
+        all.addView(bar.view);
+        all.addView(page, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(all);
         starting = new TextView(this);
         starting.setText("YourBook is starting\u2026");
         starting.setTextSize(18);
         starting.setGravity(android.view.Gravity.CENTER);
-        root.addView(starting);
+        page.addView(starting);
         setContentView(root);
         bars(getResources().getConfiguration());
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets in = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+            // Someone who writes a message needs the space.
+            bar.view.setVisibility(insets.isVisible(WindowInsets.Type.ime()) && !bar.typing() ? View.GONE : View.VISIBLE);
             if (fullScreen == null) {
                 v.setPadding(in.left, in.top, in.right, in.bottom);
             } else {
@@ -108,10 +114,11 @@ public class MainActivity extends Activity {
         boolean dark = (now.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         int both = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
         getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : both, both);
-        int page = Color.parseColor(dark ? "#14151c" : "#f4f5fb"); // --bg in look.css
-        root.setBackgroundColor(page);
-        getWindow().setStatusBarColor(page);
-        getWindow().setNavigationBarColor(page);
+        int back = Color.parseColor(dark ? "#14151c" : "#f4f5fb"); // --bg in look.css
+        root.setBackgroundColor(back);
+        getWindow().setStatusBarColor(back);
+        getWindow().setNavigationBarColor(back);
+        bar.colours(dark);
     }
 
     @Override
@@ -128,10 +135,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (Opening.fromIcon(intent)) {
-            toBrowser();
-            return;
-        }
         room(intent);
         if (opened != null && !room.isEmpty()) {
             web.evaluateJavascript("location.hash='" + room + "'", null);
@@ -141,10 +144,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (web == null) {
-            return; // the browser opens instead
-        }
         visible = true;
+        bar.count();
         waitForPage(); // it has a new address if it started again
         tellPhotos(); // perhaps allowed in the settings just now
         keepPage();
@@ -159,10 +160,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (web != null) {
-            root.removeCallbacks(check);
-            web.destroy();
-        }
+        root.removeCallbacks(check);
+        web.destroy();
         super.onDestroy();
     }
 
@@ -274,17 +273,19 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) {
+        if (bar.typing()) {
+            bar.leave();
+        } else if (web.canGoBack()) {
             web.goBack();
         } else {
-            toBrowser();
+            moveTaskToBack(true);
         }
     }
 
-    /** YourBook goes behind everything, so that Back in the browser doesn't come here again. */
-    private void toBrowser() {
-        startActivity(new Intent(this, BrowserActivity.class));
-        moveTaskToBack(true);
+    /** Opens an address in the browser, or the browser as it was. */
+    private void browse(String address) {
+        Intent to = new Intent(this, BrowserActivity.class);
+        startActivity(address.isEmpty() ? to : to.setAction(Intent.ACTION_VIEW).setData(Uri.parse(address)));
     }
 
     static boolean ours(Uri u) {
@@ -294,7 +295,7 @@ public class MainActivity extends Activity {
     private class Pages extends WebViewClient {
         @Override
         public void onPageCommitVisible(WebView view, String url) {
-            root.removeView(starting);
+            page.removeView(starting);
         }
 
         @Override
@@ -439,7 +440,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void browse() {
-            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, BrowserActivity.class)));
+            runOnUiThread(() -> MainActivity.this.browse(""));
         }
 
         @JavascriptInterface
